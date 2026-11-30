@@ -27,8 +27,8 @@ const configReady = firebaseConfig
 function showMoney(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return "—";
-  return new Intl.NumberFormat("en-BD", {
-    style: "currency", currency: "BDT", maximumFractionDigits: 0
+  return "৳ " + new Intl.NumberFormat("en-BD", {
+    maximumFractionDigits: 2
   }).format(number);
 }
 
