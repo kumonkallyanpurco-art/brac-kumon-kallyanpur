@@ -14,6 +14,16 @@ class DashboardParsingTests(unittest.TestCase):
         self.assertEqual(as_number("55,068.30"), 55068.3)
         self.assertEqual(as_number("(1,250.00)"), -1250.0)
         self.assertEqual(as_number("—"), 0.0)
+        self.assertIsNone(as_number(""))
+        self.assertIsNone(as_number("N/A"))
+
+    def test_skips_blank_adjacent_cell_and_reads_value_below(self):
+        wb = Workbook()
+        ws = wb.active
+        ws["A1"] = "Total Expenses"
+        ws["B1"] = ""
+        ws["A2"] = 44920
+        self.assertEqual(label_value(ws, "Total Expenses"), 44920.0)
 
     def test_reads_metric_to_right_of_label(self):
         wb = Workbook()
