@@ -21,6 +21,15 @@ class DashboardParsingTests(unittest.TestCase):
         ws["B1"] = 44920
         self.assertEqual(label_value(ws, "Total Expenses"), 44920.0)
 
+    def test_prefers_summary_value_over_repeated_month_table_heading(self):
+        wb = Workbook()
+        ws = wb.active
+        ws["A1"] = "Kumon Royalty"
+        ws["B1"] = 55068.30
+        ws["G1"] = "Kumon Royalty"
+        ws["G2"] = "-"
+        self.assertEqual(label_value(ws, "Kumon Royalty"), 55068.30)
+
     def test_reads_selected_period(self):
         wb = Workbook()
         ws = wb.active
