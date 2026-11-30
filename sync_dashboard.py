@@ -78,8 +78,10 @@ def as_number(value: Any) -> float | None:
     if isinstance(value, (int, float)):
         return float(value)
     text = str(value).strip().replace(",", "").replace("৳", "").replace("BDT", "").strip()
-    if text in {"", "-", "—", "–", "n/a", "na"}:
+    if text in {"-", "—", "–"}:
         return 0.0
+    if text in {"", "n/a", "na"}:
+        return None
     negative = text.startswith("(") and text.endswith(")")
     text = text.strip("() ")
     try:
@@ -148,11 +150,11 @@ def selected_period(sheet) -> dict[str, int | str]:
     year = None
     if month_cell:
         month = sheet.cell(month_cell.row, month_cell.column + 1).value
-        if month is None:
+        if month is None or not str(month).strip():
             month = sheet.cell(month_cell.row + 1, month_cell.column).value
     if year_cell:
         year = sheet.cell(year_cell.row, year_cell.column + 1).value
-        if year is None:
+        if year is None or not str(year).strip():
             year = sheet.cell(year_cell.row + 1, year_cell.column).value
     month_text = str(month).strip() if month is not None else ""
     year_number = as_number(year)
