@@ -8,6 +8,7 @@ class DashboardParsingTests(unittest.TestCase):
     def test_normalizes_labels(self):
         self.assertEqual(norm("NET PROFIT / (LOSS)"), "net profit loss")
         self.assertEqual(norm("Collected (this month's fee)"), "collected this months fee")
+        self.assertEqual(norm("Revenue (Income − Royalty)"), "revenue income royalty")
 
     def test_parses_currency_values(self):
         self.assertEqual(as_number("55,068.30"), 55068.3)
