@@ -69,7 +69,7 @@ def norm(value: Any) -> str:
     text = str(value).strip().lower()
     text = text.replace("’", "'").replace("–", "-").replace("—", "-").replace("−", "-")
     text = re.sub(r"[\s:_/()]+", " ", text)
-    return re.sub(r"[^a-z0-9% ]", "", text).strip()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9% ]", "", text)).strip()
 
 
 def as_number(value: Any) -> float | None:
