@@ -45,7 +45,7 @@ jobs:
           }
           os.makedirs("_site", exist_ok=True)
           with open("_site/firebase-config.js", "w", encoding="utf-8") as f:
-              f.write("export const firebaseConfig = " + json.dumps(config) + ";\\n")
+              f.write("export const firebaseConfig = " + json.dumps(config) + ";" + chr(10))
           PY
           cp -R web/. _site/
 
