@@ -23,7 +23,7 @@ Dropbox offline/background access requires a refresh token. See [Dropbox OAuth d
 3. Enable **Authentication → Email/Password**.
 4. Create the authorized user account(s) in Authentication. Do not add public sign-up to the dashboard.
 5. Create a **Cloud Firestore** database in production mode.
-6. In Firestore, create document `config/access` with field `allowedEmails` as an array containing only the verified email address(es) allowed to view the dashboard. Use lowercase email addresses.
+6. In Firestore, create document `config/access` with field `allowedEmails` as an array containing only the exact email address(es) of the users you created in Authentication. Use lowercase email addresses.
 7. Publish the rules from `firestore.rules` in this repository using Firestore → Rules.
 8. In Project settings → Service accounts, generate a private key for the Firebase Admin SDK. Store the full JSON privately; it will be added as a GitHub Actions secret. Do not commit it.
 
