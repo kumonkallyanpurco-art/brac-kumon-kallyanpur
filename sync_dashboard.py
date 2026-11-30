@@ -109,20 +109,36 @@ def find_label_cell(sheet, labels: tuple[str, ...]):
 
 
 def label_value(sheet, *labels: str) -> float:
-    cell = find_label_cell(sheet, tuple(labels))
-    if cell is None:
-        raise RuntimeError(f"Could not find metric label in worksheet '{sheet.title}': {labels}")
-    # Most workbook summaries put the result directly below the label.
-    candidates = [
-        sheet.cell(cell.row + 1, cell.column).value,
-        sheet.cell(cell.row, cell.column + 1).value,
-        sheet.cell(cell.row + 1, cell.column + 1).value,
-    ]
-    for candidate in candidates:
-        number = as_number(candidate)
-        if number is not None:
-            return number
-    raise RuntimeError(f"Metric '{cell.value}' has no cached numeric value in '{sheet.title}'.")
+    # Prefer the exact, specific label and inspect every occurrence. Some Dashboard
+    # sheets repeat headings in the month-wise table to the right of the summary.
+    saw_dash = False
+    for label in labels:
+        wanted = norm(label)
+        matches = []
+        for row in sheet.iter_rows():
+            for cell in row:
+                if norm(cell.value) == wanted:
+                    matches.append(cell)
+        matches.sort(key=lambda cell: (cell.column, cell.row))
+        for cell in matches:
+            # Most summary blocks put the result to the right; Fee Tracker puts it below.
+            candidates = [
+                sheet.cell(cell.row, cell.column + 1).value,
+                sheet.cell(cell.row + 1, cell.column).value,
+                sheet.cell(cell.row + 1, cell.column + 1).value,
+            ]
+            for candidate in candidates:
+                if candidate is None:
+                    continue
+                if str(candidate).strip() in {"-", "—", "–"}:
+                    saw_dash = True
+                    continue
+                number = as_number(candidate)
+                if number is not None:
+                    return number
+    if saw_dash:
+        return 0.0
+    raise RuntimeError(f"Could not find a cached numeric metric in '{sheet.title}': {labels}")
 
 
 def selected_period(sheet) -> dict[str, int | str]:
