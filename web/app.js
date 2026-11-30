@@ -63,6 +63,7 @@ function renderDashboard(data) {
   showUpdatedAt(data);
   statusMessage.textContent = "Live connection active";
   statusMessage.classList.add("connected");
+  statusMessage.classList.remove("error");
 }
 
 function stopDashboardListener() {
