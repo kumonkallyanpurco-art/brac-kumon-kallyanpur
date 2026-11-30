@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.xlsx
+*.xlsm
+service-account*.json
+firebase-adminsdk*.json
