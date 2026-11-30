@@ -67,7 +67,7 @@ def norm(value: Any) -> str:
     if value is None:
         return ""
     text = str(value).strip().lower()
-    text = text.replace("’", "'").replace("–", "-").replace("—", "-")
+    text = text.replace("’", "'").replace("–", "-").replace("—", "-").replace("−", "-")
     text = re.sub(r"[\s:_/()]+", " ", text)
     return re.sub(r"[^a-z0-9% ]", "", text).strip()
 
