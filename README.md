@@ -28,7 +28,7 @@ See [SETUP.md](SETUP.md). The app cannot connect to Dropbox or Firebase until th
 - Source files are downloaded to memory only and opened with `data_only=True, read_only=True`.
 - No Excel save/write calls exist in the sync script.
 - No student names, IDs, payment rows, or employee details are sent to Firestore.
-- Firestore client rules allow only approved, verified sign-in accounts to read the aggregate dashboard document. All client writes are denied.
+- Firestore client rules allow only email addresses listed in the private allowlist to read the aggregate dashboard document. All client writes are denied.
 - Never put Dropbox tokens, Firebase service-account JSON, or actual Excel files in this repository.
 
 ## Local validation
