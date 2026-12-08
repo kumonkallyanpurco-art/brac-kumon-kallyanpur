@@ -1,25 +1,32 @@
 # Kallyanpur Center — App v2
 
-An isolated v2 workspace branch. The existing dashboard and its production branch are untouched.
+This is a new, isolated application in the v2 branch. The existing website and its production branch remain untouched.
 
 ## Implemented foundation
-- Responsive, installable PWA shell.
-- Firebase email/password sign-in.
-- Role lookup from users/{uid}.
+- Responsive, installable Android PWA shell.
+- Supabase email/password authentication.
+- Role resolution from server-managed Auth app_metadata.
 - Separate Admin and Instructor navigation.
 - Instructor navigation excludes employee management, salaries, fees and finance.
-- No fabricated student or financial figures.
+- Supabase Postgres schema created for student, attendance, progress, employee, leave, fees, finance, notices and audit data.
+- Row Level Security enabled on every v2 table.
+- No sample student or financial figures.
 - Offline shell caching only; private records are not cached by the service worker.
 
-## Required before launch
-Firestore rules must enforce role checks server-side. Hiding menu items is not security. Admin-only collections must reject instructor reads and writes. Instructor access must be limited to assigned student IDs and class records. Never store private workbook files, student data, credentials or tokens in this public repository.
+## Security model
+- Admin and Instructor roles are read from server-managed app_metadata, never user-editable user_metadata.
+- Instructors can read only assigned student records and their own class/progress data.
+- Financial, fee, employee, salary, leave and cash tables are admin-only.
+- Browser uses only the Supabase publishable key. Never put a service-role key in the browser or this public repository.
+- RLS test queries confirmed an Instructor claim sees zero financial, employee or unassigned-student rows, while an Admin claim can read finance rows.
+- Supabase's leaked-password protection setting is still disabled and should be enabled before production use.
 
-## Remaining development
-1. Validate exact header/column layouts and formula outputs in all four Dropbox workbooks.
-2. Build a read-only importer that downloads the four files in memory and validates the complete source before publishing.
-3. Publish normalized, permission-separated records to the database. Never publish salary or financial collections to instructor-readable paths.
-4. Implement admin write workflows and audit logs without changing the original Excel workbooks unless an explicit write-back design is approved.
-5. Add strict database rules, account provisioning, tests and deployment checks.
-6. Verify Android install, responsive layout, data freshness and role-isolation tests.
+## Data source and sync
+The four Dropbox workbooks remain the source of truth. The importer must read them in memory, validate all four, then publish a complete normalized snapshot. If any workbook fails validation, retain the last successful snapshot. The original Excel files must not be modified by sync.
 
-This is a working sign-in and role-aware shell, not a completed production app. It requires private Firebase configuration and a secured backend before use.
+The data model is documented in DATA_MODEL.md. The current page is still a sign-in and role-aware shell; the module CRUD screens, workbook importer, scheduled sync, audit workflows and complete role-management flow are not yet finished.
+
+## Deployment
+- Preview project: Vercel project kallyanpur-center-v2.
+- Public code branch: kallyanpur-center-app-v2.
+- Supabase project uses the existing free organization and its existing project; no new database project was created.
