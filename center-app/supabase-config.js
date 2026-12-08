@@ -1,4 +1,5 @@
+// Supabase publishable key is intended for browser use; database RLS protects all private records.
 export const supabaseConfig = {
-  url: "REPLACE_WITH_SUPABASE_PROJECT_URL",
-  publishableKey: "REPLACE_WITH_SUPABASE_PUBLISHABLE_KEY"
+  url: "https://yqbxmyjypeakuxkjuagq.supabase.co",
+  publishableKey: "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ"
 };
