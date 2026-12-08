@@ -526,6 +526,9 @@ def match_employee(sheet_title: str, employees: list[dict[str,Any]]) -> dict[str
     exact=[e for e in employees if title==norm(e["employee_id"]) or title in norm(e["employee_name"])]
     if len(exact)==1:return exact[0]
     if len(exact)>1:return None
+    if title=="amy":
+        matches=[e for e in employees if norm(e["employee_name"]).split()[-1:] == ["ami"]]
+        return matches[0] if len(matches)==1 else None
     if title=="instructor":
         matches=[e for e in employees if norm(e.get("designation"))=="instructor"]
         return matches[0] if len(matches)==1 else None
@@ -592,7 +595,9 @@ def parse_employee_leave(workbook):
 def parse_employee_holidays(workbook):
     sheet=find_sheet(workbook,"Holiday List")
     result=[]
-    for _,row in table_rows(sheet,("Date","Holiday Name")):
+    try: rows=table_rows(sheet,("Date","Holiday Name"))
+    except RuntimeError: rows=table_rows(sheet,("Holiday Date","Holiday Name"))
+    for _,row in rows:
         d=iso_date(pick(row,"Date"));name=text(pick(row,"Holiday Name"))
         if d and name:result.append({"holiday_date":d,"holiday_name":name,"holiday_type":None})
     return result
