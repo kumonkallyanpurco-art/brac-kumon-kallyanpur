@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import sys
@@ -288,7 +289,7 @@ def parse_student_history(workbook):
             "previous_status":text(pick(row,"Previous Status")),"new_status":text(pick(row,"New Status")),
             "previous_subject":subject(pick(row,"Previous Subject")),"new_subject":subject(pick(row,"New Subject")),
             "reason_or_transfer_centre":text(pick(row,"Discontinued Reason / Transfer Centre","Transfer Centre","Reason")),
-            "remarks":text(pick(row,"Remarks")),"source_key":f"student-history:{row_num}",
+            "remarks":text(pick(row,"Remarks")),"source_key":stable_key("student-history",sid,iso_date(pick(row,"Date","Test Date","Test Date for tests")),event,subject(pick(row,"Subject")),pick(row,"Previous Level"),pick(row,"New Level"),pick(row,"Test Level"),pick(row,"Test Result"),pick(row,"Remarks")),
         })
     return [x for x in result if x["event_date"]]
 
@@ -339,7 +340,7 @@ def parse_no_id_students(workbook):
             "payment_date":payment_date,"fee_month":text(pick(row,"Fee Month (only if class date not fixed)","Fee Month")),
             "remarks":text(pick(row,"Remarks / ID (when created)","Remarks")),
             "converted_student_id":text(pick(row,"Remarks / ID (when created)")) if text(pick(row,"Remarks / ID (when created)")) and re.match(r"^\d{6,}$",text(pick(row,"Remarks / ID (when created)"))) else None,
-            "source_key":f"no-id:{row_num}",
+            "source_key":stable_key("no-id",name,payment_date,amount,iso_date(pick(row,"Class Start Date")),pick(row,"Fee Month (only if class date not fixed)","Fee Month")),
         })
     return result
 
@@ -358,7 +359,7 @@ def parse_fee_payments(workbook):
             "payment_type":fee_type,"fee_month":text(pick(row,"Fee For Month")),
             "fee_year":int(number(pick(row,"Fee For Year")) or 0),"amount_incl_vat":amount,
             "payment_method":text(pick(row,"Method")),"reference":text(pick(row,"Receipt No.")),
-            "remarks":text(pick(row,"Remarks")),"source_key":f"fee-payment:{row_num}",
+            "remarks":text(pick(row,"Remarks")),"source_key":stable_key("fee-payment",payment_date,sid or pick(row,"Student Name"),fee_type,pick(row,"Fee For Month"),pick(row,"Fee For Year"),amount,pick(row,"Receipt No.")),
         })
     return result
 
@@ -373,7 +374,7 @@ def parse_subject_changes(workbook):
                        "previous_subject":subject(pick(row,"Previous Subject")),
                        "new_subject":new_subject,
                        "charged_from_month":text(pick(row,"Charged From (month)")),
-                       "remarks":text(pick(row,"Remarks")),"source_key":f"subject-change:{row_num}"})
+                       "remarks":text(pick(row,"Remarks")),"source_key":stable_key("subject-change",sid,d,pick(row,"Previous Subject"),new_subject,pick(row,"Charged From (month)"),pick(row,"Remarks"))})
     return result
 
 
@@ -388,7 +389,7 @@ def parse_fee_rates(workbook):
         subj="Both" if "both" in n or "2 subjects" in n else ("Enrollment Fee" if "enrollment" in n else "Math or English")
         result.append({"subject":subj,"fee_type":item,"amount_excl_vat":excl,
                        "vat_amount":number(pick(row,"VAT (BDT)")) or 0,
-                       "amount_incl_vat":incl,"active":True,"source_key":f"fee-rate:{norm(item)}"})
+                       "amount_incl_vat":incl,"active":True,"source_key":stable_key("fee-rate",item)})
     return result
 
 
@@ -473,7 +474,7 @@ def parse_income(workbook):
         result.append({"income_date":d,"income_type":kind,"amount":amount,
                        "payment_method":text(pick(row,"Method")),"reference":text(pick(row,"Reference / Remarks","Reference")),
                        "royalty_amount":number(pick(row,"Kumon Royalty")),"center_revenue":number(pick(row,"Revenue")),
-                       "remarks":text(pick(row,"Reference / Remarks","Remarks")),"source_key":f"income:{row_num}"})
+                       "remarks":text(pick(row,"Reference / Remarks","Remarks")),"source_key":stable_key("income",d,kind,amount,pick(row,"Method"),pick(row,"Reference / Remarks","Reference"))})
     return result
 
 
@@ -505,7 +506,7 @@ def parse_expenses(workbook):
             result.append({"expense_date":d,"category":category,"paid_to_details":text(value_at(cells,details_col)),
                            "amount":amount,"payment_method":text(value_at(cells,method_col)),
                            "voucher_no":text(value_at(cells,voucher_col)),"remarks":text(value_at(cells,remarks_col)),
-                           "source_key":f"expense:{cells[0].row}"})
+                           "source_key":stable_key("expense",d,category,value_at(cells,details_col),amount,value_at(cells,voucher_col),value_at(cells,remarks_col))})
     salary_header,salary_cols=header_positions(sheet,("Salary Year","Salary For Month","Amount (BDT)"))
     year_col=salary_cols[norm("Salary Year")][0];month_col=salary_cols[norm("Salary For Month")][0]
     amount_candidates=salary_cols[norm("Amount (BDT)")]
@@ -522,7 +523,7 @@ def parse_expenses(workbook):
         result.append({"expense_date":paid_on or f"{year:04d}-{month_number:02d}-01","category":"Salary",
                        "paid_to_details":remarks or "Employee salary","amount":amount,
                        "payment_method":None,"voucher_no":None,"remarks":remarks,
-                       "salary_for_month":month_name,"salary_for_year":year,"source_key":f"salary:{cells[0].row}"})
+                       "salary_for_month":month_name,"salary_for_year":year,"source_key":stable_key("salary",year,month_name,amount,paid_on,remarks)})
     unique_keys([x["source_key"] for x in result],"Financial expense source key")
     return result
 
@@ -542,11 +543,11 @@ def parse_office_cash(workbook):
         in_date=iso_date(at(date_cols[0]));in_amount=number(at(amount_cols[0]))
         out_date=iso_date(at(date_cols[1]));out_amount=number(at(amount_cols[1]))
         if in_date and in_amount is not None and in_amount>0:
-            result.append({"cash_date":in_date,"direction":"In","details":"Office cash received","amount":in_amount,"source_key":f"office-cash-in:{cells[0].row}"})
+            result.append({"cash_date":in_date,"direction":"In","details":"Office cash received","amount":in_amount,"source_key":stable_key("office-cash-in",in_date,in_amount)})
         if out_date and out_amount is not None and out_amount>0:
             result.append({"cash_date":out_date,"direction":"Out","details":text(at(date_cols[1]+1)),
                            "voucher_no":text(at(date_cols[1]+2)),"amount":out_amount,
-                           "source_key":f"office-cash-out:{cells[0].row}"})
+                           "source_key":stable_key("office-cash-out",out_date,at(date_cols[1]+1),at(date_cols[1]+2),out_amount)})
     return result
 
 
@@ -675,6 +676,12 @@ def parse_employee_settings(workbook):
                     if value is not None:settings[key]=value
                     break
     return [{"setting_key":"employee_rules","setting_value":settings}] if settings else []
+
+
+
+def stable_key(prefix: str, *parts: Any) -> str:
+    raw=json.dumps([norm(part) for part in parts],ensure_ascii=False,separators=(",",":"))
+    return prefix+":"+hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
 
 
 def unique_keys(values, label):
