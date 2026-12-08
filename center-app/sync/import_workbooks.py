@@ -258,6 +258,7 @@ def parse_student_history(workbook):
             "previous_class_days":text(pick(row,"Previous Class Days")),"new_class_days":text(pick(row,"New Class Days")),
             "previous_class_time":text(pick(row,"Previous Class Time")),"new_class_time":text(pick(row,"New Class Time")),
             "previous_status":text(pick(row,"Previous Status")),"new_status":text(pick(row,"New Status")),
+            "previous_subject":subject(pick(row,"Previous Subject")),"new_subject":subject(pick(row,"New Subject")),
             "reason_or_transfer_centre":text(pick(row,"Discontinued Reason / Transfer Centre","Transfer Centre","Reason")),
             "remarks":text(pick(row,"Remarks")),"source_key":f"student-history:{row_num}",
         })
