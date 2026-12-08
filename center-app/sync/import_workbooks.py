@@ -282,7 +282,7 @@ def parse_student_attendance(workbook):
 def parse_fee_students(workbook):
     sheet=find_sheet(workbook,"Students")
     result=[]
-    for _,row in table_rows(sheet,("Student ID","Student Name","Subject","Class Start Date")):
+    for _,row in table_rows(sheet,("Student ID","Student Name","Class Start Date")):
         sid=text(pick(row,"Student ID"));name=text(pick(row,"Student Name"))
         if not sid or not name: continue
         result.append({
