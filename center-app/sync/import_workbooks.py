@@ -390,7 +390,7 @@ def parse_fee_monthly(workbook):
     period=selected_period(sheet)
     return [{
         **period,
-        "total_collection":find_label_value(sheet,("Total Cash Received (by payment date)","Collected (this month's fee)","Collected this month's fee")),
+        "total_collection":find_label_value(sheet,("Total Cash Received in the month (by payment date)","Total Cash Received (by payment date)","Collected (this month's fee)","Collected this month's fee")),
         "due_amount":find_label_value(sheet,("Total Due (monthly fee, with VAT)","Balance Due")),
         "students_billed":int(number(find_label_value(sheet,("Students Billed",))) or 0),
         "paid_students":int(number(find_label_value(sheet,("Paid (students)",))) or 0),
