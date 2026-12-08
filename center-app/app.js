@@ -1,37 +1,377 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.95.0";
 import { supabaseConfig } from "./supabase-config.js";
-const $=id=>document.getElementById(id),loginView=$("login-view"),appView=$("app-view"),form=$("login-form"),loginButton=$("login-button");
-const configured=supabaseConfig?.url&&supabaseConfig?.publishableKey&&!String(supabaseConfig.url).startsWith("REPLACE_")&&!String(supabaseConfig.publishableKey).startsWith("REPLACE_");
-const modules={
- admin:[["overview","⌂","Overview"],["students","♙","Students"],["admissions","＋","Admission Register"],["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],["employees","♧","Employees"],["employee-attendance","◷","Employee Attendance"],["leave","◇","Leave Management"],["fees","৳","Fee Tracker"],["finance","▥","Financial Management"],["reports","▤","Reports"],["settings","⚙","Settings"]],
- instructor:[["overview","⌂","Overview"],["my-students","♙","My Students"],["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],["schedule","▦","Class Schedule"],["notices","◇","Center Notices"]]
+
+const $ = (id) => document.getElementById(id);
+const loginView = $("login-view");
+const appView = $("app-view");
+const loginForm = $("login-form");
+const loginButton = $("login-button");
+const configured = supabaseConfig?.url && supabaseConfig?.publishableKey &&
+  !String(supabaseConfig.url).startsWith("REPLACE_") &&
+  !String(supabaseConfig.publishableKey).startsWith("REPLACE_");
+
+const modules = {
+  admin: [
+    ["overview","⌂","Overview"],["students","♙","Students"],["admissions","＋","Admission Register"],
+    ["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],
+    ["employees","♧","Employees"],["employee-attendance","◷","Employee Attendance"],
+    ["leave","◇","Leave Management"],["fees","৳","Fee Tracker"],["finance","▥","Financial Management"],
+    ["reports","▤","Reports"],["notices","✉","Center Notices"],["settings","⚙","Settings"]
+  ],
+  instructor: [
+    ["overview","⌂","Overview"],["my-students","♙","My Students"],["student-attendance","◷","Student Attendance"],
+    ["progress","▤","Class & Progress"],["schedule","▦","Class Schedule"],["notices","✉","Center Notices"]
+  ]
 };
-const descriptions={
- students:"Search and manage student profiles, subjects, enrollment status, class schedules and history. Administrative access only.",
- admissions:"Register newly enrolled learners who have paid admission fees but do not yet have a Student ID or monthly fee record.",
- "student-attendance":"View class-day attendance calendars, mark attendance and review attendance history for permitted students.",
- progress:"Review level, classwork, assessment and learning progress records.",
- employees:"Manage employee profiles, joining and inactive dates, roles and salary settings. Administrative access only.",
- "employee-attendance":"Review employee daily attendance, in-time, late status and monthly attendance summaries. Administrative access only.",
- leave:"Manage employee leave requests, balances and leave history. Administrative access only.",
- fees:"Review fee rates, payments, monthly collection and outstanding balances. Administrative access only.",
- finance:"View income, royalty, center share, expenses, salary totals and net balance. Administrative access only.",
- reports:"Prepare student, attendance, fee, employee and financial reports according to administrative permissions.",
- settings:"Manage approved accounts, roles, class assignments and center configuration. Administrative access only.",
- "my-students":"View only the students assigned to your instructor account.",
- schedule:"View your assigned class schedule and teaching sessions.",
- notices:"Read center notices and instructor announcements."
+
+const configs = {
+  students: {
+    table:"students", pk:"student_id", title:"Student Directory",
+    description:"Manage student profiles, subjects, current levels, class schedules and status.",
+    columns:["student_id","student_name","subject","student_status","math_current_level","english_current_level","current_class_days","current_class_time"],
+    fields:[
+      ["student_id","Student ID","text",true],["student_name","Student Name","text",true],
+      ["subject","Subject","select",true,["Math","English","Both"]],
+      ["admission_date","Admission Date","date"],["class_start_date","Class Start Date","date"],
+      ["school_class","School Class","text"],["medium","Medium","text"],["class_days","Original Class Days","text"],
+      ["class_time","Original Class Time","text"],["current_class_days","Current Class Days","text"],
+      ["current_class_time","Current Class Time","text"],["consent_from","Consent Received","checkbox"],
+      ["zunzun","ZnZn","checkbox"],["student_status","Student Status","select",true,["Active","On Hold","Disconnected"]],
+      ["math_starting_level","Math Starting Level","text"],["math_current_level","Math Current Level","text"],
+      ["english_starting_level","English Starting Level","text"],["english_current_level","English Current Level","text"],
+      ["status_effective_date","Status Effective Date","date"],["remarks","Remarks","textarea"]
+    ]
+  },
+  admissions: {
+    table:"no_id_students", pk:"id", title:"Admission Register",
+    description:"Track admission-fee-paid learners who do not yet have a Student ID or monthly fee record.",
+    columns:["id","student_name","subject","class_start_date","amount_paid","payment_date","fee_month","converted_student_id"],
+    fields:[
+      ["student_name","Student Name","text",true],["subject","Subject","select",false,["Math","English","Both"]],
+      ["class_start_date","Class Start Date","date"],["amount_paid","Admission Amount Paid","number"],
+      ["payment_date","Payment Date","date"],["fee_month","Fee Month","text"],
+      ["remarks","Remarks","textarea"],["converted_student_id","Assigned Student ID (after admission)","text"]
+    ]
+  },
+  "student-attendance": {
+    table:"student_attendance", pk:"id", title:"Student Attendance",
+    description:"Record attendance by class date. Instructor access is limited to assigned students.",
+    columns:["class_date","student_id","attendance","remarks"],
+    fields:[
+      ["class_date","Class Date","date",true],["student_id","Student","student",true],
+      ["attendance","Attendance","select",true,["Present","Absent","Leave"]],["remarks","Remarks","textarea"]
+    ],
+    orderBy:"class_date"
+  },
+  progress: {
+    table:"learning_progress", pk:"id", title:"Class & Progress",
+    description:"Record student learning progress, current level and instructor notes.",
+    columns:["progress_date","student_id","subject","level","progress_note"],
+    fields:[
+      ["student_id","Student","student",true],["progress_date","Progress Date","date",true],
+      ["subject","Subject","select",true,["Math","English"]],["level","Current Level","text"],
+      ["progress_note","Progress Note","textarea"]
+    ],
+    orderBy:"progress_date"
+  },
+  employees: {
+    table:"employees", pk:"employee_id", title:"Employee Directory",
+    description:"Manage employee details, salary and Inactive Date. Historical records remain preserved.",
+    columns:["employee_id","employee_name","designation","joining_date","monthly_salary","employee_status","inactive_date"],
+    fields:[
+      ["employee_id","Employee ID","text",true],["employee_name","Employee Name","text",true],
+      ["designation","Designation","text"],["joining_date","Joining Date","date"],
+      ["monthly_salary","Monthly Salary (BDT)","number"],["office_in_time","Office In Time","time"],
+      ["office_out_time","Office Out Time","time"],["employee_status","Status","select",true,["Active","Inactive"]],
+      ["inactive_date","Inactive Date","date"],["remarks","Remarks","textarea"]
+    ]
+  },
+  "employee-attendance": {
+    table:"employee_attendance", pk:"id", title:"Employee Attendance",
+    description:"Attendance status is Present or Absent. Late Status is a separate field; an in-time records Present.",
+    columns:["attendance_date","employee_id","in_time","out_time","attendance_status","late_status","early_departure","incomplete_entry"],
+    fields:[
+      ["attendance_date","Attendance Date","date",true],["employee_id","Employee","employee",true],
+      ["in_time","In Time","time"],["out_time","Out Time","time"],
+      ["attendance_status","Attendance Status","select",true,["Present","Absent"]],
+      ["late_status","Late Status","checkbox"],["early_departure","Early Departure","checkbox"],
+      ["incomplete_entry","Incomplete Entry","checkbox"],["remarks","Remarks","textarea"]
+    ],
+    orderBy:"attendance_date"
+  },
+  leave: {
+    table:"employee_leave", pk:"id", title:"Leave Management",
+    description:"Record leave type, full/half day, approval status and leave history.",
+    columns:["leave_date","employee_id","leave_type","day_fraction","approval_status","remarks"],
+    fields:[
+      ["employee_id","Employee","employee",true],["leave_date","Leave Date","date",true],
+      ["leave_type","Leave Type","text",true],["day_fraction","Leave Days","select",true,["0","0.5","1"]],
+      ["approval_status","Approval Status","select",true,["Pending","Approved","Rejected"]],
+      ["remarks","Remarks","textarea"]
+    ],
+    orderBy:"leave_date"
+  },
+  schedule: {
+    table:"class_schedule", pk:"id", title:"Class Schedule",
+    description:"View assigned teaching schedules. Only the administrator can change class assignments.",
+    columns:["student_id","subject","class_days","class_time","active"],
+    fields:[
+      ["student_id","Student","student",true],["instructor_uid","Instructor User ID","text"],
+      ["subject","Subject","select",true,["Math","English","Both"]],
+      ["class_days","Class Days","text",true],["class_time","Class Time","text",true],["active","Active","checkbox"]
+    ],
+    readOnlyForInstructor:true
+  },
+  notices: {
+    table:"center_notices", pk:"id", title:"Center Notices",
+    description:"Read center announcements. Administrators can publish and manage notices.",
+    columns:["title","published","created_at"],
+    fields:[["title","Title","text",true],["body","Notice","textarea",true],["published","Published","checkbox"]]
+  }
 };
-let supabase,currentProfile,activeModule="overview",authListener;
+
+const feeTabs = [
+  {
+    key:"payments",label:"Fee Payments",table:"fee_payments",pk:"id",
+    columns:["payment_date","student_id","no_id_student_id","payment_type","fee_month","fee_year","amount_incl_vat","payment_method"],
+    fields:[
+      ["payment_date","Payment Date","date",true],["student_id","Student ID (regular student)","text"],
+      ["no_id_student_id","No-ID Admission Record ID","number"],["payment_type","Payment Type","text",true],
+      ["fee_month","Fee Month","text"],["fee_year","Fee Year","number"],
+      ["amount_incl_vat","Amount Received incl. VAT","number",true],["payment_method","Payment Method","text"],
+      ["reference","Reference","text"],["remarks","Remarks","textarea"]
+    ]
+  },
+  {
+    key:"fee-students",label:"Fee Students",table:"fee_students",pk:"student_id",
+    columns:["student_id","student_name","subject","student_status","stop_billing_from","no_fee"],
+    fields:[
+      ["student_id","Student ID","text",true],["student_name","Student Name","text",true],
+      ["subject","Subject","select",true,["Math","English","Both"]],["class_start_date","Class Start Date","date"],
+      ["student_status","Status","select",true,["Active","On Hold","Disconnected"]],
+      ["stop_billing_from","Stop Billing From","date"],["no_fee","No Fee","checkbox"],["remarks","Remarks","textarea"]
+    ]
+  },
+  {
+    key:"fee-rates",label:"Fee Rates",table:"fee_rates",pk:"id",
+    columns:["subject","fee_type","amount_excl_vat","vat_amount","amount_incl_vat","active"],
+    fields:[
+      ["subject","Subject","select",false,["Math","English","Both"]],["fee_type","Fee Type","text",true],
+      ["amount_excl_vat","Amount excl. VAT","number",true],["vat_amount","VAT Amount","number"],
+      ["amount_incl_vat","Amount incl. VAT","number",true],["active","Active","checkbox"]
+    ]
+  }
+];
+const financeTabs = [
+  {
+    key:"income",label:"Income",table:"financial_income",pk:"id",
+    columns:["income_date","income_type","amount","payment_method","reference"],
+    fields:[
+      ["income_date","Income Date","date",true],["income_type","Income Type","text",true],
+      ["amount","Amount (BDT)","number",true],["payment_method","Payment Method","text"],
+      ["reference","Reference","text"],["remarks","Remarks","textarea"]
+    ]
+  },
+  {
+    key:"expenses",label:"Expenses",table:"financial_expenses",pk:"id",
+    columns:["expense_date","category","paid_to_details","amount","payment_method","voucher_no"],
+    fields:[
+      ["expense_date","Expense Date","date",true],["category","Expense Category","text",true],
+      ["paid_to_details","Paid To / Details","text"],["amount","Amount (BDT)","number",true],
+      ["payment_method","Payment Method","text"],["voucher_no","Voucher No","text"],
+      ["salary_for_month","Salary For Month","text"],["salary_for_year","Salary For Year","number"],
+      ["remarks","Remarks","textarea"]
+    ]
+  }
+];
+
+let supabase = null;
+let currentProfile = null;
+let activeModule = "overview";
+let activeSubtab = null;
+
 function setNotice(message,type=""){const n=$("notice");n.textContent=message;n.className="notice "+type}
-function today(){$("today-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(new Date())}
+function todayDhaka(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
+function monthParts(){const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Dhaka",month:"long",year:"numeric"}).formatToParts(new Date());return {month:parts.find(p=>p.type==="month").value,year:Number(parts.find(p=>p.type==="year").value)}}
+function money(value){return "৳ "+new Intl.NumberFormat("en-BD",{maximumFractionDigits:0}).format(Number(value||0))}
 function showLogin(){loginView.hidden=false;appView.hidden=true;$("role-chip").hidden=true;$("signout").hidden=true}
-function renderNav(role){const nav=$("navigation");nav.replaceChildren();for(const item of modules[role]||[]){const id=item[0],b=document.createElement("button");b.className="nav-item"+(id===activeModule?" active":"");const icon=document.createElement("span"),label=document.createElement("span");icon.className="nav-icon";icon.textContent=item[1];label.textContent=item[2];b.append(icon,label);b.addEventListener("click",()=>openModule(id));nav.append(b)}}
-function renderOverview(){const isAdmin=currentProfile.role==="admin",root=$("overview-content");root.hidden=false;$("module-content").hidden=true;$("page-title").textContent="Overview";const cards=isAdmin?[["Total Students","—","Active student records"],["Monthly Collection","—","Selected fee period"],["Due Amount","—","Outstanding fees"],["Monthly Expenses","—","Selected financial period"],["Center Share","—","After Kumon royalty"],["Net Balance","—","After expenses"]]:[["My Students","—","Assigned learners"],["Today’s Classes","—","Scheduled sessions"],["Attendance","—","Today’s class records"],["Progress Updates","—","Recent learning updates"]];
-root.replaceChildren();const head=document.createElement("div");head.className="section-head";head.innerHTML="<div><h2>Center snapshot</h2><p>Verified live data will appear after the secure workbook sync is connected.</p></div>";root.append(head);const grid=document.createElement("div");grid.className="metric-grid";for(const c of cards){const el=document.createElement("article");el.className="metric";const name=document.createElement("span"),value=document.createElement("strong"),foot=document.createElement("small");name.className="metric-name";name.textContent=c[0];value.textContent=c[1];foot.textContent=c[2];el.append(name,value,foot);grid.append(el)}root.append(grid);const panels=document.createElement("div");panels.className="panel-grid";panels.innerHTML="<article class='info-panel'><h3>Quick access</h3><p>"+(isAdmin?"Manage student records, fees, employees and center operations from the left navigation.":"Open My Students, Student Attendance or Class & Progress to work with your assigned learners.")+"</p></article><article class='info-panel'><h3>Data connection</h3><p>No sample figures are shown. The dashboard will display only verified records from the connected center data source.</p></article>";root.append(panels)}
-function openModule(id){activeModule=id;renderNav(currentProfile.role);if(id==="overview"){renderOverview();return}const names={};[...modules.admin,...modules.instructor].forEach(x=>names[x[0]]=x[2]);$("overview-content").hidden=true;const panel=$("module-content");panel.hidden=false;panel.replaceChildren();const card=document.createElement("article");card.className="module-placeholder";const tag=document.createElement("span"),title=document.createElement("h2"),desc=document.createElement("p"),note=document.createElement("p");tag.className="module-tag";tag.textContent=currentProfile.role==="admin"?"ADMIN ACCESS":"INSTRUCTOR ACCESS";title.textContent=names[id]||"Workspace";desc.textContent=descriptions[id]||"This workspace will show only information permitted for your account.";note.className="fine-print";note.textContent="This section is being connected to verified center records. No placeholder or invented student/financial information is displayed.";card.append(tag,title,desc,note);panel.append(card);$("page-title").textContent=names[id]||"Workspace"}
-async function enterApp(user){try{const role=user.app_metadata?.role,active=user.app_metadata?.active===true||user.app_metadata?.active==="true";if(!active||!["admin","instructor"].includes(role))throw new Error("This account has no active center role. Contact the center administrator.");const {data:profile,error}=await supabase.from("profiles").select("display_name,active").eq("id",user.id).single();if(error)throw error;if(profile.active!==true)throw new Error("This center account is inactive. Contact the administrator.");currentProfile={...profile,uid:user.id,role};loginView.hidden=true;appView.hidden=false;$("role-chip").textContent=role;$("role-chip").hidden=false;$("signout").hidden=false;$("welcome-line").textContent=profile.display_name?"Welcome, "+profile.display_name:"Welcome to your center workspace";$("today-label").textContent=role==="admin"?"ADMIN WORKSPACE":"INSTRUCTOR WORKSPACE";today();activeModule="overview";renderNav(role);renderOverview();setNotice("Secure account verified. Role permissions are active.","good")}catch(e){await supabase.auth.signOut();showLogin();$("login-error").textContent=e.message||"Could not verify account permissions."}}
-if(configured){supabase=createClient(supabaseConfig.url,supabaseConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});authListener=supabase.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>session?enterApp(session.user):showLogin())})}else{$("login-button").disabled=true;$("login-error").textContent="Secure database connection is not configured yet."}
-form.addEventListener("submit",async e=>{e.preventDefault();if(!supabase)return;$("login-error").textContent="";loginButton.disabled=true;loginButton.textContent="Signing in…";try{const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error}catch{$("login-error").textContent="Sign-in failed. Check your approved account and password."}finally{loginButton.disabled=false;loginButton.textContent="Continue →"}});
+function escapeText(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function cellText(value){if(value===null||value===undefined||value==="")return "—";if(typeof value==="boolean")return value?"Yes":"No";return String(value)}
+function createNav(){const nav=$("navigation");nav.replaceChildren();for(const item of modules[currentProfile.role]||[]){const b=document.createElement("button");b.className="nav-item"+(item[0]===activeModule?" active":"");const icon=document.createElement("span"),label=document.createElement("span");icon.className="nav-icon";icon.textContent=item[1];label.textContent=item[2];b.append(icon,label);b.addEventListener("click",()=>openModule(item[0]));nav.append(b)}}
+function setHeading(title){$("page-title").textContent=title}
+function metricCard(name,value,foot){const el=document.createElement("article");el.className="metric";const n=document.createElement("span"),v=document.createElement("strong"),f=document.createElement("small");n.className="metric-name";n.textContent=name;v.textContent=value;f.textContent=foot;el.append(n,v,f);return el}
+async function countRows(table,query){let q=supabase.from(table).select("*",{count:"exact",head:true});if(query)q=query(q);const {count,error}=await q;if(error)throw error;return count||0}
+async function sumRows(table,column,dateColumn,startDate,endDate){let q=supabase.from(table).select(column).gte(dateColumn,startDate).lte(dateColumn,endDate);const {data,error}=await q;if(error)throw error;return (data||[]).reduce((sum,row)=>sum+Number(row[column]||0),0)}
+async function renderOverview(){
+  const root=$("overview-content");root.replaceChildren();root.hidden=false;$("module-content").hidden=true;setHeading("Overview");
+  const head=document.createElement("div");head.className="section-head";head.innerHTML="<div><h2>Center snapshot</h2><p>Live totals from the secured center database.</p></div>";root.append(head);
+  const grid=document.createElement("div");grid.className="metric-grid";root.append(grid);
+  const panels=document.createElement("div");panels.className="panel-grid";root.append(panels);
+  try{
+    if(currentProfile.role==="admin"){
+      const period=monthParts(),today=todayDhaka(),first=period.year+"-"+String(new Date(period.year, new Date().getMonth(),1).getMonth()+1).padStart(2,"0")+"-01";
+      const [students,payments,expenses,finance,sync]=await Promise.all([
+        countRows("students",q=>q.eq("student_status","Active")),
+        sumRows("fee_payments","amount_incl_vat","payment_date",first,today),
+        sumRows("financial_expenses","amount","expense_date",first,today),
+        supabase.from("financial_monthly").select("*").eq("month_name",period.month).eq("year",period.year).maybeSingle(),
+        supabase.from("sync_runs").select("status,finished_at,message").order("finished_at",{ascending:false}).limit(1).maybeSingle()
+      ]);
+      if(finance.error)throw finance.error;if(sync.error)throw sync.error;
+      const fm=finance.data||{};
+      grid.append(
+        metricCard("Total Students",String(students),"Active student records"),
+        metricCard("Monthly Collection",money(payments),"Received this month"),
+        metricCard("Due Amount","—","Awaiting verified fee balance import"),
+        metricCard("Monthly Expenses",money(expenses),"Recorded this month"),
+        metricCard("Kumon Royalty",fm.royalty_amount===undefined?"—":money(fm.royalty_amount),"Selected financial month"),
+        metricCard("Net Balance",fm.net_balance===undefined?"—":money(fm.net_balance),"Selected financial month")
+      );
+      const syncText=sync.data?("Last sync: "+new Date(sync.data.finished_at||"").toLocaleString("en-GB")+" · "+sync.data.status):"No successful workbook sync has been recorded yet.";
+      panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and reports from the workspace menu.</p></article>";
+      setNotice(sync.data&&sync.data.status==="success"?"Database connected. Last workbook sync completed.":"Database connected. Workbook import/sync is not connected yet.",sync.data&&sync.data.status==="success"?"good":"");
+    }else{
+      const today=todayDhaka(),period=monthParts(),first=period.year+"-"+String(new Date(period.year,new Date().getMonth(),1).getMonth()+1).padStart(2,"0")+"-01";
+      const [assigned,classes,attendance,progress]=await Promise.all([
+        countRows("student_assignments",q=>q.eq("instructor_uid",currentProfile.uid)),
+        countRows("class_schedule",q=>q.eq("instructor_uid",currentProfile.uid).eq("active",true)),
+        countRows("student_attendance",q=>q.eq("class_date",today)),
+        countRows("learning_progress",q=>q.eq("instructor_uid",currentProfile.uid).gte("progress_date",first).lte("progress_date",today))
+      ]);
+      grid.append(metricCard("My Students",String(assigned),"Assigned learners"),metricCard("Class Schedule",String(classes),"Active assigned schedules"),metricCard("Today’s Attendance",String(attendance),"Attendance records today"),metricCard("Progress Updates",String(progress),"Updates this month"));
+      panels.innerHTML="<article class='info-panel'><h3>Your workspace</h3><p>Only your assigned students, their class schedule, attendance and learning progress are available here.</p></article><article class='info-panel'><h3>Privacy</h3><p>Fees, financial records, employee profiles, salary and leave administration are not accessible from Instructor accounts.</p></article>";
+      setNotice("Instructor access verified. Only assigned student information is available.","good");
+    }
+  }catch(error){setNotice("Could not load the dashboard: "+(error.message||"database error"),"bad");grid.append(metricCard("Data status","Unavailable","Please retry after connection is restored"))}
+}
+function sectionHeader(title,description,actions=[]){const head=document.createElement("div");head.className="section-head";const left=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");h.textContent=title;p.textContent=description;left.append(h,p);head.append(left);if(actions.length){const right=document.createElement("div");right.className="module-actions";for(const a of actions)right.append(a);head.append(right)}return head}
+function button(label,variant="primary",handler){const b=document.createElement("button");b.className=variant==="primary"?"primary-button compact-button":"quiet-button";b.type="button";b.textContent=label;b.addEventListener("click",handler);return b}
+function createToolbar(searchPlaceholder,onSearch,addHandler){const bar=document.createElement("div");bar.className="module-toolbar";const search=document.createElement("input");search.type="search";search.placeholder=searchPlaceholder||"Search records";search.setAttribute("aria-label","Search records");search.addEventListener("input",()=>onSearch(search.value));bar.append(search);if(addHandler)bar.append(button("+ Add New","primary",addHandler));return bar}
+function renderDataTable(rows,columns,config,readOnly,refresh){
+  const wrap=document.createElement("div");wrap.className="table-wrap";const table=document.createElement("table"),thead=document.createElement("thead"),tr=document.createElement("tr");
+  for(const col of columns){const th=document.createElement("th");th.textContent=col.replaceAll("_"," ");tr.append(th)}
+  if(!readOnly){const th=document.createElement("th");th.textContent="Actions";tr.append(th)}thead.append(tr);table.append(thead);
+  const tbody=document.createElement("tbody");
+  for(const row of rows){const line=document.createElement("tr");for(const col of columns){const td=document.createElement("td");td.textContent=cellText(row[col]);line.append(td)}
+    if(!readOnly){const td=document.createElement("td");td.className="row-actions";td.append(button("Edit","quiet",()=>openRecordDialog(config,row,refresh)),button("Delete","quiet",async()=>{if(!confirm("Delete this record? This cannot be undone."))return;const {error}=await supabase.from(config.table).delete().eq(config.pk,row[config.pk]);if(error){setNotice(error.message,"bad");return}setNotice("Record deleted.","good");refresh()}));line.append(td)}
+    tbody.append(line)
+  }
+  if(!rows.length){const empty=document.createElement("tr"),td=document.createElement("td");td.colSpan=columns.length+(readOnly?0:1);td.className="empty-cell";td.textContent="No records found.";empty.append(td);tbody.append(empty)}
+  table.append(tbody);wrap.append(table);return wrap
+}
+async function getFieldOptions(field){
+  if(field[2]==="student"){const {data,error}=await supabase.from("students").select("student_id,student_name").order("student_name").limit(500);if(error)throw error;return (data||[]).map(x=>[x.student_id,x.student_id+" — "+x.student_name])}
+  if(field[2]==="employee"){const {data,error}=await supabase.from("employees").select("employee_id,employee_name,employee_status").order("employee_name").limit(300);if(error)throw error;return (data||[]).filter(x=>x.employee_status==="Active").map(x=>[x.employee_id,x.employee_id+" — "+x.employee_name])}
+  return (field[4]||[]).map(x=>[x,x])
+}
+async function openRecordDialog(config,row,refresh){
+  const dialog=document.createElement("dialog");dialog.className="record-dialog";const form=document.createElement("form");form.className="record-form";form.addEventListener("submit",async e=>{
+    e.preventDefault();const payload={};
+    for(const field of config.fields){const key=field[0],type=field[2],input=form.elements.namedItem(key);if(!input)continue;let value=type==="checkbox"?input.checked:input.value;if(type==="number")value=value===""?null:Number(value);else if(type==="select"&&key==="day_fraction")value=Number(value);else if(value==="")value=null;payload[key]=value}
+    if(config.table==="learning_progress")payload.instructor_uid=currentProfile.uid;
+    if(config.table==="student_attendance")payload.updated_by=currentProfile.uid;
+    if(config.table==="employee_attendance"&&payload.in_time)payload.attendance_status="Present";
+    if(config.table==="employee_attendance"&&!payload.in_time&&payload.attendance_status!=="Present")payload.attendance_status="Absent";
+    let result;
+    if(row){delete payload[config.pk];result=await supabase.from(config.table).update(payload).eq(config.pk,row[config.pk])}
+    else result=await supabase.from(config.table).insert(payload);
+    if(result.error){setNotice(result.error.message,"bad");return}
+    dialog.close();dialog.remove();setNotice("Record saved.","good");refresh();
+  });
+  const top=document.createElement("div");top.className="dialog-heading";const title=document.createElement("h2");title.textContent=(row?"Edit ":"Add ")+config.title;const close=button("×","quiet",()=>{dialog.close();dialog.remove()});top.append(title,close);form.append(top);
+  const fields=document.createElement("div");fields.className="form-grid";
+  for(const field of config.fields){
+    const key=field[0],label=field[1],type=field[2],required=field[3]===true;const group=document.createElement("label");group.className=type==="textarea"?"form-field full":"form-field";const caption=document.createElement("span");caption.textContent=label;group.append(caption);
+    let input;
+    if(type==="select"||type==="student"||type==="employee"){input=document.createElement("select");const blank=document.createElement("option");blank.value="";blank.textContent="Select…";input.append(blank);for(const [v,t] of await getFieldOptions(field)){const opt=document.createElement("option");opt.value=v;opt.textContent=t;input.append(opt)}}
+    else if(type==="textarea"){input=document.createElement("textarea");input.rows=3}
+    else if(type==="checkbox"){input=document.createElement("input");input.type="checkbox"}
+    else{input=document.createElement("input");input.type=type==="number"?"number":type==="date"?"date":type==="time"?"time":"text";if(type==="number")input.step="0.01"}
+    input.name=key;input.required=required;if(row&&row[key]!==null&&row[key]!==undefined){if(type==="checkbox")input.checked=Boolean(row[key]);else input.value=String(row[key])}
+    group.append(input);fields.append(group)
+  }
+  form.append(fields);const actions=document.createElement("div");actions.className="dialog-actions";const cancel=button("Cancel","quiet",()=>{dialog.close();dialog.remove()}),save=document.createElement("button");save.className="primary-button compact-button";save.type="submit";save.textContent="Save Record";actions.append(cancel,save);form.append(actions);dialog.append(form);document.body.append(dialog);dialog.showModal()
+}
+async function renderCrud(config){
+  setHeading(config.title);const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;
+  root.append(sectionHeader(config.title,config.description));
+  let currentRows=[];
+  const readOnly=(currentProfile.role==="instructor"&&config.readOnlyForInstructor)||!config.fields;
+  const refresh=async()=>{
+    const {data,error}=await supabase.from(config.table).select("*").order(config.orderBy||config.pk,{ascending:config.orderBy?false:true}).limit(250);
+    if(error){setNotice(error.message,"bad");return}
+    currentRows=data||[];drawTable("");
+  };
+  const tableHolder=document.createElement("div");
+  const toolbar=createToolbar("Search "+config.title.toLowerCase(),value=>drawTable(value),readOnly?null:()=>openRecordDialog(config,null,refresh));
+  function drawTable(search){const q=String(search||"").toLowerCase();const filtered=currentRows.filter(row=>config.columns.some(c=>String(row[c]??"").toLowerCase().includes(q)));tableHolder.replaceChildren(renderDataTable(filtered,config.columns,config,readOnly,refresh))}
+  root.append(toolbar,tableHolder);await refresh()
+}
+async function renderTabbedCrud(title,description,tabs){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading(title);
+  root.append(sectionHeader(title,description));const tabbar=document.createElement("div");tabbar.className="tabbar";const holder=document.createElement("div");let selected=activeSubtab||tabs[0].key;
+  async function draw(){const tab=tabs.find(x=>x.key===selected)||tabs[0];activeSubtab=tab.key;for(const b of tabbar.children)b.classList.toggle("active",b.dataset.key===selected);const config={...tab,title:tab.label,description:description,orderBy:tab.columns[0]};await renderCrudInHolder(holder,config)}
+  for(const tab of tabs){const b=document.createElement("button");b.type="button";b.dataset.key=tab.key;b.textContent=tab.label;b.className="tab-button";b.addEventListener("click",()=>{selected=tab.key;draw()});tabbar.append(b)}
+  root.append(tabbar,holder);await draw()
+}
+async function renderCrudInHolder(holder,config){
+  holder.replaceChildren();let currentRows=[];const readOnly=currentProfile.role==="instructor"&&config.readOnlyForInstructor;
+  const tableHolder=document.createElement("div");const refresh=async()=>{const {data,error}=await supabase.from(config.table).select("*").order(config.orderBy||config.pk,{ascending:false}).limit(250);if(error){setNotice(error.message,"bad");return}currentRows=data||[];draw("")};
+  const toolbar=createToolbar("Search "+config.title.toLowerCase(),draw,readOnly?null:()=>openRecordDialog(config,null,refresh));
+  function draw(search){const q=String(search||"").toLowerCase();const filtered=currentRows.filter(row=>config.columns.some(c=>String(row[c]??"").toLowerCase().includes(q)));tableHolder.replaceChildren(renderDataTable(filtered,config.columns,config,readOnly,refresh))}
+  holder.append(toolbar,tableHolder);await refresh()
+}
+async function renderMyStudents(){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("My Students");root.append(sectionHeader("My Students","Only students assigned to your instructor account are listed."));
+  const holder=document.createElement("div");holder.className="table-wrap";root.append(holder);
+  const {data,error}=await supabase.from("student_assignments").select("student_id,students(student_name,subject,student_status,math_current_level,english_current_level)").order("student_id").limit(500);
+  if(error){setNotice(error.message,"bad");return}
+  const rows=(data||[]).map(x=>({student_id:x.student_id,...(x.students||{})}));
+  const columns=["student_id","student_name","subject","student_status","math_current_level","english_current_level"];
+  holder.append(renderDataTable(rows,columns,{table:"student_assignments",pk:"student_id"},true,()=>{}))
+}
+async function renderReports(){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Reports");root.append(sectionHeader("Reports","Current-period summaries from imported records."));
+  const grid=document.createElement("div");grid.className="metric-grid";root.append(grid);
+  const tables=currentProfile.role==="admin"?["students","student_attendance","employees","fee_payments","financial_income","financial_expenses"]:["student_assignments","student_attendance","learning_progress"];
+  for(const table of tables){try{const count=await countRows(table);grid.append(metricCard(table.replaceAll("_"," "),String(count),"Visible records"))}catch{grid.append(metricCard(table.replaceAll("_"," "),"—","Not available"))}}
+}
+async function renderSettings(){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Settings");root.append(sectionHeader("Settings","Account role and security status."));
+  const panel=document.createElement("article");panel.className="info-panel settings-panel";const p=document.createElement("p");p.textContent="Signed in as: "+(currentProfile.display_name||"Center User");const role=document.createElement("p");role.textContent="Role: "+currentProfile.role;const access=document.createElement("p");access.textContent="Role permissions are enforced by Supabase Row Level Security, not only by the screen menu.";panel.append(p,role,access);root.append(panel)
+}
+async function openModule(id){
+  activeModule=id;createNav();if(id==="overview"){await renderOverview();return}
+  if(id==="my-students"){await renderMyStudents();return}
+  if(id==="reports"){await renderReports();return}
+  if(id==="settings"){await renderSettings();return}
+  if(id==="fees"){await renderTabbedCrud("Fee Tracker","Manage fee students, fee payments and fee rates.",feeTabs);return}
+  if(id==="finance"){await renderTabbedCrud("Financial Management","Manage center income and expenses. Salary expenses are not re-imported from employee attendance.",financeTabs);return}
+  const config=configs[id];if(!config){setHeading("Workspace");$("overview-content").hidden=true;$("module-content").hidden=false;$("module-content").textContent="This section is not available for this account.";return}
+  await renderCrud(config)
+}
+async function enterApp(user){
+  try{
+    const role=user.app_metadata?.role,active=user.app_metadata?.active===true||user.app_metadata?.active==="true";
+    if(!active||!["admin","instructor"].includes(role))throw new Error("This account has no active center role. Contact the center administrator.");
+    const {data:profile,error}=await supabase.from("profiles").select("display_name,active").eq("id",user.id).single();
+    if(error)throw error;if(profile.active!==true)throw new Error("This center account is inactive. Contact the administrator.");
+    currentProfile={...profile,uid:user.id,role};loginView.hidden=true;appView.hidden=false;$("role-chip").textContent=role;$("role-chip").hidden=false;$("signout").hidden=false;
+    $("welcome-line").textContent=profile.display_name?"Welcome, "+profile.display_name:"Welcome to your center workspace";$("today-label").textContent=role==="admin"?"ADMIN WORKSPACE":"INSTRUCTOR WORKSPACE";
+    $("today-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(new Date());activeModule="overview";createNav();await renderOverview()
+  }catch(error){await supabase.auth.signOut();showLogin();$("login-error").textContent=error.message||"Could not verify account permissions."}
+}
+
+if(configured){
+  supabase=createClient(supabaseConfig.url,supabaseConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  supabase.auth.onAuthStateChange((_event,session)=>{Promise.resolve().then(()=>session?enterApp(session.user):showLogin())});
+}else{$("login-button").disabled=true;$("login-error").textContent="Secure database connection is not configured yet."}
+
+loginForm.addEventListener("submit",async event=>{
+  event.preventDefault();if(!supabase)return;$("login-error").textContent="";loginButton.disabled=true;loginButton.textContent="Signing in…";
+  try{const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error}
+  catch(error){$("login-error").textContent=error.message||"Sign-in failed. Check your approved account and password."}
+  finally{loginButton.disabled=false;loginButton.textContent="Continue →"}
+});
 $("signout").addEventListener("click",async()=>{if(supabase)await supabase.auth.signOut()});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
