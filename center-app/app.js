@@ -290,8 +290,8 @@ async function renderOverview(){
         metricCard("Monthly Collection",fee.month_name?money(fee.total_collection):"—",feePeriod),
         metricCard("Due Amount",fee.month_name?money(fee.due_amount):"—",feePeriod),
         metricCard("Total Income",fm.month_name?money(fm.total_income):"—",financialPeriod),
-        metricCard("Kumon Royalty",fm.month_name?money(fm.royalty_amount):"—",financialPeriod),
-        metricCard("Center Revenue",fm.month_name?money(fm.center_revenue):"—",financialPeriod),
+        metricCard("Kumon Royalty · 42%",fm.month_name?money(fm.royalty_amount):"—",financialPeriod),
+        metricCard("Center Revenue · 58%",fm.month_name?money(fm.center_revenue):"—",financialPeriod),
         metricCard("Monthly Expenses",fm.month_name?money(fm.total_expenses):"—",financialPeriod),
         metricCard("Salary",salaryAmount===null?"—":money(salaryAmount),"Included in expense records"),
         metricCard("Net Balance",fm.month_name?money(fm.net_balance):"—",financialPeriod)
