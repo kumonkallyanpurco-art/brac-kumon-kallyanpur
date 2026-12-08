@@ -28,11 +28,13 @@ jobs:
       - name: Check private sync credentials
         id: credentials
         env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           missing=0
-          for key in GOOGLE_SERVICE_ACCOUNT_JSON SUPABASE_SERVICE_ROLE_KEY; do
+          for key in DROPBOX_APP_KEY DROPBOX_APP_SECRET DROPBOX_REFRESH_TOKEN SUPABASE_SERVICE_ROLE_KEY; do
             if [ -z "${!key}" ]; then
               echo "Missing required secret: $key"
               missing=1
@@ -52,10 +54,13 @@ jobs:
         run: |
           python -m compileall -q center-app/sync
           python -m unittest discover -s center-app/sync -p 'test_*.py' -v
-      - name: Import four Google Drive workbooks into Supabase
+      - name: Import four Dropbox workbooks into Supabase
         if: steps.credentials.outputs.configured == 'true'
         env:
-          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          DROPBOX_FOLDER: "/Daily Tracker"
           SUPABASE_URL: "https://yqbxmyjypeakuxkjuagq.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python center-app/sync/import_workbooks.py
