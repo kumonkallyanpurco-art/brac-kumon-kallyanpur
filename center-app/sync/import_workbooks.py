@@ -10,6 +10,8 @@ from io import BytesIO
 from typing import Any
 
 import requests
+from google.auth.transport.requests import Request as GoogleAuthRequest
+from google.oauth2.service_account import Credentials
 from openpyxl import load_workbook
 from openpyxl.utils.datetime import from_excel
 
@@ -177,22 +179,18 @@ def subject(value: Any) -> str | None:
 
 
 def get_google_access_token() -> str:
-    response = requests.post(
-        "https://oauth2.googleapis.com/token",
-        data={
-            "client_id": required_env("GOOGLE_CLIENT_ID"),
-            "client_secret": required_env("GOOGLE_CLIENT_SECRET"),
-            "refresh_token": required_env("GOOGLE_REFRESH_TOKEN"),
-            "grant_type": "refresh_token",
-        },
-        timeout=TIMEOUT,
+    try:
+        service_account_info = json.loads(required_env("GOOGLE_SERVICE_ACCOUNT_JSON"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON.") from exc
+    credentials = Credentials.from_service_account_info(
+        service_account_info,
+        scopes=["https://www.googleapis.com/auth/drive.readonly"],
     )
-    response.raise_for_status()
-    token = response.json().get("access_token")
-    if not token:
-        raise RuntimeError("Google did not return an access token.")
-    return token
-
+    credentials.refresh(GoogleAuthRequest())
+    if not credentials.token:
+        raise RuntimeError("Google service account did not return an access token.")
+    return credentials.token
 
 def find_drive_file(token: str, filename: str) -> dict[str, Any]:
     response = requests.get(
