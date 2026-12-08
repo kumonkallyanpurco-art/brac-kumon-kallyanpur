@@ -426,29 +426,54 @@ def parse_income(workbook):
     return result
 
 
+def header_positions(sheet, required: tuple[str,...], max_rows: int = 120):
+    wanted={norm(x) for x in required}
+    for row_index,row in enumerate(sheet.iter_rows(min_row=1,max_row=min(sheet.max_row,max_rows)),start=1):
+        positions={}
+        for cell in row:
+            key=norm(cell.value)
+            if key:positions.setdefault(key,[]).append(cell.column-1)
+        if wanted.issubset(positions.keys()):
+            return row_index,positions
+    raise RuntimeError(f"Could not identify header row in sheet '{sheet.title}': {required}")
+
+
 def parse_expenses(workbook):
     sheet=find_sheet(workbook,"Expenses")
     result=[]
-    for row_num,row in table_rows(sheet,("Date","Category","Paid To / Details","Amount (BDT)")):
-        d=iso_date(pick(row,"Date"));category=text(pick(row,"Category"));amount=number(pick(row,"Amount (BDT)"))
+    header,cols=header_positions(sheet,("Date","Category","Paid To / Details","Amount (BDT)"))
+    def value_at(cells,col):
+        return cells[col].value if col is not None and col<len(cells) else None
+    date_col=cols[norm("Date")][0];category_col=cols[norm("Category")][0]
+    details_col=cols[norm("Paid To / Details")][0];amount_col=cols[norm("Amount (BDT)")][0]
+    method_col=cols.get(norm("Method"),[None])[0];voucher_col=cols.get(norm("Voucher No."),[None])[0]
+    remarks_col=cols.get(norm("Remarks"),[None])[0]
+    for cells in sheet.iter_rows(min_row=header+1):
+        d=iso_date(value_at(cells,date_col));category=text(value_at(cells,category_col));amount=number(value_at(cells,amount_col))
         if d and category and amount is not None:
-            result.append({"expense_date":d,"category":category,"paid_to_details":text(pick(row,"Paid To / Details")),
-                           "amount":amount,"payment_method":text(pick(row,"Method")),"voucher_no":text(pick(row,"Voucher No.")),
-                           "remarks":text(pick(row,"Remarks")),"source_key":f"expense:{row_num}"})
-    # Salary is a separate table to the right of the normal expense log.
-    for row_num,row in table_rows(sheet,("Salary Year","Salary For Month","Amount (BDT)")):
-        year=int(number(pick(row,"Salary Year")) or 0);month=text(pick(row,"Salary For Month"));amount=number(pick(row,"Amount (BDT)"))
+            result.append({"expense_date":d,"category":category,"paid_to_details":text(value_at(cells,details_col)),
+                           "amount":amount,"payment_method":text(value_at(cells,method_col)),
+                           "voucher_no":text(value_at(cells,voucher_col)),"remarks":text(value_at(cells,remarks_col)),
+                           "source_key":f"expense:{cells[0].row}"})
+    salary_header,salary_cols=header_positions(sheet,("Salary Year","Salary For Month","Amount (BDT)"))
+    year_col=salary_cols[norm("Salary Year")][0];month_col=salary_cols[norm("Salary For Month")][0]
+    amount_candidates=salary_cols[norm("Amount (BDT)")]
+    salary_amount_col=next((c for c in amount_candidates if c>month_col),amount_candidates[-1])
+    paid_col=next((c for c in salary_cols.get(norm("Paid On (optional)"),[]) if c>salary_amount_col),None)
+    salary_remarks_col=next((c for c in salary_cols.get(norm("Remarks"),[]) if c>salary_amount_col),None)
+    for cells in sheet.iter_rows(min_row=salary_header+1):
+        year=int(number(value_at(cells,year_col)) or 0);month=text(value_at(cells,month_col));amount=number(value_at(cells,salary_amount_col))
         if not year or not month or amount is None:continue
-        paid_on=iso_date(pick(row,"Paid On (optional)"))
+        paid_on=iso_date(value_at(cells,paid_col))
         month_name=next((m for m in MONTHS if norm(m)==norm(month)),month)
         month_number=MONTHS.index(month_name)+1 if month_name in MONTHS else 1
+        remarks=text(value_at(cells,salary_remarks_col))
         result.append({"expense_date":paid_on or f"{year:04d}-{month_number:02d}-01","category":"Salary",
-                       "paid_to_details":text(pick(row,"Remarks")) or "Employee salary",
-                       "amount":amount,"payment_method":None,"voucher_no":None,"remarks":text(pick(row,"Remarks")),
-                       "salary_for_month":month_name,"salary_for_year":year,"source_key":f"salary:{row_num}"})
+                       "paid_to_details":remarks or "Employee salary","amount":amount,
+                       "payment_method":None,"voucher_no":None,"remarks":remarks,
+                       "salary_for_month":month_name,"salary_for_year":year,"source_key":f"salary:{cells[0].row}"})
     unique_keys([x["source_key"] for x in result],"Financial expense source key")
     return result
-
 
 def parse_office_cash(workbook):
     sheet=find_sheet(workbook,"Office Cash")
@@ -711,8 +736,9 @@ def main() -> int:
     run=rest_request("POST","sync_runs",payload=[{"status":"partial","message":"Workbook import started."}],
                      prefer="return=representation")
     run_id=run[0]["id"] if run else None
-    token=get_dropbox_access_token();workbooks={};metadata={}
+    workbooks={};metadata={}
     try:
+        token=get_dropbox_access_token()
         for key,path in DROPBOX_FILES.items():
             workbooks[key],metadata[key]=download_workbook(token,path)
             print(f"Workbook validated for reading: {key} ({len(workbooks[key].sheetnames)} sheets)")
