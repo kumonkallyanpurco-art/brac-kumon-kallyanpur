@@ -28,17 +28,17 @@ This is a new, isolated application in the `kallyanpur-center-app-v2` branch. Th
 
 ## Workbook sync
 
-Google Drive is the intended master source. The importer searches the connected Drive by the four exact workbook filenames; it does not require a folder and does not depend on the office PC being on. Each file must be shared as Viewer with the Google service-account email. If more than one exact-name copy exists, the importer stops rather than guessing.
+Dropbox is the master source. The cloud worker reads the four exact Excel files from `/Daily Tracker/` every 30 minutes using Dropbox's read-only content and metadata scopes. It runs on GitHub Actions, so the office PC can be off. The importer reads files in memory, validates all required sheets and records before database writes, and never modifies the original workbooks.
 
-The importer and scheduled GitHub Actions workflow are prepared. The workflow reads all four Excel files in memory, validates required sheets and records, then imports normalized records into Supabase. It never modifies the source workbooks.
-
-The workflow currently skips safely because these two GitHub Actions secrets are not configured:
-- `GOOGLE_SERVICE_ACCOUNT_JSON`
+Required GitHub Actions secrets:
+- `DROPBOX_APP_KEY`
+- `DROPBOX_APP_SECRET`
+- `DROPBOX_REFRESH_TOKEN`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-The Google service account needs only the Drive API read-only scope. The ChatGPT Google Drive connector is currently unavailable in this account, so a service account is used for the cloud worker. Create a Google Cloud project, enable the Google Drive API, create a service account and JSON key, then share the four Excel files with that service-account email as Viewer. Store the JSON key as a GitHub secret; never commit or paste it into chat.
+The Dropbox app must have `files.metadata.read` and `files.content.read` only, with offline access enabled. The refresh token stays in GitHub Secrets and is never committed or sent in chat. See [the one-time setup guide](sync/SETUP.md).
 
-**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires granting the service account Drive Editor access and adding a separate writeback queue.
+**Current status:** importer code and scheduled workflow are prepared for Dropbox. The first live import is pending private Dropbox API credentials and the Supabase server key in GitHub Actions. The ChatGPT Dropbox connection can read files in this conversation, but it does not expose its private OAuth token to GitHub Actions. Dashboard edits currently save in Supabase only; automatic writeback to Excel is not enabled.
 
 ## Deployment
 - Vercel project: `kallyanpur-center-v2`
