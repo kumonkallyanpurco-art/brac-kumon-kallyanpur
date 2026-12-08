@@ -31,8 +31,9 @@ jobs:
           test -s center-app/app.js
           test -s center-app/sw.js
 
+      - name: Install workbook sync dependencies
+        run: python -m pip install -r center-app/sync/requirements.txt
+      - name: Compile workbook importer
+        run: python -m compileall -q center-app/sync
       - name: Test workbook importer
-        run: |
-          python -m pip install -r center-app/sync/requirements.txt
-          python -m compileall -q center-app/sync
-          python -m unittest discover -s center-app/sync -p 'test_*.py' -v
+        run: python -m unittest discover -s center-app/sync -p 'test_*.py' -v
