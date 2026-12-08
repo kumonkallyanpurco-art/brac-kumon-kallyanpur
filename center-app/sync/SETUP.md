@@ -1,36 +1,43 @@
-# One-time cloud sync authorization
+# One-time Dropbox cloud sync authorization
 
-The cloud worker runs on GitHub Actions, not on the office PC. It reads the four Excel files directly from Google Drive every 30 minutes. No folder is required; the worker searches for the exact workbook filenames.
+The sync worker runs on GitHub Actions, not on the office PC. It reads the four master Excel workbooks from Dropbox every 30 minutes. The PC can be off.
 
-## 1. Create a read-only Google service account
+## 1. Create or use a Dropbox API app
 
-1. Open Google Cloud Console and create/select a project.
-2. Enable **Google Drive API** for that project.
-3. Open **IAM & Admin → Service Accounts** and create a service account, for example `kallyanpur-excel-reader`.
-4. Open the service account → **Keys → Add Key → Create new key → JSON**.
-5. Download the JSON key. Do not upload it to the public repository or paste it into ChatGPT.
-6. Open the JSON file locally and copy its full contents into a GitHub repository secret named `GOOGLE_SERVICE_ACCOUNT_JSON`.
-7. Copy the `client_email` value from that JSON file. In Google Drive, share each of these four Excel files with that email as **Viewer**:
-   - `BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx`
-   - `BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx`
-   - `Kallyanpur_Student_History_Tracker.xlsx`
-   - `Kumon_Kallyanpur_Financial_Management.xlsx`
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps).
+2. Create an app with **Full Dropbox** access (the files are in `/Daily Tracker/`), or use the existing app if it has equivalent access.
+3. In Permissions, enable only:
+   - `files.metadata.read`
+   - `files.content.read`
+4. Enable offline access / refresh-token support for OAuth.
+5. Copy the app's **App key** and **App secret**.
+6. Generate an OAuth refresh token for the Dropbox account that owns the four Excel files. Do not paste the token into ChatGPT or commit it to GitHub.
 
-The service account has read-only Drive scope. It cannot change or delete the original Excel files.
+The worker reads these exact files from `/Daily Tracker/`:
+- `BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx`
+- `BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx`
+- `Kallyanpur_Student_History_Tracker.xlsx`
+- `Kumon_Kallyanpur_Financial_Management.xlsx`
 
-## 2. Add the Supabase server key
+## 2. Add private GitHub Actions secrets
 
-1. Open the existing Supabase project.
-2. Go to **Project Settings → API Keys**.
-3. Copy the server-side `service_role` key (not the publishable/anon key).
-4. Add it to GitHub Actions Secrets as `SUPABASE_SERVICE_ROLE_KEY`.
+In the repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-## 3. Run the first sync
+- `DROPBOX_APP_KEY` — Dropbox App key
+- `DROPBOX_APP_SECRET` — Dropbox App secret
+- `DROPBOX_REFRESH_TOKEN` — long-lived OAuth refresh token
+- `SUPABASE_SERVICE_ROLE_KEY` — server-side Supabase service-role key from Project Settings → API Keys
 
-In GitHub, open **Actions → Kallyanpur Center Workbook Sync → Run workflow**. After a successful first run, the workflow repeats every 30 minutes. The PC can be off.
+Do not use the Supabase publishable/anon key for the server secret. Never place any of these values in source code, a public file, or ChatGPT messages.
 
-Never send either secret through ChatGPT messages. If either key is exposed, rotate it immediately.
+## 3. Run and verify
 
-## Current limitation
+Open **Actions → Kallyanpur Center Workbook Sync → Run workflow**. The workflow checks that all four secrets exist, runs importer tests, downloads the four workbooks into memory, validates the workbook structure, and only then imports records into Supabase. It repeats every 30 minutes. The original Excel files are read-only to this worker and are never modified.
 
-This worker is read-only: Google Drive → Supabase → dashboard. Dashboard edits currently save in Supabase only. Writing app edits back into the Excel master files needs a separately authorized writeback workflow and has not been enabled.
+If a workbook cannot be found, the worker stops rather than selecting a similarly named file. Keep exactly one copy of each required filename in `/Daily Tracker/`.
+
+## Current limitations
+
+- The ChatGPT Dropbox connection is separate from the GitHub cloud worker; it cannot automatically share its private OAuth credentials with GitHub Actions.
+- Excel-to-app sync is read-only. App edits currently save in Supabase and do not write back to the master Excel files.
+- Keep the Dropbox app's permissions read-only. Do not enable write scopes for this importer.
