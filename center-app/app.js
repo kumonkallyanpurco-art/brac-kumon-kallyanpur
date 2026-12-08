@@ -496,7 +496,7 @@ function parseClassDays(raw){
   const value=String(raw||"").toLowerCase().replace(/[.]/g,"").trim();
   if(!value)return new Set();
   const indexOfDay=token=>names.findIndex(name=>name.startsWith(String(token||"").slice(0,3)));
-  const range=value.match(/([a-z]{3,9})\\s*-\\s*([a-z]{3,9})/);
+  const range=value.match(/([a-z]{3,9})\s*-\s*([a-z]{3,9})/);
   if(range){
     const start=indexOfDay(range[1]),end=indexOfDay(range[2]);
     if(start>=0&&end>=0){const days=new Set();let d=start;for(let i=0;i<7;i++){days.add(d);if(d===end)break;d=(d+1)%7}return days}
