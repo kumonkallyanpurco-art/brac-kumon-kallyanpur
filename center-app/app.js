@@ -298,7 +298,7 @@ async function renderOverview(){
       );
       const syncText=sync?("Last sync: "+new Date(sync.finished_at||"").toLocaleString("en-GB")+" · "+sync.status):"No successful workbook sync has been recorded yet.";
       panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and team accounts from the workspace menu.</p></article>";
-      setNotice(imported?"Database connected. Last workbook sync completed.":"Database connected. Workbook import/sync is not connected yet.",imported?"good":"");
+      setNotice(imported?"Workbook import is active. App edits still save to cloud only; Excel writeback is not enabled.":"Google Drive import is not connected yet. App edits currently save to cloud only, not to Excel.","");
     }else{
       const today=todayDhaka(),period=monthParts(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
       const [assigned,classes,attendance,progress]=await Promise.all([
@@ -309,7 +309,7 @@ async function renderOverview(){
       ]);
       grid.append(metricCard("My Students",String(assigned),"Assigned learners"),metricCard("Class Schedule",String(classes),"Active assigned schedules"),metricCard("Today’s Attendance",String(attendance),"Attendance records today"),metricCard("Progress Updates",String(progress),"Updates this month"));
       panels.innerHTML="<article class='info-panel'><h3>Your workspace</h3><p>Only your assigned students, their class schedule, attendance and learning progress are available here.</p></article><article class='info-panel'><h3>Privacy</h3><p>Fees, financial records, employee profiles, salary and leave administration are not accessible from Instructor accounts.</p></article>";
-      setNotice("Instructor access verified. Only assigned student information is available.","good");
+      setNotice("Instructor access verified. Changes are saved to the cloud database; Excel writeback is not enabled yet.","");
     }
   }catch(error){setNotice("Could not load the dashboard: "+(error.message||"database error"),"bad");grid.append(metricCard("Data status","Unavailable","Please retry after connection is restored"))}
 }
