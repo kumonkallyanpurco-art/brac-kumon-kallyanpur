@@ -286,7 +286,7 @@ def parse_fee_students(workbook):
         sid=text(pick(row,"Student ID"));name=text(pick(row,"Student Name"))
         if not sid or not name: continue
         result.append({
-            "student_id":sid,"student_name":name,"subject":text(pick(row,"Subject")) or "",
+            "student_id":sid,"student_name":name,"subject":text(pick(row,"Subject","Subject (at enrolment)")) or "",
             "class_start_date":iso_date(pick(row,"Class Start Date")),
             "student_status":text(pick(row,"Status")) or "Active",
             "stop_billing_from":iso_date(pick(row,"Stop Billing From")),
