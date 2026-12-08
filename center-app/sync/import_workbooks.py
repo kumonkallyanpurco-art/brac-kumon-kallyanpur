@@ -246,8 +246,10 @@ def parse_students(workbook, modified_at: str | None):
         name = text(pick(row,"Student Name"))
         if not sid or not name or norm(sid) in {"no id","student id","none"}:
             continue
-        status = student_status(pick(row,"Current Status","Student Status"))
-        subj = subject(pick(row,"Subject")) or "Math"
+        raw_status=pick(row,"Current Status")
+        if norm(raw_status) not in VALID_STUDENT_STATUS:raw_status=pick(row,"Student Status")
+        status = student_status(raw_status)
+        subj = subject(pick(row,"Subject")) or text(pick(row,"Subject")) or "Math"
         item = {
             "student_id":sid,"student_name":name,"subject":subj,
             "admission_date":iso_date(pick(row,"Admission Date")),
