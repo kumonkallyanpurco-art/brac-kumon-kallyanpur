@@ -408,6 +408,14 @@ def find_label_value(sheet, labels: tuple[str,...]) -> float:
     raise RuntimeError(f"Dashboard metric not found: {labels}")
 
 
+
+def optional_label_value(sheet, labels: tuple[str,...]) -> float:
+    try:
+        return find_label_value(sheet,labels)
+    except RuntimeError:
+        return 0.0
+
+
 def selected_period(sheet) -> dict[str,Any]:
     month_cell=None;year_cell=None
     for row in sheet.iter_rows():
@@ -435,11 +443,11 @@ def parse_fee_monthly(workbook):
         **period,
         "total_collection":find_label_value(sheet,("Total Cash Received in the month (by payment date)","Total Cash Received (by payment date)","Collected (this month's fee)","Collected this month's fee")),
         "due_amount":find_label_value(sheet,("Total Due (monthly fee, with VAT)","Balance Due")),
-        "students_billed":int(number(find_label_value(sheet,("Students Billed",))) or 0),
-        "paid_students":int(number(find_label_value(sheet,("Paid (students)",))) or 0),
-        "partial_students":int(number(find_label_value(sheet,("Partial (students)",))) or 0),
-        "unpaid_students":int(number(find_label_value(sheet,("Unpaid (students)",))) or 0),
-        "total_advance":find_label_value(sheet,("Total Advance Received (this month)",)),
+        "students_billed":int(number(optional_label_value(sheet,("Students Billed",))) or 0),
+        "paid_students":int(number(optional_label_value(sheet,("Paid (students)",))) or 0),
+        "partial_students":int(number(optional_label_value(sheet,("Partial (students)",))) or 0),
+        "unpaid_students":int(number(optional_label_value(sheet,("Unpaid (students)",))) or 0),
+        "total_advance":optional_label_value(sheet,("Total Advance Received (this month)",)),
     }]
 
 
