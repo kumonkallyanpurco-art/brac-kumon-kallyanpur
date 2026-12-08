@@ -124,7 +124,7 @@ const configs = {
   },
   notices: {
     table:"center_notices", pk:"id", title:"Center Notices",
-    description:"Read center announcements. Administrators can publish and manage notices.",
+    description:"Read center announcements. Administrators can publish and manage notices.", readOnlyForInstructor:true,
     columns:["title","published","created_at"],
     fields:[["title","Title","text",true],["body","Notice","textarea",true],["published","Published","checkbox"]]
   }
@@ -209,7 +209,7 @@ async function renderOverview(){
   const panels=document.createElement("div");panels.className="panel-grid";root.append(panels);
   try{
     if(currentProfile.role==="admin"){
-      const period=monthParts(),today=todayDhaka(),first=period.year+"-"+String(new Date(period.year, new Date().getMonth(),1).getMonth()+1).padStart(2,"0")+"-01";
+      const period=monthParts(),today=todayDhaka(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
       const [students,payments,expenses,finance,sync]=await Promise.all([
         countRows("students",q=>q.eq("student_status","Active")),
         sumRows("fee_payments","amount_incl_vat","payment_date",first,today),
@@ -231,7 +231,7 @@ async function renderOverview(){
       panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and reports from the workspace menu.</p></article>";
       setNotice(sync.data&&sync.data.status==="success"?"Database connected. Last workbook sync completed.":"Database connected. Workbook import/sync is not connected yet.",sync.data&&sync.data.status==="success"?"good":"");
     }else{
-      const today=todayDhaka(),period=monthParts(),first=period.year+"-"+String(new Date(period.year,new Date().getMonth(),1).getMonth()+1).padStart(2,"0")+"-01";
+      const today=todayDhaka(),period=monthParts(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
       const [assigned,classes,attendance,progress]=await Promise.all([
         countRows("student_assignments",q=>q.eq("instructor_uid",currentProfile.uid)),
         countRows("class_schedule",q=>q.eq("instructor_uid",currentProfile.uid).eq("active",true)),
