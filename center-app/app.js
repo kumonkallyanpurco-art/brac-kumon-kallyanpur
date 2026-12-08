@@ -388,6 +388,63 @@ async function renderCrudInHolder(holder,config){
   function draw(search){const q=String(search||"").toLowerCase();const filtered=currentRows.filter(row=>config.columns.some(c=>String(row[c]??"").toLowerCase().includes(q)));tableHolder.replaceChildren(renderDataTable(filtered,config.columns,config,readOnly,refresh))}
   holder.append(toolbar,tableHolder);await refresh()
 }
+function parseClassDays(raw){
+  const names=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+  const value=String(raw||"").toLowerCase().replace(/\s+/g,"");
+  if(!value)return new Set();
+  if(value.includes("-")){
+    const parts=value.split("-");const start=names.findIndex(x=>x.startsWith(parts[0]));const end=names.findIndex(x=>x.startsWith(parts[1]));
+    if(start>=0&&end>=0){const days=new Set();let d=start;for(let i=0;i<7;i++){days.add(d);if(d===end)break;d=(d+1)%7}return days}
+  }
+  const days=new Set();for(const name of names){if(value.includes(name))days.add(names.indexOf(name))}
+  return days
+}
+async function renderStudentAttendance(){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Student Attendance");
+  root.append(sectionHeader("Student Attendance","Monthly calendar shows only scheduled class dates."));
+  const controls=document.createElement("div");controls.className="attendance-controls";
+  const studentSelect=document.createElement("select");studentSelect.setAttribute("aria-label","Select student");
+  const monthInput=document.createElement("input");monthInput.type="month";monthInput.value=todayDhaka().slice(0,7);monthInput.setAttribute("aria-label","Select month");
+  controls.append(studentSelect,monthInput);root.append(controls);
+  const calendarHolder=document.createElement("div");root.append(calendarHolder);
+  const {data:students,error}=await supabase.from("students").select("student_id,student_name,subject,student_status,current_class_days,class_days,current_class_time").order("student_name").limit(500);
+  if(error){setNotice(error.message,"bad");return}
+  for(const student of students||[]){const option=document.createElement("option");option.value=student.student_id;option.textContent=student.student_id+" — "+student.student_name;studentSelect.append(option)}
+  if(!students?.length){calendarHolder.textContent="No students are assigned or available for this account.";return}
+  async function draw(){
+    const student=students.find(x=>x.student_id===studentSelect.value);if(!student)return;
+    const [year,month]=monthInput.value.split("-").map(Number);if(!year||!month)return;
+    const start=year+"-"+String(month).padStart(2,"0")+"-01",endDate=new Date(year,month,0),end=year+"-"+String(month).padStart(2,"0")+"-"+String(endDate.getDate()).padStart(2,"0");
+    const [attendanceResult,holidayResult]=await Promise.all([
+      supabase.from("student_attendance").select("class_date,attendance,remarks").eq("student_id",student.student_id).gte("class_date",start).lte("class_date",end),
+      supabase.from("class_holidays").select("holiday_date,holiday_name").gte("holiday_date",start).lte("holiday_date",end)
+    ]);
+    if(attendanceResult.error||holidayResult.error){setNotice(attendanceResult.error?.message||holidayResult.error?.message||"Calendar could not load.","bad");return}
+    const attendance=new Map((attendanceResult.data||[]).map(x=>[x.class_date,x]));
+    const holidays=new Map((holidayResult.data||[]).map(x=>[x.holiday_date,x.holiday_name]));
+    const classDays=parseClassDays(student.current_class_days||student.class_days);
+    calendarHolder.replaceChildren();
+    const title=document.createElement("div");title.className="section-head";const left=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");h.textContent=student.student_name;p.textContent=(student.subject||"")+" · "+(student.current_class_days||student.class_days||"Class days not set")+" · "+(student.current_class_time||student.class_time||"Time not set");left.append(h,p);title.append(left);calendarHolder.append(title);
+    const grid=document.createElement("div");grid.className="attendance-calendar";
+    for(const day of ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]){const head=document.createElement("div");head.className="calendar-day-head";head.textContent=day;grid.append(head)}
+    const firstDay=new Date(year,month-1,1).getDay();for(let i=0;i<firstDay;i++){const blank=document.createElement("div");blank.className="calendar-blank";grid.append(blank)}
+    const totalDays=endDate.getDate();
+    for(let day=1;day<=totalDays;day++){
+      const dateObj=new Date(year,month-1,day),iso=year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0"),isClass=classDays.has(dateObj.getDay()),holiday=holidays.has(iso);
+      const cell=document.createElement("div");cell.className="calendar-cell"+(isClass&&!holiday?" class-day":"")+(holiday?" holiday-day":"");
+      const dayNumber=document.createElement("strong");dayNumber.textContent=String(day);cell.append(dayNumber);
+      if(holiday){const tag=document.createElement("small");tag.textContent=holidays.get(iso);cell.append(tag)}
+      else if(isClass){
+        const record=attendance.get(iso),status=document.createElement("small");status.className="attendance-status "+(record?record.attendance.toLowerCase():"unmarked");status.textContent=record?record.attendance:"Not marked";cell.append(status);
+        const select=document.createElement("select");select.setAttribute("aria-label","Attendance for "+iso);for(const val of ["","Present","Absent","Leave"]){const op=document.createElement("option");op.value=val;op.textContent=val||"Mark status";select.append(op)}select.value=record?.attendance||"";
+        const save=button("Save","quiet",async()=>{if(!select.value){setNotice("Select an attendance status first.","bad");return}const {error}=await supabase.from("student_attendance").upsert({class_date:iso,student_id:student.student_id,attendance:select.value,updated_by:currentProfile.uid},{onConflict:"class_date,student_id"});if(error){setNotice(error.message,"bad");return}setNotice("Attendance saved for "+iso+".","good");draw()});cell.append(select,save)
+      }else{const empty=document.createElement("small");empty.textContent="—";cell.append(empty)}
+      grid.append(cell)
+    }
+    calendarHolder.append(grid)
+  }
+  studentSelect.addEventListener("change",draw);monthInput.addEventListener("change",draw);await draw()
+}
 async function renderMyStudents(){
   const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("My Students");root.append(sectionHeader("My Students","Only students assigned to your instructor account are listed."));
   const holder=document.createElement("div");holder.className="table-wrap";root.append(holder);
@@ -441,6 +498,7 @@ async function renderSettings(){
 async function openModule(id){
   activeModule=id;createNav();if(id==="overview"){await renderOverview();return}
   if(id==="my-students"){await renderMyStudents();return}
+  if(id==="student-attendance"){await renderStudentAttendance();return}
   if(id==="reports"){await renderReports();return}
   if(id==="settings"){await renderSettings();return}
   if(id==="fees"){await renderTabbedCrud("Fee Tracker","Manage fee students, fee payments and fee rates.",feeTabs);return}
