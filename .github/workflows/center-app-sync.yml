@@ -1,0 +1,65 @@
+name: Kallyanpur Center Workbook Sync
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+      timezone: "Asia/Dhaka"
+  workflow_dispatch:
+  push:
+    branches: ["kallyanpur-center-app-v2"]
+    paths:
+      - "center-app/sync/**"
+      - ".github/workflows/center-app-sync.yml"
+concurrency:
+  group: kallyanpur-center-workbook-sync
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: center-app/sync/requirements.txt
+      - name: Check private sync credentials
+        id: credentials
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          missing=0
+          for key in DROPBOX_APP_KEY DROPBOX_APP_SECRET DROPBOX_REFRESH_TOKEN SUPABASE_SERVICE_ROLE_KEY; do
+            if [ -z "${!key}" ]; then
+              echo "Missing required secret: $key"
+              missing=1
+            fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Sync skipped safely. No credential values were printed."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install parser dependencies
+        if: steps.credentials.outputs.configured == 'true'
+        run: python -m pip install -r center-app/sync/requirements.txt
+      - name: Validate importer
+        if: steps.credentials.outputs.configured == 'true'
+        run: |
+          python -m compileall -q center-app/sync
+          python -m unittest discover -s center-app/sync -p 'test_*.py' -v
+      - name: Import four Dropbox workbooks into Supabase
+        if: steps.credentials.outputs.configured == 'true'
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          SUPABASE_URL: "https://yqbxmyjypeakuxkjuagq.supabase.co"
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python center-app/sync/import_workbooks.py
