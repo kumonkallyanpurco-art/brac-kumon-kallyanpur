@@ -13,7 +13,7 @@ const configured = supabaseConfig?.url && supabaseConfig?.publishableKey &&
 const modules = {
   admin: [
     ["overview","⌂","Overview"],["students","♙","Students"],["admissions","＋","Admission Register"],
-    ["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],
+    ["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],["assignments","⇄","Instructor Assignments"],
     ["employees","♧","Employees"],["employee-attendance","◷","Employee Attendance"],
     ["leave","◇","Leave Management"],["fees","৳","Fee Tracker"],["finance","▥","Financial Management"],
     ["reports","▤","Reports"],["notices","✉","Center Notices"],["settings","⚙","Settings"]
@@ -74,6 +74,12 @@ const configs = {
     ],
     orderBy:"progress_date"
   },
+  assignments: {
+    table:"student_assignments", pk:"id", title:"Instructor Assignments",
+    description:"Assign students to instructors. Instructors can access only the students assigned here.",
+    columns:["student_id","instructor_uid","assigned_at"],
+    fields:[["student_id","Student","student",true],["instructor_uid","Instructor","instructor",true]]
+  },
   employees: {
     table:"employees", pk:"employee_id", title:"Employee Directory",
     description:"Manage employee details, salary and Inactive Date. Historical records remain preserved.",
@@ -116,7 +122,7 @@ const configs = {
     description:"View assigned teaching schedules. Only the administrator can change class assignments.",
     columns:["student_id","subject","class_days","class_time","active"],
     fields:[
-      ["student_id","Student","student",true],["instructor_uid","Instructor User ID","text"],
+      ["student_id","Student","student",true],["instructor_uid","Instructor","instructor"],
       ["subject","Subject","select",true,["Math","English","Both"]],
       ["class_days","Class Days","text",true],["class_time","Class Time","text",true],["active","Active","checkbox"]
     ],
@@ -259,7 +265,7 @@ function renderDataTable(rows,columns,config,readOnly,refresh){
   if(!readOnly){const th=document.createElement("th");th.textContent="Actions";tr.append(th)}thead.append(tr);table.append(thead);
   const tbody=document.createElement("tbody");
   for(const row of rows){const line=document.createElement("tr");for(const col of columns){const td=document.createElement("td");td.textContent=cellText(row[col]);line.append(td)}
-    if(!readOnly){const td=document.createElement("td");td.className="row-actions";td.append(button("Edit","quiet",()=>openRecordDialog(config,row,refresh)),button("Delete","quiet",async()=>{if(!confirm("Delete this record? This cannot be undone."))return;const {error}=await supabase.from(config.table).delete().eq(config.pk,row[config.pk]);if(error){setNotice(error.message,"bad");return}setNotice("Record deleted.","good");refresh()}));line.append(td)}
+    if(!readOnly){const td=document.createElement("td");td.className="row-actions";td.append(button("Edit","quiet",()=>openRecordDialog(config,row,refresh)));if(currentProfile.role==="admin")td.append(button("Delete","quiet",async()=>{if(!confirm("Delete this record? This cannot be undone."))return;const {error}=await supabase.from(config.table).delete().eq(config.pk,row[config.pk]);if(error){setNotice(error.message,"bad");return}setNotice("Record deleted.","good");refresh()}));line.append(td)}
     tbody.append(line)
   }
   if(!rows.length){const empty=document.createElement("tr"),td=document.createElement("td");td.colSpan=columns.length+(readOnly?0:1);td.className="empty-cell";td.textContent="No records found.";empty.append(td);tbody.append(empty)}
@@ -268,6 +274,7 @@ function renderDataTable(rows,columns,config,readOnly,refresh){
 async function getFieldOptions(field){
   if(field[2]==="student"){const {data,error}=await supabase.from("students").select("student_id,student_name").order("student_name").limit(500);if(error)throw error;return (data||[]).map(x=>[x.student_id,x.student_id+" — "+x.student_name])}
   if(field[2]==="employee"){const {data,error}=await supabase.from("employees").select("employee_id,employee_name,employee_status").order("employee_name").limit(300);if(error)throw error;return (data||[]).filter(x=>x.employee_status==="Active").map(x=>[x.employee_id,x.employee_id+" — "+x.employee_name])}
+  if(field[2]==="instructor"){const {data,error}=await supabase.from("profiles").select("id,display_name").eq("role","instructor").eq("active",true).order("display_name").limit(200);if(error)throw error;return (data||[]).map(x=>[x.id,x.display_name||x.id])}
   return (field[4]||[]).map(x=>[x,x])
 }
 async function openRecordDialog(config,row,refresh){
