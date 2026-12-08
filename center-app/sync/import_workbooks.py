@@ -8,7 +8,6 @@ from datetime import date, datetime, time
 from difflib import SequenceMatcher
 from io import BytesIO
 from typing import Any
-from urllib.parse import quote
 
 import requests
 from openpyxl import load_workbook
@@ -16,10 +15,10 @@ from openpyxl.utils.datetime import from_excel
 
 TIMEOUT = (20, 120)
 GOOGLE_DRIVE_FILES = {
-    "financial": "/Daily Tracker/Kumon_Kallyanpur_Financial_Management.xlsx",
-    "students": "/Daily Tracker/Kallyanpur_Student_History_Tracker.xlsx",
-    "attendance": "/Daily Tracker/BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx",
-    "fees": "/Daily Tracker/BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx",
+    "financial": "Kumon_Kallyanpur_Financial_Management.xlsx",
+    "students": "Kallyanpur_Student_History_Tracker.xlsx",
+    "attendance": "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx",
+    "fees": "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx",
 }
 VALID_STUDENT_STATUS = {"active", "on hold", "disconnected", "discontinued"}
 MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"]
@@ -706,7 +705,7 @@ def upsert(table: str, rows: list[dict[str,Any]], conflict: str):
 
 
 def import_all(workbooks, metadata):
-    students,schedules=parse_students(workbooks["students"],metadata["students"].get("server_modified"))
+    students,schedules=parse_students(workbooks["students"],metadata["students"].get("modifiedTime"))
     student_history=parse_student_history(workbooks["students"])
     student_attendance,class_holidays=parse_student_attendance(workbooks["students"])
     fee_students=parse_fee_students(workbooks["fees"])
