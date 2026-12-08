@@ -12,7 +12,7 @@ const configured = supabaseConfig?.url && supabaseConfig?.publishableKey &&
 
 const modules = {
   admin: [
-    ["overview","⌂","Overview"],["students","♙","Students"],["admissions","＋","Admission Register"],
+    ["overview","⌂","Overview"],["students","♙","Students"],["student-history","▤","Student History"],["admissions","＋","Admission Register"],
     ["student-attendance","◷","Student Attendance"],["progress","▤","Class & Progress"],["assignments","⇄","Instructor Assignments"],
     ["employees","♧","Employees"],["employee-attendance","◷","Employee Attendance"],
     ["leave","◇","Leave Management"],["fees","৳","Fee Tracker"],["finance","▥","Financial Management"],
@@ -40,6 +40,25 @@ const configs = {
       ["math_starting_level","Math Starting Level","text"],["math_current_level","Math Current Level","text"],
       ["english_starting_level","English Starting Level","text"],["english_current_level","English Current Level","text"],
       ["status_effective_date","Status Effective Date","date"],["remarks","Remarks","textarea"]
+    ]
+  },
+  "student-history": {
+    table:"student_history", pk:"id", title:"Student History",
+    description:"Record level changes, achievement tests, schedule changes, time changes, status changes and transfers.",
+    columns:["event_date","student_id","event_type","subject","previous_level","new_level","test_level","test_result","previous_class_days","new_class_days","previous_class_time","new_class_time","previous_status","new_status","previous_subject","new_subject"],
+    fields:[
+      ["event_date","Event Date","date",true],["student_id","Student","student",true],
+      ["event_type","Event Type","select",true,["Level Change","Achievement Test","Schedule Change","Time Change","Status Change","Subject Change","Transfer In","Transfer Out"]],
+      ["subject","Subject","select",false,["Math","English","Both"]],
+      ["previous_level","Previous Level","text"],["new_level","New Level","text"],
+      ["test_level","Achievement Test Level","text"],["test_result","Test Result","text"],
+      ["previous_class_days","Previous Class Days","text"],["new_class_days","New Class Days","text"],
+      ["previous_class_time","Previous Class Time","text"],["new_class_time","New Class Time","text"],
+      ["previous_status","Previous Status","select",false,["Active","On Hold","Disconnected"]],
+      ["new_status","New Status","select",false,["Active","On Hold","Disconnected"]],
+      ["previous_subject","Previous Subject","select",false,["Math","English","Both"]],
+      ["new_subject","New Subject","select",false,["Math","English","Both"]],
+      ["reason_or_transfer_centre","Reason / Transfer Centre","text"],["remarks","Remarks","textarea"]
     ]
   },
   admissions: {
@@ -156,6 +175,16 @@ const feeTabs = [
       ["subject","Subject","select",true,["Math","English","Both"]],["class_start_date","Class Start Date","date"],
       ["student_status","Status","select",true,["Active","On Hold","Disconnected"]],
       ["stop_billing_from","Stop Billing From","date"],["no_fee","No Fee","checkbox"],["remarks","Remarks","textarea"]
+    ]
+  },
+  {
+    key:"subject-changes",label:"Subject Changes",table:"student_subject_changes",pk:"id",
+    columns:["change_date","student_id","previous_subject","new_subject","charged_from_month","remarks"],
+    fields:[
+      ["change_date","Change Date","date",true],["student_id","Student","student",true],
+      ["previous_subject","Previous Subject","select",false,["Math","English","Both"]],
+      ["new_subject","New Subject","select",true,["Math","English","Both"]],
+      ["charged_from_month","Charged From Month","text"],["remarks","Remarks","textarea"]
     ]
   },
   {
