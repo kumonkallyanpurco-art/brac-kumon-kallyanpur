@@ -228,6 +228,26 @@ const financeTabs = [
   }
 ];
 
+const leaveTabs = [
+  {
+    key:"leave-records",label:"Leave Records",table:"employee_leave",pk:"id",
+    columns:["leave_date","employee_id","leave_type","day_fraction","approval_status","remarks"],
+    fields:[
+      ["employee_id","Employee","employee",true],["leave_date","Leave Date","date",true],
+      ["leave_type","Leave Type","text",true],["day_fraction","Leave Days","select",true,["0","0.5","1"]],
+      ["approval_status","Approval Status","select",true,["Pending","Approved","Rejected"]],["remarks","Remarks","textarea"]
+    ]
+  },
+  {
+    key:"holidays",label:"Holiday List",table:"employee_holidays",pk:"holiday_date",
+    columns:["holiday_date","holiday_name","holiday_type","remarks"],
+    fields:[
+      ["holiday_date","Holiday Date","date",true],["holiday_name","Holiday Name","text",true],
+      ["holiday_type","Holiday Type","text"],["remarks","Remarks","textarea"]
+    ]
+  }
+];
+
 let supabase = null;
 let currentProfile = null;
 let activeModule = "overview";
@@ -501,7 +521,8 @@ async function openModule(id){
   if(id==="student-attendance"){await renderStudentAttendance();return}
   if(id==="reports"){await renderReports();return}
   if(id==="settings"){await renderSettings();return}
-  if(id==="fees"){await renderTabbedCrud("Fee Tracker","Manage fee students, fee payments and fee rates.",feeTabs);return}
+  if(id==="fees"){await renderTabbedCrud("Fee Tracker","Manage fee students, fee payments, fee rates and subject changes.",feeTabs);return}
+  if(id==="leave"){await renderTabbedCrud("Leave Management","Manage employee leave records and center holidays.",leaveTabs);return}
   if(id==="finance"){await renderTabbedCrud("Financial Management","Manage center income and expenses. Salary expenses are not re-imported from employee attendance.",financeTabs);return}
   const config=configs[id];if(!config){setHeading("Workspace");$("overview-content").hidden=true;$("module-content").hidden=false;$("module-content").textContent="This section is not available for this account.";return}
   await renderCrud(config)
