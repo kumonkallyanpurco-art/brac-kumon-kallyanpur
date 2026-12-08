@@ -710,6 +710,12 @@ def rest_request(method: str, path: str, *, params=None, payload=None, prefer=No
 
 def upsert(table: str, rows: list[dict[str,Any]], conflict: str):
     if not rows:return []
+    conflict_columns=[part.strip() for part in conflict.split(",")]
+    deduplicated={}
+    for row in rows:
+        key=tuple(row.get(column) for column in conflict_columns)
+        deduplicated[key]=row
+    rows=list(deduplicated.values())
     returned=[]
     for start in range(0,len(rows),500):
         chunk=rows[start:start+500]
