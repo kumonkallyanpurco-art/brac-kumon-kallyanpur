@@ -209,27 +209,33 @@ async function renderOverview(){
   const panels=document.createElement("div");panels.className="panel-grid";root.append(panels);
   try{
     if(currentProfile.role==="admin"){
-      const period=monthParts(),today=todayDhaka(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
-      const [students,payments,expenses,finance,sync]=await Promise.all([
+      const [students,feeResult,financeResult,syncResult]=await Promise.all([
         countRows("students",q=>q.eq("student_status","Active")),
-        sumRows("fee_payments","amount_incl_vat","payment_date",first,today),
-        sumRows("financial_expenses","amount","expense_date",first,today),
-        supabase.from("financial_monthly").select("*").eq("month_name",period.month).eq("year",period.year).maybeSingle(),
+        supabase.from("fee_monthly").select("*").order("year",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle(),
+        supabase.from("financial_monthly").select("*").order("year",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle(),
         supabase.from("sync_runs").select("status,finished_at,message").order("finished_at",{ascending:false}).limit(1).maybeSingle()
       ]);
-      if(finance.error)throw finance.error;if(sync.error)throw sync.error;
-      const fm=finance.data||{};
+      if(feeResult.error)throw feeResult.error;if(financeResult.error)throw financeResult.error;if(syncResult.error)throw syncResult.error;
+      const fee=feeResult.data||{},fm=financeResult.data||{},sync=syncResult.data||null;
+      let salaryAmount=null;
+      if(fm.month_name&&fm.year){const {data:salaryRows,error:salaryError}=await supabase.from("financial_expenses").select("amount").ilike("category","salary").eq("salary_for_month",fm.month_name).eq("salary_for_year",fm.year);if(salaryError)throw salaryError;salaryAmount=(salaryRows||[]).reduce((sum,row)=>sum+Number(row.amount||0),0)}
+      const imported=Boolean(sync&&sync.status==="success");
+      const feePeriod=fee.month_name?fee.month_name+" "+fee.year:"No fee import";
+      const financialPeriod=fm.month_name?fm.month_name+" "+fm.year:"No financial import";
       grid.append(
-        metricCard("Total Students",String(students),"Active student records"),
-        metricCard("Monthly Collection",money(payments),"Received this month"),
-        metricCard("Due Amount","—","Awaiting verified fee balance import"),
-        metricCard("Monthly Expenses",money(expenses),"Recorded this month"),
-        metricCard("Kumon Royalty",fm.royalty_amount===undefined?"—":money(fm.royalty_amount),"Selected financial month"),
-        metricCard("Net Balance",fm.net_balance===undefined?"—":money(fm.net_balance),"Selected financial month")
+        metricCard("Total Students",imported?String(students):"—","Active student records"),
+        metricCard("Monthly Collection",fee.month_name?money(fee.total_collection):"—",feePeriod),
+        metricCard("Due Amount",fee.month_name?money(fee.due_amount):"—",feePeriod),
+        metricCard("Total Income",fm.month_name?money(fm.total_income):"—",financialPeriod),
+        metricCard("Kumon Royalty",fm.month_name?money(fm.royalty_amount):"—",financialPeriod),
+        metricCard("Center Revenue",fm.month_name?money(fm.center_revenue):"—",financialPeriod),
+        metricCard("Monthly Expenses",fm.month_name?money(fm.total_expenses):"—",financialPeriod),
+        metricCard("Salary",salaryAmount===null?"—":money(salaryAmount),"Included in expense records"),
+        metricCard("Net Balance",fm.month_name?money(fm.net_balance):"—",financialPeriod)
       );
-      const syncText=sync.data?("Last sync: "+new Date(sync.data.finished_at||"").toLocaleString("en-GB")+" · "+sync.data.status):"No successful workbook sync has been recorded yet.";
-      panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and reports from the workspace menu.</p></article>";
-      setNotice(sync.data&&sync.data.status==="success"?"Database connected. Last workbook sync completed.":"Database connected. Workbook import/sync is not connected yet.",sync.data&&sync.data.status==="success"?"good":"");
+      const syncText=sync?("Last sync: "+new Date(sync.finished_at||"").toLocaleString("en-GB")+" · "+sync.status):"No successful workbook sync has been recorded yet.";
+      panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and team accounts from the workspace menu.</p></article>";
+      setNotice(imported?"Database connected. Last workbook sync completed.":"Database connected. Workbook import/sync is not connected yet.",imported?"good":"");
     }else{
       const today=todayDhaka(),period=monthParts(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
       const [assigned,classes,attendance,progress]=await Promise.all([
