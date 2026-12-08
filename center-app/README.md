@@ -27,17 +27,20 @@ This is a new, isolated application in the `kallyanpur-center-app-v2` branch. Th
 - Supabase leaked-password protection is still disabled; enable it before production rollout.
 
 ## Workbook sync
-The importer and scheduled GitHub Actions workflow are in place. The workflow reads all four Dropbox workbooks in memory, validates required sheets and records before publishing, and never writes to the source Excel files.
+
+Google Drive is the intended master source. The importer searches the connected Drive by the four exact workbook filenames; it does not require a folder and does not depend on the office PC being on. If more than one exact-name copy exists, it stops rather than guessing.
+
+The importer and scheduled GitHub Actions workflow are prepared. The workflow reads all four Excel files in memory, validates required sheets and records, then imports normalized records into Supabase. It never modifies the source workbooks.
 
 The workflow currently skips safely because these four GitHub Actions secrets are not configured:
-- `DROPBOX_APP_KEY`
-- `DROPBOX_APP_SECRET`
-- `DROPBOX_REFRESH_TOKEN`
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `GOOGLE_REFRESH_TOKEN`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-The Dropbox app needs the `files.content.read` scope. No credential values belong in GitHub source code or ChatGPT messages.
+Google Drive API access needs the `drive.readonly` scope. A local helper, `sync/get_google_drive_refresh_token.py`, is included to obtain a refresh token after a Google Cloud OAuth Desktop client is created and the Drive API is enabled. The ChatGPT Google Drive connector is currently unavailable in this account, so the cloud worker needs its own one-time Google authorization.
 
-**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires Dropbox `files.content.write` authorization and a separate writeback queue.
+**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires additional Google Drive write authorization and a separate writeback queue.
 
 ## Deployment
 - Vercel project: `kallyanpur-center-v2`
