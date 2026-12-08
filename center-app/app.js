@@ -302,11 +302,28 @@ function renderDataTable(rows,columns,config,readOnly,refresh){
   if(!readOnly){const th=document.createElement("th");th.textContent="Actions";tr.append(th)}thead.append(tr);table.append(thead);
   const tbody=document.createElement("tbody");
   for(const row of rows){const line=document.createElement("tr");for(const col of columns){const td=document.createElement("td");td.textContent=cellText(row[col]);line.append(td)}
-    if(!readOnly){const td=document.createElement("td");td.className="row-actions";td.append(button("Edit","quiet",()=>openRecordDialog(config,row,refresh)));if(currentProfile.role==="admin")td.append(button("Delete","quiet",async()=>{if(!confirm("Delete this record? This cannot be undone."))return;const {error}=await supabase.from(config.table).delete().eq(config.pk,row[config.pk]);if(error){setNotice(error.message,"bad");return}setNotice("Record deleted.","good");refresh()}));line.append(td)}
+    if(!readOnly){const td=document.createElement("td");td.className="row-actions";if(config.table==="students")td.append(button("View","quiet",()=>openStudentProfile(row)));td.append(button("Edit","quiet",()=>openRecordDialog(config,row,refresh)));if(currentProfile.role==="admin")td.append(button("Delete","quiet",async()=>{if(!confirm("Delete this record? This cannot be undone."))return;const {error}=await supabase.from(config.table).delete().eq(config.pk,row[config.pk]);if(error){setNotice(error.message,"bad");return}setNotice("Record deleted.","good");refresh()}));line.append(td)}
     tbody.append(line)
   }
   if(!rows.length){const empty=document.createElement("tr"),td=document.createElement("td");td.colSpan=columns.length+(readOnly?0:1);td.className="empty-cell";td.textContent="No records found.";empty.append(td);tbody.append(empty)}
   table.append(tbody);wrap.append(table);return wrap
+}
+async function openStudentProfile(student){
+  const dialog=document.createElement("dialog");dialog.className="record-dialog student-profile-dialog";
+  const shell=document.createElement("div");shell.className="record-form";
+  const top=document.createElement("div");top.className="dialog-heading";const title=document.createElement("h2");title.textContent=student.student_name;const close=button("×","quiet",()=>{dialog.close();dialog.remove()});top.append(title,close);shell.append(top);
+  const actions=document.createElement("div");actions.className="profile-top-actions";actions.append(button("Edit Profile","primary",()=>{dialog.close();dialog.remove();openRecordDialog(configs.students,student,()=>openModule("students"))}));shell.append(actions);
+  const grid=document.createElement("div");grid.className="profile-grid";
+  const left=document.createElement("article");left.className="profile-card";const right=document.createElement("article");right.className="profile-card";
+  const infoTitle=document.createElement("h3");infoTitle.textContent="Student Profile";left.append(infoTitle);
+  const fields=[["Student ID",student.student_id],["Subject",student.subject],["Status",student.student_status],["Admission Date",student.admission_date],["Class Start Date",student.class_start_date],["School Class",student.school_class],["Medium",student.medium],["Class Days",student.current_class_days||student.class_days],["Class Time",student.current_class_time||student.class_time],["Math Level",student.math_current_level],["English Level",student.english_current_level],["Consent",student.consent_from?"Yes":"No"],["ZnZn",student.zunzun?"Yes":"No"]];
+  for(const pair of fields){const line=document.createElement("div");line.className="profile-line";const label=document.createElement("span"),value=document.createElement("strong");label.textContent=pair[0];value.textContent=cellText(pair[1]);line.append(label,value);left.append(line)}
+  const historyTitle=document.createElement("h3");historyTitle.textContent="Recent Student History";right.append(historyTitle);
+  const {data:history,error}=await supabase.from("student_history").select("*").eq("student_id",student.student_id).order("event_date",{ascending:false}).limit(15);
+  if(error){const p=document.createElement("p");p.textContent=error.message;right.append(p)}else if(!history?.length){const p=document.createElement("p");p.className="empty-cell";p.textContent="No history records found.";right.append(p)}else{
+    for(const item of history){const entry=document.createElement("div");entry.className="history-entry";const meta=document.createElement("small"),event=document.createElement("strong"),detail=document.createElement("p");meta.textContent=item.event_date||"—";event.textContent=item.event_type||"Update";detail.textContent=[item.subject,item.previous_level&&("From "+item.previous_level),item.new_level&&("To "+item.new_level),item.new_class_days,item.new_class_time,item.new_status,item.remarks].filter(Boolean).join(" · ");entry.append(meta,event,detail);right.append(entry)}
+  }
+  grid.append(left,right);shell.append(grid);dialog.append(shell);document.body.append(dialog);dialog.showModal()
 }
 async function getFieldOptions(field){
   if(field[2]==="student"){const {data,error}=await supabase.from("students").select("student_id,student_name").order("student_name").limit(500);if(error)throw error;return (data||[]).map(x=>[x.student_id,x.student_id+" — "+x.student_name])}
