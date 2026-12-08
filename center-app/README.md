@@ -1,32 +1,46 @@
 # Kallyanpur Center — App v2
 
-This is a new, isolated application in the v2 branch. The existing website and its production branch remain untouched.
+This is a new, isolated application in the `kallyanpur-center-app-v2` branch. The old website and its production branch were not changed. The four original Excel workbooks were not modified.
 
-## Implemented foundation
-- Responsive, installable Android PWA shell.
-- Supabase email/password authentication.
-- Role resolution from server-managed Auth app_metadata.
-- Separate Admin and Instructor navigation.
-- Instructor navigation excludes employee management, salaries, fees and finance.
-- Supabase Postgres schema created for student, attendance, progress, employee, leave, fees, finance, notices and audit data.
-- Row Level Security enabled on every v2 table.
-- No sample student or financial figures.
-- Offline shell caching only; private records are not cached by the service worker.
+## Built
+- Mobile-first, installable Android PWA.
+- Supabase email/password login.
+- Server-managed Admin and Instructor roles.
+- Admin workspaces: Overview, Students, Student History, Admission Register, Student Attendance, Class & Progress, Instructor Assignments, Employees, Employee Attendance, Leave Management, Fee Tracker, Financial Management, Reports, Center Notices and Settings.
+- Instructor workspaces: Overview, My Students, Student Attendance, Class & Progress, Class Schedule and Center Notices.
+- Student profile with side-by-side profile/history view.
+- Student monthly attendance calendar shows scheduled class dates only.
+- Employee attendance status is Present/Absent; Late Status is separate; an in-time records Present.
+- Employee Inactive Date is retained; importer excludes future attendance after the inactive date.
+- Admin account manager can create, update, deactivate and delete team accounts.
+- Fee Tracker includes payments, fee students, subject changes and fee rates.
+- Financial Management includes income, expenses and office cash in/out.
+- No sample financial or student totals are fabricated.
 
-## Security model
-- Admin and Instructor roles are read from server-managed app_metadata, never user-editable user_metadata.
-- Instructors can read only assigned student records and their own class/progress data.
-- Financial, fee, employee, salary, leave and cash tables are admin-only.
-- Browser uses only the Supabase publishable key. Never put a service-role key in the browser or this public repository.
-- RLS test queries confirmed an Instructor claim sees zero financial, employee or unassigned-student rows, while an Admin claim can read finance rows.
-- Supabase's leaked-password protection setting is still disabled and should be enabled before production use.
+## Security
+- Every v2 table has Row Level Security enabled.
+- Instructors can see only assigned student records, attendance, progress and their assigned schedule.
+- Employee, salary, leave, fee, finance and office-cash tables are admin-only.
+- Browser contains only the Supabase publishable key. The service-role key is never stored in this repository or frontend.
+- RLS tests confirmed Instructor claims cannot read financial, employee or unassigned student rows; Admin claims can read administrative data.
+- Admin account management runs through a server-side Edge Function and checks the caller's Admin role.
+- Supabase leaked-password protection is still disabled; enable it before production rollout.
 
-## Data source and sync
-The four Dropbox workbooks remain the source of truth. The importer must read them in memory, validate all four, then publish a complete normalized snapshot. If any workbook fails validation, retain the last successful snapshot. The original Excel files must not be modified by sync.
+## Workbook sync
+The importer and scheduled GitHub Actions workflow are in place. The workflow reads all four Dropbox workbooks in memory, validates required sheets and records before publishing, and never writes to the source Excel files.
 
-The data model is documented in DATA_MODEL.md. The current page is still a sign-in and role-aware shell; the module CRUD screens, workbook importer, scheduled sync, audit workflows and complete role-management flow are not yet finished.
+The workflow currently skips safely because these four GitHub Actions secrets are not configured:
+- `DROPBOX_APP_KEY`
+- `DROPBOX_APP_SECRET`
+- `DROPBOX_REFRESH_TOKEN`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+The Dropbox app needs the `files.content.read` scope. No credential values belong in GitHub source code or ChatGPT messages.
+
+**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires Dropbox `files.content.write` authorization and a separate writeback queue.
 
 ## Deployment
-- Preview project: Vercel project kallyanpur-center-v2.
-- Public code branch: kallyanpur-center-app-v2.
-- Supabase project uses the existing free organization and its existing project; no new database project was created.
+- Vercel project: `kallyanpur-center-v2`
+- App URL: https://kallyanpur-center-v2.vercel.app
+- Vercel access protection is enabled.
+- Supabase uses the existing project; no new paid database project was created.
