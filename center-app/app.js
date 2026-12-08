@@ -474,12 +474,40 @@ async function renderMyStudents(){
   const columns=["student_id","student_name","subject","student_status","math_current_level","english_current_level"];
   holder.append(renderDataTable(rows,columns,{table:"student_assignments",pk:"student_id"},true,()=>{}))
 }
-async function renderReports(){
-  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Reports");root.append(sectionHeader("Reports","Current-period summaries from imported records."));
-  const grid=document.createElement("div");grid.className="metric-grid";root.append(grid);
-  const tables=currentProfile.role==="admin"?["students","student_attendance","employees","fee_payments","financial_income","financial_expenses"]:["student_assignments","student_attendance","learning_progress"];
-  for(const table of tables){try{const count=await countRows(table);grid.append(metricCard(table.replaceAll("_"," "),String(count),"Visible records"))}catch{grid.append(metricCard(table.replaceAll("_"," "),"—","Not available"))}}
+function downloadCsv(filename,rows){
+  if(!rows?.length){setNotice("No records available to export.","bad");return}
+  const columns=Object.keys(rows[0]);const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+  const csv=[columns.map(quote).join(","),...rows.map(row=>columns.map(col=>quote(row[col])).join(","))].join("\r\n");
+  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url)
 }
+async function renderReports(){
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Reports");
+  root.append(sectionHeader("Reports","Export verified records as CSV. Row-level permissions remain active for every report."));
+  const reports=currentProfile.role==="admin"?[
+    ["Student Register","students","student-register.csv"],
+    ["Student History","student_history","student-history.csv"],
+    ["Student Attendance","student_attendance","student-attendance.csv"],
+    ["Employee Attendance","employee_attendance","employee-attendance.csv"],
+    ["Employee Leave","employee_leave","employee-leave.csv"],
+    ["Fee Payments","fee_payments","fee-payments.csv"],
+    ["Monthly Fee Summary","fee_monthly","monthly-fee-summary.csv"],
+    ["Financial Income","financial_income","financial-income.csv"],
+    ["Financial Expenses & Salary","financial_expenses","financial-expenses.csv"],
+    ["Monthly Financial Summary","financial_monthly","monthly-financial-summary.csv"],
+    ["Office Cash","office_cash_transactions","office-cash.csv"]
+  ]:[
+    ["My Assigned Students","students","my-assigned-students.csv"],
+    ["My Student Attendance","student_attendance","my-student-attendance.csv"],
+    ["My Learning Progress","learning_progress","my-learning-progress.csv"]
+  ];
+  const grid=document.createElement("div");grid.className="report-grid";root.append(grid);
+  for(const report of reports){
+    const card=document.createElement("article");card.className="report-card";const h=document.createElement("h3"),p=document.createElement("p"),actions=document.createElement("div");h.textContent=report[0];p.textContent="Loading record count…";actions.className="report-actions";const b=button("Download CSV","primary",async()=>{b.disabled=true;b.textContent="Preparing…";const {data,error}=await supabase.from(report[1]).select("*").limit(5000);b.disabled=false;b.textContent="Download CSV";if(error){setNotice(error.message,"bad");return}downloadCsv(report[2],data||[])});actions.append(b);card.append(h,p,actions);grid.append(card);
+    countRows(report[1]).then(count=>{p.textContent=count+" records available"}).catch(()=>{p.textContent="Record count unavailable"})
+  }
+}
+
 async function openUserDialog(user,refresh){
   const isEdit=Boolean(user),dialog=document.createElement("dialog");dialog.className="record-dialog";
   const form=document.createElement("form");form.className="record-form";
