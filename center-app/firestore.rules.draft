@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth!=null;}
+  function userDoc(){return get(/databases/$(database)/documents/users/$(request.auth.uid));}
+  function hasRole(role){return signedIn()&&userDoc().data.active==true&&userDoc().data.role==role;}
+  function isAdmin(){return hasRole('admin');}
+  function isInstructor(){return hasRole('instructor');}
+  match /users/{uid}{
+   allow get: if signedIn()&&(request.auth.uid==uid||isAdmin());
+   allow list,create,update,delete: if isAdmin();
+  }
+  match /students/{studentId}{allow read,write: if isAdmin();}
+  match /instructorStudentViews/{uid}/students/{studentId}{
+   allow get,list: if signedIn()&&request.auth.uid==uid&&isInstructor();
+   allow write: if isAdmin();
+  }
+  match /classAttendance/{recordId}{
+   allow read: if isAdmin()||(isInstructor()&&resource.data.instructorUid==request.auth.uid);
+   allow create,update: if isAdmin()||(isInstructor()&&request.resource.data.instructorUid==request.auth.uid&&request.resource.data.keys().hasOnly(['studentId','instructorUid','classDate','status','note','updatedAt']));
+   allow delete: if isAdmin();
+  }
+  match /learningProgress/{recordId}{
+   allow read: if isAdmin()||(isInstructor()&&resource.data.instructorUid==request.auth.uid);
+   allow create,update: if isAdmin()||(isInstructor()&&request.resource.data.instructorUid==request.auth.uid&&request.resource.data.keys().hasOnly(['studentId','instructorUid','level','classDate','progressNote','updatedAt']));
+   allow delete: if isAdmin();
+  }
+  match /financial/{document=**}{allow read,write: if isAdmin();}
+  match /employees/{document=**}{allow read,write: if isAdmin();}
+  match /salary/{document=**}{allow read,write: if isAdmin();}
+  match /fees/{document=**}{allow read,write: if isAdmin();}
+  match /{document=**}{allow read,write: if false;}
+ }
+}
