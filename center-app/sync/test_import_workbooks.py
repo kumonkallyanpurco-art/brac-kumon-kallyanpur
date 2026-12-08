@@ -15,6 +15,13 @@ class ImportWorkbookTests(unittest.TestCase):
         self.assertEqual(sync.iso_date(date(2026, 12, 8)), "2026-12-08")
         self.assertEqual(sync.iso_time(time(10, 5)), "10:05:00")
 
+    def test_stable_source_keys(self):
+        first = sync.stable_key("payment", "260001", "2026-12-08", 1500)
+        second = sync.stable_key("payment", "260001", "2026-12-08", 1500)
+        changed = sync.stable_key("payment", "260001", "2026-12-09", 1500)
+        self.assertEqual(first, second)
+        self.assertNotEqual(first, changed)
+
     def test_student_status_mapping(self):
         self.assertEqual(sync.student_status("Active"), "Active")
         self.assertEqual(sync.student_status("On Hold"), "On Hold")
