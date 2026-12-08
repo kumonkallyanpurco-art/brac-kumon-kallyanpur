@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       const ids = (data.users ?? []).map((u) => u.id);
       const profilesResult = ids.length
-        ? await admin.from("profiles").select("id,display_name,active").in("id", ids)
+        ? await admin.from("profiles").select("id,display_name,active,role").in("id", ids)
         : { data: [], error: null };
       if (profilesResult.error) throw profilesResult.error;
       const profiles = new Map((profilesResult.data ?? []).map((p) => [p.id, p]));
@@ -85,6 +85,7 @@ Deno.serve(async (req: Request) => {
       const { error: profileError } = await admin.from("profiles").insert({
         id: data.user.id,
         display_name: displayName,
+        role,
         active: true
       });
       if (profileError) {
@@ -119,7 +120,7 @@ Deno.serve(async (req: Request) => {
       const { error: updateError } = await admin.auth.admin.updateUserById(id, { app_metadata: nextMetadata });
       if (updateError) throw updateError;
       const { error: profileError } = await admin.from("profiles").upsert({
-        id, display_name: displayName, active, updated_at: new Date().toISOString()
+        id, display_name: displayName, role, active, updated_at: new Date().toISOString()
       });
       if (profileError) throw profileError;
       await admin.from("audit_logs").insert({
