@@ -426,7 +426,25 @@ create policy audit_logs_admin_read on public.audit_logs for select to authentic
 using ((select public.is_center_admin()));
 
 -- Explicit Data API grants: new tables are not automatically exposed on recent Supabase projects.
-grant select, insert, update, delete on all tables in schema public to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
+revoke all on function public.is_center_admin() from public, anon;
+revoke all on function public.is_center_instructor() from public, anon;
 grant execute on function public.is_center_admin() to authenticated;
 grant execute on function public.is_center_instructor() to authenticated;
+
+grant select, insert, update, delete on
+  public.profiles, public.students, public.student_assignments, public.student_history,
+  public.student_attendance, public.class_holidays, public.class_schedule, public.learning_progress,
+  public.center_notices, public.employees, public.employee_attendance, public.employee_leave,
+  public.fee_students, public.no_id_students, public.fee_payments, public.fee_rates,
+  public.financial_income, public.financial_expenses, public.financial_monthly,
+  public.sync_runs, public.audit_logs
+to authenticated;
+
+grant usage, select on sequence
+  public.student_assignments_id_seq, public.student_history_id_seq, public.student_attendance_id_seq,
+  public.class_schedule_id_seq, public.learning_progress_id_seq, public.center_notices_id_seq,
+  public.employee_attendance_id_seq, public.employee_leave_id_seq, public.no_id_students_id_seq,
+  public.fee_payments_id_seq, public.fee_rates_id_seq, public.financial_income_id_seq,
+  public.financial_expenses_id_seq, public.financial_monthly_id_seq, public.sync_runs_id_seq,
+  public.audit_logs_id_seq
+to authenticated;
