@@ -217,6 +217,14 @@ const financeTabs = [
       ["salary_for_month","Salary For Month","text"],["salary_for_year","Salary For Year","number"],
       ["remarks","Remarks","textarea"]
     ]
+  },
+  {
+    key:"office-cash",label:"Office Cash",table:"office_cash_transactions",pk:"id",
+    columns:["cash_date","direction","details","voucher_no","amount"],
+    fields:[
+      ["cash_date","Date","date"],["direction","Cash Direction","select",true,["In","Out"]],
+      ["details","Details","text",true],["voucher_no","Voucher No","text"],["amount","Amount (BDT)","number",true]
+    ]
   }
 ];
 
