@@ -1,0 +1,32 @@
+name: Validate Kallyanpur Center v2
+on:
+  push:
+    branches: ["kallyanpur-center-app-v2"]
+    paths:
+      - "center-app/**"
+      - ".github/workflows/center-app-check.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "center-app/**"
+      - ".github/workflows/center-app-check.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check center-app/app.js
+      - name: Validate PWA manifest JSON
+        run: python -m json.tool center-app/manifest.webmanifest > /dev/null
+      - name: Verify required app files
+        run: |
+          test -s center-app/index.html
+          test -s center-app/styles.css
+          test -s center-app/app.js
+          test -s center-app/sw.js
