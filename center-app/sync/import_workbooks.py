@@ -11,13 +11,12 @@ from io import BytesIO
 from typing import Any
 
 import requests
-from google.auth.transport.requests import Request as GoogleAuthRequest
-from google.oauth2.service_account import Credentials
 from openpyxl import load_workbook
 from openpyxl.utils.datetime import from_excel
 
 TIMEOUT = (20, 120)
-GOOGLE_DRIVE_FILES = {
+DROPBOX_FOLDER = os.environ.get("DROPBOX_FOLDER", "/Daily Tracker").strip() or "/Daily Tracker"
+DROPBOX_FILES = {
     "financial": "Kumon_Kallyanpur_Financial_Management.xlsx",
     "students": "Kallyanpur_Student_History_Tracker.xlsx",
     "attendance": "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx",
@@ -179,61 +178,78 @@ def subject(value: Any) -> str | None:
     return None
 
 
-def get_google_access_token() -> str:
-    try:
-        service_account_info = json.loads(required_env("GOOGLE_SERVICE_ACCOUNT_JSON"))
-    except json.JSONDecodeError as exc:
-        raise RuntimeError("GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON.") from exc
-    credentials = Credentials.from_service_account_info(
-        service_account_info,
-        scopes=["https://www.googleapis.com/auth/drive.readonly"],
-    )
-    credentials.refresh(GoogleAuthRequest())
-    if not credentials.token:
-        raise RuntimeError("Google service account did not return an access token.")
-    return credentials.token
-
-def find_drive_file(token: str, filename: str) -> dict[str, Any]:
-    response = requests.get(
-        "https://www.googleapis.com/drive/v3/files",
-        headers={"Authorization": f"Bearer {token}"},
-        params={
-            "q": f"name = '{filename}' and trashed = false",
-            "pageSize": 100,
-            "orderBy": "modifiedTime desc",
-            "fields": "files(id,name,mimeType,modifiedTime,size,parents)",
-            "supportsAllDrives": "true",
-            "includeItemsFromAllDrives": "true",
+def get_dropbox_access_token() -> str:
+    response = requests.post(
+        "https://api.dropbox.com/oauth2/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": required_env("DROPBOX_REFRESH_TOKEN"),
         },
+        auth=(required_env("DROPBOX_APP_KEY"), required_env("DROPBOX_APP_SECRET")),
         timeout=TIMEOUT,
     )
-    response.raise_for_status()
-    files = response.json().get("files", [])
-    if not files:
-        raise RuntimeError(f"Google Drive file not found: {filename}")
-    if len(files) != 1:
-        raise RuntimeError(f"More than one file named '{filename}' exists in Google Drive. Keep one exact master file to avoid importing the wrong copy.")
-    return files[0]
+    if not response.ok:
+        raise RuntimeError(f"Dropbox token refresh failed ({response.status_code}): {response.text[:300]}")
+    token = response.json().get("access_token")
+    if not token:
+        raise RuntimeError("Dropbox did not return an access token.")
+    return token
 
 
-def download_workbook(token: str, drive_file: dict[str, Any]):
-    response = requests.get(
-        f"https://www.googleapis.com/drive/v3/files/{drive_file['id']}",
-        headers={"Authorization": f"Bearer {token}"},
-        params={"alt": "media", "supportsAllDrives": "true"},
+def dropbox_api(token: str, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
+    response = requests.post(
+        "https://api.dropboxapi.com/2/" + endpoint,
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        json=payload,
+        timeout=TIMEOUT,
+    )
+    if not response.ok:
+        raise RuntimeError(f"Dropbox API {endpoint} failed ({response.status_code}): {response.text[:400]}")
+    return response.json()
+
+
+def find_dropbox_file(token: str, filename: str) -> dict[str, Any]:
+    folder = DROPBOX_FOLDER.rstrip("/") or ""
+    result = dropbox_api(token, "files/list_folder", {
+        "path": folder,
+        "recursive": False,
+        "include_deleted": False,
+        "limit": 2000,
+    })
+    matches = [item for item in result.get("entries", [])
+               if item.get(".tag") == "file" and item.get("name") == filename]
+    while result.get("has_more"):
+        result = dropbox_api(token, "files/list_folder/continue", {"cursor": result["cursor"]})
+        matches.extend(item for item in result.get("entries", [])
+                       if item.get(".tag") == "file" and item.get("name") == filename)
+    if not matches:
+        raise RuntimeError(f"Dropbox workbook not found in {DROPBOX_FOLDER}: {filename}")
+    if len(matches) != 1:
+        raise RuntimeError(f"More than one exact-name workbook exists in {DROPBOX_FOLDER}: {filename}")
+    return matches[0]
+
+
+def download_workbook(token: str, dropbox_file: dict[str, Any]):
+    response = requests.post(
+        "https://content.dropboxapi.com/2/files/download",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Dropbox-API-Arg": json.dumps({"path": dropbox_file["id"]}, separators=(",", ":")),
+        },
         timeout=TIMEOUT,
     )
     response.raise_for_status()
     content = response.content
     if not content.startswith(b"PK"):
-        raise RuntimeError(f"Google Drive returned an unexpected Excel file for {drive_file.get('name')}.")
+        raise RuntimeError(f"Dropbox returned an unexpected Excel file for {dropbox_file.get('name')}.")
     metadata = {
-        "id": drive_file.get("id"),
-        "name": drive_file.get("name"),
-        "mimeType": drive_file.get("mimeType"),
-        "modifiedTime": drive_file.get("modifiedTime"),
-        "size": drive_file.get("size"),
-        "parents": drive_file.get("parents", []),
+        "id": dropbox_file.get("id"),
+        "name": dropbox_file.get("name"),
+        "path_display": dropbox_file.get("path_display"),
+        "server_modified": dropbox_file.get("server_modified"),
+        "size": dropbox_file.get("size"),
+        "rev": dropbox_file.get("rev"),
+        "modifiedTime": dropbox_file.get("server_modified"),
     }
     return load_workbook(BytesIO(content), data_only=True, read_only=True), metadata
 
@@ -811,11 +827,11 @@ def main() -> int:
     run_id=run[0]["id"] if run else None
     workbooks={};metadata={}
     try:
-        token=get_google_access_token()
-        for key,filename in GOOGLE_DRIVE_FILES.items():
-            drive_file=find_drive_file(token,filename)
-            workbooks[key],metadata[key]=download_workbook(token,drive_file)
-            print(f"Google Drive workbook validated for reading: {key} ({len(workbooks[key].sheetnames)} sheets)")
+        token=get_dropbox_access_token()
+        for key,filename in DROPBOX_FILES.items():
+            dropbox_file=find_dropbox_file(token,filename)
+            workbooks[key],metadata[key]=download_workbook(token,dropbox_file)
+            print(f"Dropbox workbook validated for reading: {key} ({len(workbooks[key].sheetnames)} sheets)")
         # Required sheets are checked before parsing or publishing any rows.
         find_sheet(workbooks["financial"],"Dashboard");find_sheet(workbooks["financial"],"Income");find_sheet(workbooks["financial"],"Expenses");find_sheet(workbooks["financial"],"Office Cash")
         find_sheet(workbooks["students"],"Student Database");find_sheet(workbooks["students"],"Student History");find_sheet(workbooks["students"],"Attendance")
