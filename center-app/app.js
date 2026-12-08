@@ -265,6 +265,98 @@ function setHeading(title){$("page-title").textContent=title}
 function metricCard(name,value,foot){const el=document.createElement("article");el.className="metric";const n=document.createElement("span"),v=document.createElement("strong"),f=document.createElement("small");n.className="metric-name";n.textContent=name;v.textContent=value;f.textContent=foot;el.append(n,v,f);return el}
 async function countRows(table,query){let q=supabase.from(table).select("*",{count:"exact",head:true});if(query)q=query(q);const {count,error}=await q;if(error)throw error;return count||0}
 async function sumRows(table,column,dateColumn,startDate,endDate){let q=supabase.from(table).select(column).gte(dateColumn,startDate).lte(dateColumn,endDate);const {data,error}=await q;if(error)throw error;return (data||[]).reduce((sum,row)=>sum+Number(row[column]||0),0)}
+async function renderInstructorOverview(root,grid,panels){
+  const today=todayDhaka(),month=monthParts();
+  const monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(month.month)+1;
+  const first=month.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
+  const weekday=new Intl.DateTimeFormat("en-US",{weekday:"long",timeZone:"Asia/Dhaka"}).format(new Date());
+  const dayIndex=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].indexOf(weekday);
+  const [assignmentResult,scheduleResult,attendanceResult,progressResult,noticeResult]=await Promise.all([
+    supabase.from("student_assignments").select("student_id,students(student_name,subject,student_status,current_class_days,class_days,current_class_time,class_time)").eq("instructor_uid",currentProfile.uid).order("student_id").limit(1000),
+    supabase.from("class_schedule").select("id,student_id,subject,class_days,class_time,active,students(student_name,student_status)").eq("instructor_uid",currentProfile.uid).eq("active",true).order("class_time").limit(1000),
+    supabase.from("student_attendance").select("student_id,attendance").eq("class_date",today).limit(1000),
+    countRows("learning_progress",q=>q.eq("instructor_uid",currentProfile.uid).gte("progress_date",first).lte("progress_date",today)),
+    supabase.from("center_notices").select("id,title,body,created_at").eq("published",true).order("created_at",{ascending:false}).limit(3)
+  ]);
+  for(const result of [assignmentResult,scheduleResult,attendanceResult,noticeResult]) if(result.error) throw result.error;
+  const assignments=assignmentResult.data||[],attendance=attendanceResult.data||[];
+  const attendanceByStudent=new Map(attendance.map(row=>[row.student_id,row.attendance]));
+  let scheduleRows=scheduleResult.data||[];
+  if(!scheduleRows.length) scheduleRows=assignments.map(row=>({
+    student_id:row.student_id,subject:row.students?.subject||"",
+    class_days:row.students?.current_class_days||row.students?.class_days||"",
+    class_time:row.students?.current_class_time||row.students?.class_time||"",
+    active:row.students?.student_status==="Active",students:row.students
+  })).filter(row=>row.active);
+  const todayClasses=scheduleRows.filter(row=>(row.students?.student_status==null||row.students.student_status==="Active")&&parseClassDays(row.class_days).has(dayIndex));
+  const uniqueToday=[...new Map(todayClasses.map(row=>[row.student_id,row])).values()];
+  const marked=uniqueToday.filter(row=>attendanceByStudent.has(row.student_id));
+  const present=marked.filter(row=>attendanceByStudent.get(row.student_id)==="Present").length;
+  const absent=marked.filter(row=>attendanceByStudent.get(row.student_id)==="Absent").length;
+  const leave=marked.filter(row=>attendanceByStudent.get(row.student_id)==="Leave").length;
+  const pending=Math.max(0,uniqueToday.length-marked.length);
+
+  const head=document.createElement("div");head.className="section-head";
+  const headText=document.createElement("div"),h=document.createElement("h2"),p=document.createElement("p");
+  h.textContent="Your teaching day";p.textContent=weekday+" · "+new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Dhaka"}).format(new Date());
+  headText.append(h,p);head.append(headText);root.append(head);
+
+  const hero=document.createElement("section");hero.className="instructor-hero";
+  const copy=document.createElement("div");copy.className="instructor-hero-copy";
+  const label=document.createElement("span");label.className="instructor-hero-label";label.textContent="INSTRUCTOR WORKSPACE";
+  const greeting=document.createElement("h2");greeting.textContent="Hello, "+(currentProfile.display_name||"Instructor");
+  const message=document.createElement("p");message.textContent="Your assigned learners, today's classes and learning updates — all in one place.";
+  copy.append(label,greeting,message);
+  const actions=document.createElement("div");actions.className="instructor-quick-actions";
+  actions.append(button("Mark attendance","primary",()=>openModule("student-attendance")),button("My students","quiet",()=>openModule("my-students")));
+  hero.append(copy,actions);root.append(hero);
+
+  grid.classList.add("instructor-metric-grid");
+  grid.append(
+    metricCard("My Students",String(assignments.length),"Learners assigned to you"),
+    metricCard("Classes Today",String(uniqueToday.length),"Scheduled for "+weekday),
+    metricCard("Attendance Marked",String(marked.length),pending+" still to mark"),
+    metricCard("Progress Updates",String(progressResult),"Added this month")
+  );
+
+  panels.classList.add("instructor-panel-grid");
+  const schedulePanel=document.createElement("article");schedulePanel.className="info-panel instructor-schedule-panel";
+  const scheduleTitle=document.createElement("h3");scheduleTitle.textContent="Today's class schedule";
+  const scheduleIntro=document.createElement("p");scheduleIntro.className="instructor-panel-intro";
+  scheduleIntro.textContent=uniqueToday.length?uniqueToday.length+" scheduled learner"+(uniqueToday.length===1?"":"s"):"No assigned classes scheduled today";
+  schedulePanel.append(scheduleTitle,scheduleIntro);
+  if(uniqueToday.length){
+    for(const row of uniqueToday){
+      const item=document.createElement("div");item.className="instructor-schedule-row";
+      const time=document.createElement("strong");time.className="instructor-schedule-time";time.textContent=row.class_time||"Time not set";
+      const details=document.createElement("div");details.className="instructor-schedule-details";
+      const name=document.createElement("strong");name.textContent=row.students?.student_name||row.student_id;
+      const meta=document.createElement("span");meta.textContent=(row.subject||"Class")+" · "+row.student_id;
+      details.append(name,meta);
+      const status=document.createElement("span"),attendanceStatus=attendanceByStudent.get(row.student_id);
+      status.className="instructor-attendance-pill "+(attendanceStatus?attendanceStatus.toLowerCase():"pending");status.textContent=attendanceStatus||"Pending";
+      item.append(time,details,status);schedulePanel.append(item);
+    }
+  }else{const empty=document.createElement("p");empty.className="instructor-empty";empty.textContent="Your next class will appear here when a schedule is assigned.";schedulePanel.append(empty)}
+
+  const attendancePanel=document.createElement("article");attendancePanel.className="info-panel instructor-attendance-panel";
+  const attendanceTitle=document.createElement("h3");attendanceTitle.textContent="Attendance snapshot";
+  const attendanceIntro=document.createElement("p");attendanceIntro.className="instructor-panel-intro";attendanceIntro.textContent="Today's scheduled learners";
+  attendancePanel.append(attendanceTitle,attendanceIntro);
+  const stats=document.createElement("div");stats.className="instructor-attendance-stats";
+  for(const [label,value,kind] of [["Present",present,"present"],["Absent",absent,"absent"],["Leave",leave,"leave"],["Pending",pending,"pending"]]){
+    const stat=document.createElement("div");stat.className="instructor-attendance-stat "+kind;
+    const n=document.createElement("strong"),l=document.createElement("span");n.textContent=String(value);l.textContent=label;stat.append(n,l);stats.append(stat);
+  }
+  attendancePanel.append(stats);
+  const noticePanel=document.createElement("article");noticePanel.className="info-panel instructor-notices-panel";
+  const noticeTitle=document.createElement("h3");noticeTitle.textContent="Center notices";noticePanel.append(noticeTitle);
+  const notices=noticeResult.data||[];
+  if(notices.length){for(const notice of notices){const item=document.createElement("div");item.className="instructor-notice-item";const title=document.createElement("strong"),body=document.createElement("p");title.textContent=notice.title;body.textContent=notice.body;item.append(title,body);noticePanel.append(item)}}
+  else{const empty=document.createElement("p");empty.className="instructor-empty";empty.textContent="There are no new notices.";noticePanel.append(empty)}
+  panels.append(schedulePanel,attendancePanel,noticePanel);
+  setNotice("Instructor access verified · Only your assigned student information is available.","good");
+}
 async function renderOverview(){
   const root=$("overview-content");root.replaceChildren();root.hidden=false;$("module-content").hidden=true;setHeading("Overview");
   const head=document.createElement("div");head.className="section-head";head.innerHTML="<div><h2>Center snapshot</h2><p>Live totals from the secured center database.</p></div>";root.append(head);
@@ -300,16 +392,7 @@ async function renderOverview(){
       panels.innerHTML="<article class='info-panel'><h3>Excel connection</h3><p>"+escapeText(syncText)+"</p></article><article class='info-panel'><h3>Administrative workspace</h3><p>Manage students, admissions, attendance, employees, fees, finance, leave and team accounts from the workspace menu.</p></article>";
       setNotice(imported?"Workbook import is active. App edits still save to cloud only; Excel writeback is not enabled.":"Google Drive import is not connected yet. App edits currently save to cloud only, not to Excel.","");
     }else{
-      const today=todayDhaka(),period=monthParts(),monthIndex=["January","February","March","April","May","June","July","August","September","October","November","December"].indexOf(period.month)+1,first=period.year+"-"+String(monthIndex).padStart(2,"0")+"-01";
-      const [assigned,classes,attendance,progress]=await Promise.all([
-        countRows("student_assignments",q=>q.eq("instructor_uid",currentProfile.uid)),
-        countRows("class_schedule",q=>q.eq("instructor_uid",currentProfile.uid).eq("active",true)),
-        countRows("student_attendance",q=>q.eq("class_date",today)),
-        countRows("learning_progress",q=>q.eq("instructor_uid",currentProfile.uid).gte("progress_date",first).lte("progress_date",today))
-      ]);
-      grid.append(metricCard("My Students",String(assigned),"Assigned learners"),metricCard("Class Schedule",String(classes),"Active assigned schedules"),metricCard("Today’s Attendance",String(attendance),"Attendance records today"),metricCard("Progress Updates",String(progress),"Updates this month"));
-      panels.innerHTML="<article class='info-panel'><h3>Your workspace</h3><p>Only your assigned students, their class schedule, attendance and learning progress are available here.</p></article><article class='info-panel'><h3>Privacy</h3><p>Fees, financial records, employee profiles, salary and leave administration are not accessible from Instructor accounts.</p></article>";
-      setNotice("Instructor access verified. Changes are saved to the cloud database; Excel writeback is not enabled yet.","");
+      await renderInstructorOverview(root,grid,panels);
     }
   }catch(error){setNotice("Could not load the dashboard: "+(error.message||"database error"),"bad");grid.append(metricCard("Data status","Unavailable","Please retry after connection is restored"))}
 }
@@ -410,13 +493,16 @@ async function renderCrudInHolder(holder,config){
 }
 function parseClassDays(raw){
   const names=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
-  const value=String(raw||"").toLowerCase().replace(/\s+/g,"");
+  const value=String(raw||"").toLowerCase().replace(/[.]/g,"").trim();
   if(!value)return new Set();
-  if(value.includes("-")){
-    const parts=value.split("-");const start=names.findIndex(x=>x.startsWith(parts[0]));const end=names.findIndex(x=>x.startsWith(parts[1]));
+  const indexOfDay=token=>names.findIndex(name=>name.startsWith(String(token||"").slice(0,3)));
+  const range=value.match(/([a-z]{3,9})\\s*-\\s*([a-z]{3,9})/);
+  if(range){
+    const start=indexOfDay(range[1]),end=indexOfDay(range[2]);
     if(start>=0&&end>=0){const days=new Set();let d=start;for(let i=0;i<7;i++){days.add(d);if(d===end)break;d=(d+1)%7}return days}
   }
-  const days=new Set();for(const name of names){if(value.includes(name))days.add(names.indexOf(name))}
+  const days=new Set(),tokens=value.match(/sun(?:day)?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?/g)||[];
+  for(const token of tokens){const index=indexOfDay(token);if(index>=0)days.add(index)}
   return days
 }
 async function renderStudentAttendance(){
@@ -561,7 +647,7 @@ async function enterApp(user){
     if(!active||!["admin","instructor"].includes(role))throw new Error("This account has no active center role. Contact the center administrator.");
     const {data:profile,error}=await supabase.from("profiles").select("display_name,active").eq("id",user.id).single();
     if(error)throw error;if(profile.active!==true)throw new Error("This center account is inactive. Contact the administrator.");
-    currentProfile={...profile,uid:user.id,role};loginView.hidden=true;appView.hidden=false;$("role-chip").textContent=role;$("role-chip").hidden=false;$("signout").hidden=false;
+    currentProfile={...profile,uid:user.id,role};loginView.hidden=true;appView.hidden=false;$("role-chip").textContent=role==="admin"?"ADMIN":"INSTRUCTOR";$("role-chip").hidden=false;$("signout").hidden=false;
     $("welcome-line").textContent=profile.display_name?"Welcome, "+profile.display_name:"Welcome to your center workspace";$("today-label").textContent=role==="admin"?"ADMIN WORKSPACE":"INSTRUCTOR WORKSPACE";
     $("today-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(new Date());activeModule="overview";createNav();await renderOverview()
   }catch(error){await supabase.auth.signOut();showLogin();$("login-error").textContent=error.message||"Could not verify account permissions."}
