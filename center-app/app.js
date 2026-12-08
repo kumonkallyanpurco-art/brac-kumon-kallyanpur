@@ -336,9 +336,40 @@ async function renderReports(){
   const tables=currentProfile.role==="admin"?["students","student_attendance","employees","fee_payments","financial_income","financial_expenses"]:["student_assignments","student_attendance","learning_progress"];
   for(const table of tables){try{const count=await countRows(table);grid.append(metricCard(table.replaceAll("_"," "),String(count),"Visible records"))}catch{grid.append(metricCard(table.replaceAll("_"," "),"—","Not available"))}}
 }
+async function openUserDialog(user,refresh){
+  const isEdit=Boolean(user),dialog=document.createElement("dialog");dialog.className="record-dialog";
+  const form=document.createElement("form");form.className="record-form";
+  const top=document.createElement("div");top.className="dialog-heading";const title=document.createElement("h2");title.textContent=isEdit?"Edit Team Account":"Add Team Account";const close=button("×","quiet",()=>{dialog.close();dialog.remove()});top.append(title,close);form.append(top);
+  const grid=document.createElement("div");grid.className="form-grid";
+  function addField(label,name,type,value,required=false){const wrap=document.createElement("label");wrap.className="form-field";const cap=document.createElement("span");cap.textContent=label;const input=document.createElement("input");input.name=name;input.type=type;input.value=value||"";input.required=required;wrap.append(cap,input);grid.append(wrap)}
+  addField("Display Name","display_name","text",user?.display_name||"",true);
+  if(!isEdit){addField("Email Address","email","email","",true);addField("Initial Password (12+ characters)","password","password","",true)}
+  const roleWrap=document.createElement("label");roleWrap.className="form-field";const roleCap=document.createElement("span");roleCap.textContent="Account Role";const role=document.createElement("select");role.name="role";for(const value of ["admin","instructor"]){const option=document.createElement("option");option.value=value;option.textContent=value==="admin"?"Admin":"Instructor";role.append(option)}role.value=user?.role==="admin"?"admin":"instructor";roleWrap.append(roleCap,role);grid.append(roleWrap);
+  if(isEdit){const activeWrap=document.createElement("label");activeWrap.className="form-field";const activeCap=document.createElement("span");activeCap.textContent="Account Active";const active=document.createElement("input");active.type="checkbox";active.name="active";active.checked=user.active===true;activeWrap.append(activeCap,active);grid.append(activeWrap)}
+  form.append(grid);const actions=document.createElement("div");actions.className="dialog-actions";const cancel=button("Cancel","quiet",()=>{dialog.close();dialog.remove()});const save=document.createElement("button");save.type="submit";save.className="primary-button compact-button";save.textContent=isEdit?"Save Changes":"Create Account";actions.append(cancel,save);form.append(actions);
+  form.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;save.textContent="Saving…";const body={action:isEdit?"update":"create",display_name:form.elements.display_name.value.trim(),role:role.value};if(isEdit){body.id=user.id;body.active=form.elements.active.checked}else{body.email=form.elements.email.value.trim();body.password=form.elements.password.value}
+    const {data,error}=await supabase.functions.invoke("center-admin-users",{body});save.disabled=false;save.textContent=isEdit?"Save Changes":"Create Account";
+    if(error||data?.ok===false){setNotice(data?.error||error?.message||"Account could not be saved.","bad");return}
+    dialog.close();dialog.remove();setNotice(isEdit?"Account updated.":"Account created.","good");await refresh()
+  });
+  dialog.append(form);document.body.append(dialog);dialog.showModal()
+}
 async function renderSettings(){
-  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Settings");root.append(sectionHeader("Settings","Account role and security status."));
-  const panel=document.createElement("article");panel.className="info-panel settings-panel";const p=document.createElement("p");p.textContent="Signed in as: "+(currentProfile.display_name||"Center User");const role=document.createElement("p");role.textContent="Role: "+currentProfile.role;const access=document.createElement("p");access.textContent="Role permissions are enforced by Supabase Row Level Security, not only by the screen menu.";panel.append(p,role,access);root.append(panel)
+  const root=$("module-content");root.replaceChildren();root.hidden=false;$("overview-content").hidden=true;setHeading("Settings");
+  const refresh=async()=>{
+    root.replaceChildren();
+    const add=button("+ Add Account","primary",()=>openUserDialog(null,refresh));
+    root.append(sectionHeader("Team Accounts","Create Admin and Instructor logins. Instructor accounts receive only assigned student and class access.",[add]));
+    const {data,error}=await supabase.functions.invoke("center-admin-users",{body:{action:"list"}});
+    if(error||data?.ok===false){const note=document.createElement("p");note.className="error";note.textContent=data?.error||error?.message||"Could not load team accounts.";root.append(note);return}
+    const rows=data.users||[],wrap=document.createElement("div");wrap.className="table-wrap";const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+    for(const label of ["Display Name","Email","Role","Status","Created","Actions"]){const th=document.createElement("th");th.textContent=label;hr.append(th)}head.append(hr);table.append(head);const body=document.createElement("tbody");
+    for(const user of rows){const tr=document.createElement("tr");for(const value of [user.display_name,user.email,user.role,user.active?"Active":"Inactive",user.created_at?new Date(user.created_at).toLocaleDateString("en-GB"):"—"]){const td=document.createElement("td");td.textContent=value||"—";tr.append(td)}const actions=document.createElement("td");actions.className="row-actions";actions.append(button("Edit","quiet",()=>openUserDialog(user,refresh)));if(user.id!==currentProfile.uid)actions.append(button("Delete","quiet",async()=>{if(!confirm("Permanently delete this account?"))return;const {data:result,error:deleteError}=await supabase.functions.invoke("center-admin-users",{body:{action:"delete",id:user.id}});if(deleteError||result?.ok===false){setNotice(result?.error||deleteError?.message||"Could not delete account.","bad");return}setNotice("Account deleted.","good");await refresh()}));tr.append(actions);body.append(tr)}
+    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty-cell";td.textContent="No team accounts found.";tr.append(td);body.append(tr)}
+    table.append(body);wrap.append(table);root.append(wrap);
+    const note=document.createElement("p");note.className="fine-print";note.textContent="Share initial passwords privately. Never use an Instructor account for administrative work.";root.append(note)
+  };
+  await refresh()
 }
 async function openModule(id){
   activeModule=id;createNav();if(id==="overview"){await renderOverview();return}
