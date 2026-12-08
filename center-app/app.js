@@ -559,8 +559,8 @@ async function enterApp(user){
   try{
     const role=user.app_metadata?.role,active=user.app_metadata?.active===true||user.app_metadata?.active==="true";
     if(!active||!["admin","instructor"].includes(role))throw new Error("This account has no active center role. Contact the center administrator.");
-    const {data:profile,error}=await supabase.from("profiles").select("display_name,active").eq("id",user.id).single();
-    if(error)throw error;if(profile.active!==true)throw new Error("This center account is inactive. Contact the administrator.");
+    const {data:profile,error}=await supabase.from("profiles").select("display_name,active,role").eq("id",user.id).single();
+    if(error)throw error;if(profile.active!==true||profile.role!==role)throw new Error("This account role is inactive or has changed. Sign in again or contact the administrator.");
     currentProfile={...profile,uid:user.id,role};loginView.hidden=true;appView.hidden=false;$("role-chip").textContent=role;$("role-chip").hidden=false;$("signout").hidden=false;
     $("welcome-line").textContent=profile.display_name?"Welcome, "+profile.display_name:"Welcome to your center workspace";$("today-label").textContent=role==="admin"?"ADMIN WORKSPACE":"INSTRUCTOR WORKSPACE";
     $("today-date").textContent=new Intl.DateTimeFormat("en-GB",{dateStyle:"full",timeZone:"Asia/Dhaka"}).format(new Date());activeModule="overview";createNav();await renderOverview()
