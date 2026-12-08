@@ -334,6 +334,20 @@ def parse_fee_payments(workbook):
     return result
 
 
+def parse_subject_changes(workbook):
+    sheet=find_sheet(workbook,"Subject Changes")
+    result=[]
+    for row_num,row in table_rows(sheet,("Change Date","Student ID","New Subject")):
+        d=iso_date(pick(row,"Change Date"));sid=text(pick(row,"Student ID"));new_subject=subject(pick(row,"New Subject"))
+        if not d or not sid or not new_subject:continue
+        result.append({"change_date":d,"student_id":sid,
+                       "previous_subject":subject(pick(row,"Previous Subject")),
+                       "new_subject":new_subject,
+                       "charged_from_month":text(pick(row,"Charged From (month)")),
+                       "remarks":text(pick(row,"Remarks")),"source_key":f"subject-change:{row_num}"})
+    return result
+
+
 def parse_fee_rates(workbook):
     sheet=find_sheet(workbook,"Fee Rates")
     result=[]
@@ -667,6 +681,7 @@ def import_all(workbooks, metadata):
     no_id_students=parse_no_id_students(workbooks["fees"])
     fee_payments=parse_fee_payments(workbooks["fees"])
     fee_rates=parse_fee_rates(workbooks["fees"])
+    subject_changes=parse_subject_changes(workbooks["fees"])
     fee_monthly=parse_fee_monthly(workbooks["fees"])
     employees=parse_employees(workbooks["attendance"])
     employee_attendance=parse_employee_attendance(workbooks["attendance"],employees)
@@ -680,8 +695,8 @@ def import_all(workbooks, metadata):
 
     student_ids={x["student_id"] for x in students}
     employee_ids={x["employee_id"] for x in employees}
-    for row in student_history+student_attendance:
-        if row["student_id"] not in student_ids:raise RuntimeError("Student history/attendance references an unknown Student ID.")
+    for row in student_history+student_attendance+subject_changes:
+        if row["student_id"] not in student_ids:raise RuntimeError("Student history/attendance/subject changes reference an unknown Student ID.")
     for row in employee_attendance+employee_leave:
         if row["employee_id"] not in employee_ids:raise RuntimeError("Employee attendance/leave references an unknown Employee ID.")
     for row in fee_payments:
@@ -715,6 +730,7 @@ def import_all(workbooks, metadata):
         payment.pop("_student_name",None)
     upsert("fee_payments",fee_payments,"source_key")
     upsert("fee_rates",fee_rates,"source_key")
+    upsert("student_subject_changes",subject_changes,"source_key")
     upsert("fee_monthly",fee_monthly,"month_name,year")
     upsert("financial_income",financial_income,"source_key")
     upsert("financial_expenses",financial_expenses,"source_key")
@@ -733,7 +749,7 @@ def import_all(workbooks, metadata):
         "employees":len(employees),"employee_attendance":len(employee_attendance),"employee_leave":len(employee_leave),
         "fee_students":len(fee_students),"fee_payments":len(fee_payments),"no_id_students":len(no_id_students),
         "financial_income":len(financial_income),"financial_expenses":len(financial_expenses),
-        "class_schedule":len(schedules),"office_cash":len(office_cash),
+        "class_schedule":len(schedules),"office_cash":len(office_cash),"subject_changes":len(subject_changes),
     }
 
 
@@ -750,7 +766,7 @@ def main() -> int:
         # Required sheets are checked before parsing or publishing any rows.
         find_sheet(workbooks["financial"],"Dashboard");find_sheet(workbooks["financial"],"Income");find_sheet(workbooks["financial"],"Expenses");find_sheet(workbooks["financial"],"Office Cash")
         find_sheet(workbooks["students"],"Student Database");find_sheet(workbooks["students"],"Student History");find_sheet(workbooks["students"],"Attendance")
-        find_sheet(workbooks["fees"],"Students");find_sheet(workbooks["fees"],"Fee Payments");find_sheet(workbooks["fees"],"Fee Tracker");find_sheet(workbooks["fees"],"Fee Rates");find_sheet(workbooks["fees"],"No ID Students")
+        find_sheet(workbooks["fees"],"Students");find_sheet(workbooks["fees"],"Fee Payments");find_sheet(workbooks["fees"],"Fee Tracker");find_sheet(workbooks["fees"],"Fee Rates");find_sheet(workbooks["fees"],"No ID Students");find_sheet(workbooks["fees"],"Subject Changes")
         find_sheet(workbooks["attendance"],"Employee Master");find_sheet(workbooks["attendance"],"Leave Tracker");find_sheet(workbooks["attendance"],"Holiday List")
         counts=import_all(workbooks,metadata)
         rest_request("PATCH","sync_runs",params={"id":f"eq.{run_id}"},
