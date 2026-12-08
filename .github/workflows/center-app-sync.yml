@@ -54,7 +54,7 @@ jobs:
         run: |
           python -m compileall -q center-app/sync
           python -m unittest discover -s center-app/sync -p 'test_*.py' -v
-      - name: Import four Dropbox workbooks into Supabase
+      - name: Import four Google Drive workbooks into Supabase
         if: steps.credentials.outputs.configured == 'true'
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
