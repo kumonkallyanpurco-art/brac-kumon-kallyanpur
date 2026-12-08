@@ -2,6 +2,8 @@ from datetime import date, time
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
+from io import BytesIO
 
 from openpyxl import Workbook
 
@@ -10,6 +12,38 @@ import import_workbooks as sync
 
 
 class ImportWorkbookTests(unittest.TestCase):
+    def test_dropbox_exact_filename_lookup(self):
+        entry = {".tag": "file", "name": "master.xlsx", "id": "id:abc", "path_display": "/Daily Tracker/master.xlsx"}
+        with patch.object(sync, "dropbox_api", return_value={"entries": [entry], "has_more": False}):
+            self.assertEqual(sync.find_dropbox_file("token", "master.xlsx")["id"], "id:abc")
+
+    def test_dropbox_rejects_duplicate_exact_filenames(self):
+        entries = [
+            {".tag": "file", "name": "master.xlsx", "id": "id:abc"},
+            {".tag": "file", "name": "master.xlsx", "id": "id:def"},
+        ]
+        with patch.object(sync, "dropbox_api", return_value={"entries": entries, "has_more": False}):
+            with self.assertRaisesRegex(RuntimeError, "More than one exact-name workbook"):
+                sync.find_dropbox_file("token", "master.xlsx")
+
+    def test_dropbox_workbook_download_is_read_only(self):
+        wb = Workbook()
+        wb.active["A1"] = "source"
+        stream = BytesIO()
+        wb.save(stream)
+        class Response:
+            content = stream.getvalue()
+            def raise_for_status(self):
+                return None
+        with patch.object(sync.requests, "post", return_value=Response()) as post:
+            workbook, metadata = sync.download_workbook(
+                "token", {"id": "id:abc", "name": "master.xlsx", "server_modified": "2026-12-08T00:00:00Z"}
+            )
+        self.assertEqual(workbook.active["A1"].value, "source")
+        self.assertEqual(metadata["modifiedTime"], "2026-12-08T00:00:00Z")
+        self.assertEqual(post.call_args.args[0], "https://content.dropboxapi.com/2/files/download")
+        workbook.close()
+
     def test_normalization_and_dates(self):
         self.assertEqual(sync.norm(" Student ID "), "student id")
         self.assertEqual(sync.iso_date(date(2026, 12, 8)), "2026-12-08")
