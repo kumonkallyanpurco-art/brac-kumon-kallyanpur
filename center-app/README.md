@@ -28,19 +28,17 @@ This is a new, isolated application in the `kallyanpur-center-app-v2` branch. Th
 
 ## Workbook sync
 
-Google Drive is the intended master source. The importer searches the connected Drive by the four exact workbook filenames; it does not require a folder and does not depend on the office PC being on. If more than one exact-name copy exists, it stops rather than guessing.
+Google Drive is the intended master source. The importer searches the connected Drive by the four exact workbook filenames; it does not require a folder and does not depend on the office PC being on. Each file must be shared as Viewer with the Google service-account email. If more than one exact-name copy exists, the importer stops rather than guessing.
 
 The importer and scheduled GitHub Actions workflow are prepared. The workflow reads all four Excel files in memory, validates required sheets and records, then imports normalized records into Supabase. It never modifies the source workbooks.
 
-The workflow currently skips safely because these four GitHub Actions secrets are not configured:
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `GOOGLE_REFRESH_TOKEN`
+The workflow currently skips safely because these two GitHub Actions secrets are not configured:
+- `GOOGLE_SERVICE_ACCOUNT_JSON`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-Google Drive API access needs the `drive.readonly` scope. A local helper, `sync/get_google_drive_refresh_token.py`, is included to obtain a refresh token after a Google Cloud OAuth Desktop client is created and the Drive API is enabled. The ChatGPT Google Drive connector is currently unavailable in this account, so the cloud worker needs its own one-time Google authorization.
+The Google service account needs only the Drive API read-only scope. The ChatGPT Google Drive connector is currently unavailable in this account, so a service account is used for the cloud worker. Create a Google Cloud project, enable the Google Drive API, create a service account and JSON key, then share the four Excel files with that service-account email as Viewer. Store the JSON key as a GitHub secret; never commit or paste it into chat.
 
-**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires additional Google Drive write authorization and a separate writeback queue.
+**Important:** Excel-to-dashboard import is prepared but not yet running. Dashboard edits currently save to Supabase; automatic dashboard-to-Excel writeback is not yet implemented. That requires granting the service account Drive Editor access and adding a separate writeback queue.
 
 ## Deployment
 - Vercel project: `kallyanpur-center-v2`
