@@ -426,6 +426,7 @@ create policy audit_logs_admin_read on public.audit_logs for select to authentic
 using ((select public.is_center_admin()));
 
 -- Explicit Data API grants: new tables are not automatically exposed on recent Supabase projects.
+grant usage on schema public to authenticated;
 revoke all on function public.is_center_admin() from public, anon;
 revoke all on function public.is_center_instructor() from public, anon;
 grant execute on function public.is_center_admin() to authenticated;
