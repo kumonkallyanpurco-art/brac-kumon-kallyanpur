@@ -97,7 +97,19 @@ async function dropboxToken(env) {
 }
 async function loadWorkbook(token, filename) {
   const r = await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+filename})}});
-  if (!r.ok) throw new Error("Dropbox file access failed: "+filename+" ("+r.status+")");
+  if (!r.ok) {
+    const raw = await r.text().catch(() => "");
+    let detail = "";
+    try {
+      const payload = JSON.parse(raw);
+      detail = payload.error_summary || (payload.error && payload.error[".tag"]) || payload.error || "";
+    } catch {
+      detail = raw.slice(0,180);
+    }
+    if (typeof detail !== "string") detail = JSON.stringify(detail);
+    detail = detail.replace(/[\r\n]+/g," ").slice(0,180);
+    throw new Error("Dropbox file access failed: "+filename+" ("+r.status+")"+(detail ? " — "+detail : ""));
+  }
   const bytes = await r.arrayBuffer();
   return XLSX.read(bytes,{type:"array",cellDates:true});
 }
@@ -229,7 +241,7 @@ export default {
       if (!env.DASHBOARD_PASSWORD || pass !== env.DASHBOARD_PASSWORD) return json({error:"Unauthorized"},401);
       if (url.pathname === "/api/dashboard") {
         try { return json(await dashboardData(env)); }
-        catch(e) { return json({error:e.message || "Dashboard data unavailable"},502); }
+        catch(e) { const message = e && typeof e.message === "string" ? e.message : String(e || "Unknown dashboard error"); return json({error:message || "Dashboard data unavailable"},502); }
       }
       return json({error:"Not found"},404);
     }
