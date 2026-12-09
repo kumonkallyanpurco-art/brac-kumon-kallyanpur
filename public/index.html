@@ -1,19 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dceeff"><link rel="manifest" href="/manifest.webmanifest"><title>Kallyanpur Center</title><style>
-:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#163653;background:#f4f9ff}*{box-sizing:border-box}body{margin:0}.wrap{max-width:720px;margin:auto;padding:18px 16px 36px}.head{background:#e1f0ff;border:1px solid #d2e7fb;border-radius:22px;padding:22px 20px;margin-bottom:18px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#527797;font-weight:700}.head h1{margin:6px 0 4px;font-size:27px}.sub{color:#64819a;font-size:13px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.refresh{border:0;border-radius:12px;padding:10px 14px;background:#fff;color:#205b91;font-weight:700}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:#fff;border:1px solid #e3edf6;border-radius:18px;padding:17px;box-shadow:0 5px 18px #173d5c0a;min-height:112px}.card .k{font-size:12px;color:#6b8499;font-weight:650}.card .v{font-size:25px;font-weight:750;margin-top:10px;color:#173d5c;letter-spacing:-.03em}.card .hint{font-size:11px;color:#90a2b1;margin-top:5px}.wide{grid-column:1/-1}.status{margin:14px 2px;color:#7890a4;font-size:12px}.err{color:#a33}.foot{text-align:center;color:#8aa0b2;font-size:11px;margin-top:24px}@media(max-width:380px){.grid{gap:8px}.card{padding:14px}.card .v{font-size:22px}}
-</style></head><body><main class="wrap"><header class="head"><div class="top"><div><div class="eyebrow">BRAC Kumon</div><h1>Kallyanpur Center</h1><div class="sub" id="period">Live financial & student overview</div></div><button class="refresh" id="refresh">Refresh</button></div></header><section class="grid">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dceeff"><link rel="manifest" href="/manifest.webmanifest">
+<title>Kallyanpur Center</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#163653;background:#f4f9ff}*{box-sizing:border-box}body{margin:0}.wrap{max-width:720px;margin:auto;padding:20px 16px 36px}.head{background:#e1f0ff;border:1px solid #d2e7fb;border-radius:22px;padding:22px 20px;margin-bottom:18px}.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#527797;font-weight:700}.head h1{margin:6px 0 4px;font-size:27px}.sub{color:#64819a;font-size:13px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.actions{display:flex;gap:8px}.btn{border:0;border-radius:12px;padding:10px 14px;background:#fff;color:#205b91;font-weight:700;cursor:pointer}.login{max-width:420px;margin:12vh auto;background:#fff;border:1px solid #e1ebf5;border-radius:22px;padding:26px;box-shadow:0 12px 34px #173d5c12}.login h2{margin:0 0 8px}.login p{color:#71899d;font-size:14px;line-height:1.5}.field{width:100%;padding:14px;border:1px solid #d5e3ef;border-radius:12px;font-size:16px;margin:12px 0}.primary{width:100%;background:#205b91;color:white;border:0;border-radius:12px;padding:14px;font-weight:750;font-size:15px;cursor:pointer}.status{margin:14px 2px;color:#7890a4;font-size:12px;line-height:1.5}.err{color:#a33}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:#fff;border:1px solid #e3edf6;border-radius:18px;padding:17px;box-shadow:0 5px 18px #173d5c0a;min-height:112px}.card .k{font-size:12px;color:#6b8499;font-weight:650}.card .v{font-size:25px;font-weight:750;margin-top:10px;color:#173d5c;letter-spacing:-.03em}.card .hint{font-size:11px;color:#90a2b1;margin-top:5px}.wide{grid-column:1/-1}.foot{text-align:center;color:#8aa0b2;font-size:11px;margin-top:24px}[hidden]{display:none!important}@media(max-width:380px){.grid{gap:8px}.card{padding:14px}.card .v{font-size:22px}}
+</style>
+</head>
+<body><main class="wrap">
+<section class="login" id="login">
+<div class="eyebrow">BRAC Kumon · Secure access</div><h2>Kallyanpur Center</h2>
+<p>Enter your dashboard password to view the latest read-only student and financial summary.</p>
+<form id="loginForm"><input class="field" id="password" type="password" autocomplete="current-password" placeholder="Dashboard password" required><button class="primary" id="loginButton" type="submit">Login</button></form>
+<div class="status" id="loginStatus" role="status"></div>
+</section>
+<section id="dashboard" hidden>
+<header class="head"><div class="top"><div><div class="eyebrow">BRAC Kumon</div><h1>Kallyanpur Center</h1><div class="sub" id="period">Live financial & student overview</div></div><div class="actions"><button class="btn" id="refresh">Refresh</button><button class="btn" id="logout">Logout</button></div></div></header>
+<section class="grid">
 <div class="card"><div class="k">Total Students</div><div class="v" id="totalStudents">—</div></div>
 <div class="card"><div class="k">Active Students</div><div class="v" id="activeStudents">—</div></div>
 <div class="card"><div class="k">Math Students</div><div class="v" id="mathStudents">—</div></div>
 <div class="card"><div class="k">English Students</div><div class="v" id="englishStudents">—</div></div>
 <div class="card"><div class="k">Monthly Collection</div><div class="v" id="monthlyCollection">—</div><div class="hint">Monthly Fee + Enrollment Fee · VAT inclusive</div></div>
-<div class="card"><div class="k">Due Amount</div><div class="v" id="dueAmount">Not mapped</div></div>
+<div class="card"><div class="k">Due Amount</div><div class="v" id="dueAmount">—</div></div>
 <div class="card"><div class="k">Kumon Royalty (42%)</div><div class="v" id="royalty">—</div></div>
 <div class="card"><div class="k">Monthly Expenses</div><div class="v" id="monthlyExpenses">—</div></div>
 <div class="card wide"><div class="k">Today's Collection</div><div class="v" id="todayCollection">—</div></div>
-</section><div class="status" id="status">Connecting to secure Excel data…</div><div class="foot">Read-only dashboard · Excel data via Dropbox</div></main><script>
+</section>
+<div class="status" id="status" role="status">Connecting to secure Excel data…</div>
+<div class="foot">Read-only dashboard · Excel data via Dropbox</div>
+</section></main>
+<script>
 const PASSWORD_KEY="kc_dashboard_password";
 const fmt=v=>v===null||v===undefined?"Not available":"৳"+Number(v).toLocaleString("en-BD",{maximumFractionDigits:0});
-async function load(){const status=document.getElementById("status");status.textContent="Updating from Dropbox…";status.className="status";let password=sessionStorage.getItem(PASSWORD_KEY);if(!password){password=prompt("Dashboard password");if(!password){status.textContent="Password required.";return;}sessionStorage.setItem(PASSWORD_KEY,password);}try{const r=await fetch("/api/dashboard",{headers:{authorization:"Bearer "+password},cache:"no-store"});if(r.status===401){sessionStorage.removeItem(PASSWORD_KEY);throw new Error("Password incorrect. Refresh and try again.");}const d=await r.json();if(!r.ok)throw new Error(d.error||"Data unavailable");for(const k of ["totalStudents","activeStudents","mathStudents","englishStudents"])document.getElementById(k).textContent=d[k]??"Not available";for(const k of ["monthlyCollection","dueAmount","royalty","monthlyExpenses","todayCollection"])document.getElementById(k).textContent=k==="dueAmount"&&d[k]===null?"Not mapped":fmt(d[k]);document.getElementById("period").textContent=d.period+" · Live from Dropbox";status.textContent="Last updated "+new Date(d.updatedAt).toLocaleTimeString();}catch(e){status.textContent=e.message;status.className="status err";}}
-document.getElementById("refresh").addEventListener("click",load);load();setInterval(load,300000);if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+const login=document.getElementById("login"),dashboard=document.getElementById("dashboard");
+const loginStatus=document.getElementById("loginStatus"),passwordInput=document.getElementById("password");
+let password=sessionStorage.getItem(PASSWORD_KEY)||"";
+async function load(pass){
+ const status=document.getElementById("status");status.textContent="Updating from Dropbox…";status.className="status";
+ try{
+  const r=await fetch("/api/dashboard",{headers:{authorization:"Bearer "+pass,accept:"application/json"},cache:"no-store"});
+  const raw=await r.text();let d;
+  try{d=JSON.parse(raw)}catch{throw new Error("Server did not return JSON. Check that the latest GitHub version has been deployed to Cloudflare.");}
+  if(r.status===401)throw new Error("Password incorrect. Please try again.");
+  if(!r.ok)throw new Error(d.error||"Dashboard data unavailable");
+  for(const k of ["totalStudents","activeStudents","mathStudents","englishStudents"])document.getElementById(k).textContent=d[k]??"Not available";
+  for(const k of ["monthlyCollection","dueAmount","royalty","monthlyExpenses","todayCollection"])document.getElementById(k).textContent=k==="dueAmount"&&d[k]===null?"Not mapped":fmt(d[k]);
+  document.getElementById("period").textContent=d.period+" · Live from Dropbox";
+  status.textContent="Last updated "+new Date(d.updatedAt).toLocaleTimeString();
+  return true;
+ }catch(e){status.textContent=e.message;status.className="status err";return false;}
+}
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const pass=passwordInput.value.trim();if(!pass)return;
+ document.getElementById("loginButton").disabled=true;loginStatus.textContent="Checking password…";loginStatus.className="status";
+ const ok=await load(pass);document.getElementById("loginButton").disabled=false;
+ if(ok){password=pass;sessionStorage.setItem(PASSWORD_KEY,pass);login.hidden=true;dashboard.hidden=false;}
+ else{loginStatus.textContent=document.getElementById("status").textContent;loginStatus.className="status err";sessionStorage.removeItem(PASSWORD_KEY);}
+});
+document.getElementById("refresh").addEventListener("click",()=>load(password));
+document.getElementById("logout").addEventListener("click",()=>{sessionStorage.removeItem(PASSWORD_KEY);password="";passwordInput.value="";dashboard.hidden=true;login.hidden=false;loginStatus.textContent="You have been logged out.";});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+if(password){load(password).then(ok=>{if(ok){login.hidden=true;dashboard.hidden=false;}else{sessionStorage.removeItem(PASSWORD_KEY);password="";}});}
 </script></body></html>
