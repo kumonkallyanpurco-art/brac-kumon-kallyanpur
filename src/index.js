@@ -93,65 +93,120 @@ async function loadWorkbook(token, filename) {
   return XLSX.read(bytes,{type:"array",cellDates:true});
 }
 function monthMatches(value, monthName) { return norm(value) === norm(monthName); }
+function allTables(wb) {
+  const out=[];
+  for (const name of wb.SheetNames) {
+    const matrix=matrixFromSheet(wb,[name]);
+    let best=null, scoreBest=0;
+    for(let i=0;i<Math.min(matrix.length,35);i++){
+      const cells=(matrix[i]||[]).map(norm);
+      const score=cells.filter(x=>x && !/^unnamed/.test(x)).length;
+      if(score>scoreBest && score>=3){scoreBest=score;best=i;}
+    }
+    if(best===null) continue;
+    const headers=(matrix[best]||[]).map((h,i)=>norm(h)||"column_"+i);
+    const rows=[];
+    for(let i=best+1;i<matrix.length;i++){
+      const vals=matrix[i]||[];
+      if(!vals.some(v=>String(v??"").trim())) continue;
+      const row={}; headers.forEach((h,j)=>row[h]=vals[j]??"");
+      rows.push(row);
+    }
+    out.push({sheet:name,matrix,headers,rows});
+  }
+  return out;
+}
+function findTable(tables, requiredGroups) {
+  let best=null, bestScore=0;
+  for(const t of tables){
+    const h=t.headers;
+    const score=requiredGroups.reduce((s,aliases)=>s+(h.some(x=>aliases.some(a=>x===norm(a)||x.includes(norm(a))))?1:0),0);
+    if(score>bestScore){bestScore=score;best=t;}
+  }
+  return bestScore===requiredGroups.length ? best : null;
+}
+function field(row, aliases) {
+  for(const [k,v] of Object.entries(row||{})){
+    if(aliases.some(a=>norm(k)===norm(a)||norm(k).includes(norm(a)))) return v;
+  }
+  return "";
+}
+function scanSummary(tables, labels) {
+  for(const t of tables){
+    for(let i=0;i<t.matrix.length;i++){
+      const row=t.matrix[i]||[];
+      for(let j=0;j<row.length;j++){
+        if(labels.some(label=>norm(row[j])===norm(label))){
+          const candidates=[row[j+1],(t.matrix[i+1]||[])[j],(t.matrix[i+1]||[])[j+1]];
+          for(const v of candidates){
+            if(v!==undefined && v!=="" && Number.isFinite(num(v))) return num(v);
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
 async function dashboardData(env) {
-  const token = await dropboxToken(env);
-  const [feeWb, finWb, studentWb, empWb] = await Promise.all([
+  const token=await dropboxToken(env);
+  const [feeWb,finWb,studentWb,empWb]=await Promise.all([
     loadWorkbook(token,FILES.fee),loadWorkbook(token,FILES.finance),
     loadWorkbook(token,FILES.students),loadWorkbook(token,FILES.employees)
   ]);
-  const today = currentDhaka();
-  const feeStudents = rowsFromSheet(feeWb,["Students"]);
-  const payments = rowsFromSheet(feeWb,["Fee Payments"]);
-  const profiles = rowsFromSheet(studentWb,["Student Profile"]);
-  const feeTrackerMatrix = matrixFromSheet(feeWb,["Fee Tracker"]);
-  const financeDashboardMatrix = matrixFromSheet(finWb,["Dashboard"]);
-  const feeTrackerPeriod = selectedPeriod(feeTrackerMatrix);
-  const financePeriod = selectedPeriod(financeDashboardMatrix);
-  const dueFromTracker = samePeriod(feeTrackerPeriod,today) ? summaryValue(feeTrackerMatrix,"Total Due (monthly fee, with VAT)") : null;
-  const expensesFromDashboard = samePeriod(financePeriod,today) ? summaryValue(financeDashboardMatrix,"Total Expenses") : null;
-  const expenses = rowsFromSheet(finWb,["Expenses","Expense"]);
-  const active = feeStudents.filter(r => {
-    const status = norm(get(r,"Status"));
-    return status === "" || status === "active";
-  });
-  const subjectCounts = active.reduce((a,r)=>{
-    const s=norm(get(r,"Current Subject","Subject (at enrolment)","Subject"));
-    if(s.includes("math")) a.math++;
-    if(s.includes("english")) a.english++;
+  const today=currentDhaka();
+  const feeTables=allTables(feeWb), finTables=allTables(finWb), studentTables=allTables(studentWb);
+  const paymentTable=findTable(feeTables,[["payment date"],["fee type"],["amount (bdt)","amount"]]);
+  const feeStudentTable=findTable(feeTables,[["student id"],["student name"],["status"]]);
+  const masterStudentTable=findTable(studentTables,[["student id"],["student name"],["current status","status"]]);
+  const studentTable=masterStudentTable||feeStudentTable;
+  const expenseTable=findTable(finTables,[["date","expense date"],["category"],["amount (bdt)","amount"]]);
+  const payments=paymentTable?.rows||[];
+  const students=studentTable?.rows||[];
+  const expenses=expenseTable?.rows||[];
+  const active=students.filter(r=>{
+    const status=norm(field(r,["current status","status"]));
+    return status===""||status==="active";
+  }).filter(r=>field(r,["student id"]) && field(r,["student name"]));
+  const subjectCounts=active.reduce((a,r)=>{
+    const s=norm(field(r,["current subject","subject (at enrolment)","subject"]));
+    if(s.includes("math"))a.math++;
+    if(s.includes("english"))a.english++;
     if(s==="both"){a.math++;a.english++;}
     return a;
   },{math:0,english:0});
-  // Collection is cash received this month, not the month the fee was assigned to.
-  const collectionRows = payments.filter(r => {
-    const d=dateParts(get(r,"Payment Date"));
-    return !!d && d.year===today.year && d.month===today.month &&
-      ["monthly fee","enrollment fee"].includes(norm(get(r,"Fee Type")));
+  const collectionRows=payments.filter(r=>{
+    const d=dateParts(field(r,["payment date"]));
+    return d&&d.year===today.year&&d.month===today.month&&
+      ["monthly fee","enrollment fee"].includes(norm(field(r,["fee type"])));
   });
-  const monthlyCollection = collectionRows.reduce((s,r)=>s+num(get(r,"Amount (BDT) incl. VAT","Amount (BDT)","Amount")),0);
-  const monthlyExpenses = expenses.reduce((s,r)=>{
-    const d=String(get(r,"Date","Expense Date"));
-    const match=d.match(/(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\d{4})/);
-    if(!match) return s;
-    const m=new Date(match[2]+" 1, 2000").getMonth()+1;
-    return Number(match[3])===today.year && m===today.month ? s+num(get(r,"Amount (BDT)","Amount")) : s;
+  const amount=r=>num(field(r,["amount (bdt) incl. vat","amount (bdt)","amount"]));
+  const monthlyCollection=collectionRows.reduce((s,r)=>s+amount(r),0);
+  const todayRows=collectionRows.filter(r=>{
+    const d=dateParts(field(r,["payment date"]));
+    return d&&d.day===today.day;
+  });
+  const todayCollection=todayRows.reduce((s,r)=>s+amount(r),0);
+  const monthlyExpenses=expenses.reduce((s,r)=>{
+    const d=dateParts(field(r,["date","expense date"]));
+    return d&&d.year===today.year&&d.month===today.month?s+num(field(r,["amount (bdt)","amount"])):s;
   },0);
-  const totalStudents = profiles.length || feeStudents.filter(r=>get(r,"Student ID")).length;
-  const todayRows = payments.filter(r=>{
-    const d=dateParts(get(r,"Payment Date"));
-    return !!d && d.year===today.year && d.month===today.month && d.day===today.day;
-  });
-  const todayCollection=todayRows.reduce((s,r)=>s+num(get(r,"Amount (BDT) incl. VAT","Amount (BDT)","Amount")),0);
-  const expenseRecorded=expensesFromDashboard !== null || expenses.length>0;
+  const due=scanSummary(feeTables,["Total Due (monthly fee, with VAT)"]);
+  const expensesSummary=scanSummary(finTables,["Total Expenses"]);
   return {
     updatedAt:new Date().toISOString(),period:today.monthName+" "+today.year,
-    totalStudents:totalStudents||null,activeStudents:active.length||null,
+    totalStudents:active.length||null,activeStudents:active.length||null,
     mathStudents:subjectCounts.math||null,englishStudents:subjectCounts.english||null,
     monthlyCollection:collectionRows.length?monthlyCollection:null,
-    dueAmount:dueFromTracker,royalty:collectionRows.length?monthlyCollection*0.42:null,
-    monthlyExpenses:expenseRecorded?monthlyExpenses:null,todayCollection:todayRows.length?todayCollection:0,
-    source:"Dropbox Excel",notes:{
-      dueAmount:dueFromTracker===null ? "Fee Tracker must be set to "+today.monthName+" "+today.year+" to show the current month's due." : "Mapped from Fee Tracker → Total Due (monthly fee, with VAT).",
-      expenses:expensesFromDashboard===null && financePeriod ? "Financial Dashboard is set to "+financePeriod.month+" "+financePeriod.year+"; select the current month to show current expenses." : "Mapped from Financial Management → Dashboard → Total Expenses.",
+    dueAmount:due,royalty:collectionRows.length?monthlyCollection*0.42:null,
+    monthlyExpenses:expenses.length?monthlyExpenses:expensesSummary,
+    todayCollection:todayCollection,
+    source:"All sheets in Dropbox Excel",
+    notes:{
+      mapping:"Automatically scans every worksheet and detects table headers; worksheet names and positions are not fixed.",
+      payments:paymentTable?paymentTable.sheet:"Payment table not found",
+      students:studentTable?studentTable.sheet:"Student table not found",
+      expenses:expenseTable?expenseTable.sheet:"Expense table not found",
+      due:"Detected from any worksheet containing the Total Due (monthly fee, with VAT) label.",
       employees:empWb.SheetNames.length
     }
   };
