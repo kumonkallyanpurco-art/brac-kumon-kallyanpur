@@ -197,7 +197,7 @@ export default function App(){
 }
 
 function modalTitle(m){return ({student:m.record?"Edit Student":"Add Student",admission:"Add Admission Record",payment:"Record Fee Payment",expense:"Add Expense",income:"Add Other Income",cash:"Office Cash Transfer",employee:m.record?"Edit Employee":"Add Employee",leave:"Add Employee Leave"})[m.type];}
-function ModuleHeader({title,description,onAdd,addLabel="Add New",search,setSearch}){return <div className="module-head"><div><h2>{title}</h2><p>{description}</p></div><div className="module-actions">{setSearch&&<input className="search" placeholder="Search name or ID…" value={search} onChange={e=>setSearch(e.target.value)}/ >}{onAdd&&<button className="primary-btn" onClick={onAdd}>＋ {addLabel}</button>}</div></div>;}
+function ModuleHeader({title,description,onAdd,addLabel="Add New",search,setSearch}){return <div className="module-head"><div><h2>{title}</h2><p>{description}</p></div><div className="module-actions">{setSearch&&<input className="search" placeholder="Search name or ID…" value={search} onChange={e=>setSearch(e.target.value)}/>}{onAdd&&<button className="primary-btn" onClick={onAdd}>＋ {addLabel}</button>}</div></div>;}
 function DataTable({headers,rows}){return <div className="table-wrap">{rows.length===0?<div className="empty">No records found.</div>:<table><thead><tr>{headers.map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>)}</tbody></table>}</div>;}
 function Status({value}){return <span className={"status-pill "+String(value||"").toLowerCase().replace(/\s+/g,"-")}>{value||"—"}</span>;}
 
