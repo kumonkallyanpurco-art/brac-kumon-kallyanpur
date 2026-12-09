@@ -168,26 +168,41 @@ function scanSummary(tables, labels) {
   }
   return null;
 }
+async function readFeeData(token) {
+  const wb = await loadWorkbook(token, FILES.fee);
+  const tables = allTables(wb);
+  const paymentTable = findTable(tables,[["payment date"],["fee type"],["amount (bdt)","amount"]]);
+  const feeStudentTable = findTable(tables,[["student id"],["student name"],["status"]]);
+  const due = scanSummary(tables,["Total Due (monthly fee, with VAT)"]);
+  return {payments:paymentTable?.rows||[], fallbackStudents:feeStudentTable?.rows||[], due};
+}
+async function readStudentData(token) {
+  const wb = await loadWorkbook(token, FILES.students);
+  const tables = allTables(wb);
+  const table = findTable(tables,[["student id"],["student name"],["current status","status"]]);
+  return table?.rows || [];
+}
+async function readFinanceData(token) {
+  const wb = await loadWorkbook(token, FILES.finance);
+  const tables = allTables(wb);
+  const expenseTable = findTable(tables,[["date","expense date"],["category"],["amount (bdt)","amount"]]);
+  const expenses = expenseTable?.rows || [];
+  const summary = scanSummary(tables,["Total Expenses"]);
+  return {expenses, summary};
+}
 async function dashboardData(env) {
-  const token=await dropboxToken(env);
-  const [feeWb,finWb,studentWb,empWb]=await Promise.all([
-    loadWorkbook(token,FILES.fee),loadWorkbook(token,FILES.finance),
-    loadWorkbook(token,FILES.students),loadWorkbook(token,FILES.employees)
-  ]);
-  const today=currentDhaka();
-  const feeTables=allTables(feeWb), finTables=allTables(finWb), studentTables=allTables(studentWb);
-  const paymentTable=findTable(feeTables,[["payment date"],["fee type"],["amount (bdt)","amount"]]);
-  const feeStudentTable=findTable(feeTables,[["student id"],["student name"],["status"]]);
-  const masterStudentTable=findTable(studentTables,[["student id"],["student name"],["current status","status"]]);
-  const studentTable=masterStudentTable||feeStudentTable;
-  const expenseTable=findTable(finTables,[["date","expense date"],["category"],["amount (bdt)","amount"]]);
-  const payments=paymentTable?.rows||[];
-  const students=studentTable?.rows||[];
-  const expenses=expenseTable?.rows||[];
-  const active=students.filter(r=>{
+  const token = await dropboxToken(env);
+  const today = currentDhaka();
+
+  // Process one workbook at a time to reduce peak memory usage.
+  const feeData = await readFeeData(token);
+  const students = await readStudentData(token);
+  const financeData = await readFinanceData(token);
+
+  const active = (students.length ? students : feeData.fallbackStudents).filter(r=>{
     const status=norm(field(r,["current status","status"]));
-    return status===""||status==="active";
-  }).filter(r=>field(r,["student id"]) && field(r,["student name"]));
+    return (status===""||status==="active") && field(r,["student id"]) && field(r,["student name"]);
+  });
   const subjectCounts=active.reduce((a,r)=>{
     const s=norm(field(r,["current subject","subject (at enrolment)","subject"]));
     if(s.includes("math"))a.math++;
@@ -195,40 +210,39 @@ async function dashboardData(env) {
     if(s==="both"){a.math++;a.english++;}
     return a;
   },{math:0,english:0});
-  const collectionRows=payments.filter(r=>{
+
+  const collectionRows=feeData.payments.filter(r=>{
     const d=dateParts(field(r,["payment date"]));
     return d&&d.year===today.year&&d.month===today.month&&
       ["monthly fee","enrollment fee"].includes(norm(field(r,["fee type"])));
   });
   const amount=r=>num(field(r,["amount (bdt) incl. vat","amount (bdt)","amount"]));
   const monthlyCollection=collectionRows.reduce((s,r)=>s+amount(r),0);
-  const todayRows=collectionRows.filter(r=>{
+  const todayCollection=collectionRows.filter(r=>{
     const d=dateParts(field(r,["payment date"]));
     return d&&d.day===today.day;
-  });
-  const todayCollection=todayRows.reduce((s,r)=>s+amount(r),0);
-  const monthlyExpenses=expenses.reduce((s,r)=>{
+  }).reduce((s,r)=>s+amount(r),0);
+
+  const monthlyExpenses=financeData.expenses.reduce((s,r)=>{
     const d=dateParts(field(r,["date","expense date"]));
     return d&&d.year===today.year&&d.month===today.month?s+num(field(r,["amount (bdt)","amount"])):s;
   },0);
-  const due=scanSummary(feeTables,["Total Due (monthly fee, with VAT)"]);
-  const expensesSummary=scanSummary(finTables,["Total Expenses"]);
+
   return {
     updatedAt:new Date().toISOString(),period:today.monthName+" "+today.year,
     totalStudents:active.length||null,activeStudents:active.length||null,
     mathStudents:subjectCounts.math||null,englishStudents:subjectCounts.english||null,
     monthlyCollection:collectionRows.length?monthlyCollection:null,
-    dueAmount:due,royalty:collectionRows.length?monthlyCollection*0.42:null,
-    monthlyExpenses:expenses.length?monthlyExpenses:expensesSummary,
-    todayCollection:todayCollection,
-    source:"All sheets in Dropbox Excel",
+    dueAmount:feeData.due,royalty:collectionRows.length?monthlyCollection*0.42:null,
+    monthlyExpenses:financeData.expenses.length?monthlyExpenses:financeData.summary,
+    todayCollection,
+    source:"Dropbox Excel",
     notes:{
-      mapping:"Automatically scans every worksheet and detects table headers; worksheet names and positions are not fixed.",
-      payments:paymentTable?paymentTable.sheet:"Payment table not found",
-      students:studentTable?studentTable.sheet:"Student table not found",
-      expenses:expenseTable?expenseTable.sheet:"Expense table not found",
-      due:"Detected from any worksheet containing the Total Due (monthly fee, with VAT) label.",
-      employees:empWb.SheetNames.length
+      mapping:"Scans fee, student and finance workbooks sequentially to reduce Worker memory use.",
+      payments:collectionRows.length?"Payment table detected":"Payment table not found",
+      students:active.length?"Student table detected":"Student table not found",
+      expenses:financeData.expenses.length?"Expense table detected":"Expense table not found",
+      due:"Detected from Total Due (monthly fee, with VAT)."
     }
   };
 }
