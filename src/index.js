@@ -17,10 +17,57 @@ function num(v) {
   const n = Number(String(v ?? "").replace(/[,৳\s]/g,""));
   return Number.isFinite(n) ? n : 0;
 }
-function rowsFromSheet(wb, names) {
+function findSheet(wb, names) {
   const target = wb.SheetNames.find(n => names.some(x => norm(n) === norm(x)));
-  if (!target) return [];
-  return XLSX.utils.sheet_to_json(wb.Sheets[target], {defval:"", raw:false});
+  return target ? wb.Sheets[target] : null;
+}
+function rowsFromSheet(wb, names) {
+  const sheet = findSheet(wb, names);
+  if (!sheet) return [];
+  return XLSX.utils.sheet_to_json(sheet, {defval:"", raw:false});
+}
+function matrixFromSheet(wb, names) {
+  const sheet = findSheet(wb, names);
+  return sheet ? XLSX.utils.sheet_to_json(sheet, {header:1, defval:"", raw:false}) : [];
+}
+function selectedPeriod(matrix) {
+  for (const row of matrix) {
+    const monthIndex = row.findIndex(v => norm(v) === "select month");
+    const yearIndex = row.findIndex(v => norm(v) === "select year");
+    if (monthIndex >= 0 && yearIndex >= 0) {
+      return {month:String(row[monthIndex+1] || ""), year:Number(row[yearIndex+1] || 0)};
+    }
+  }
+  return null;
+}
+function summaryValue(matrix, label) {
+  const wanted = norm(label);
+  for (let i=0;i<matrix.length;i++) {
+    const row = matrix[i] || [];
+    const index = row.findIndex(v => norm(v) === wanted);
+    if (index < 0) continue;
+    const sameRow = row[index+1];
+    if (sameRow !== undefined && sameRow !== "" && Number.isFinite(num(sameRow))) return num(sameRow);
+    const nextRow = matrix[i+1] || [];
+    if (nextRow[index] !== undefined && nextRow[index] !== "" && Number.isFinite(num(nextRow[index]))) return num(nextRow[index]);
+  }
+  return null;
+}
+function dateParts(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return {year:value.getFullYear(), month:value.getMonth()+1, day:value.getDate()};
+  }
+  const s=String(value ?? "").trim();
+  let m=s.match(/^(\\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\\d{4})$/);
+  if (m) {
+    const month=new Date(m[2]+" 1, 2000").getMonth()+1;
+    return month ? {day:Number(m[1]),month,year:Number(m[3])} : null;
+  }
+  const d=new Date(s);
+  return Number.isNaN(d.getTime()) ? null : {year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate()};
+}
+function samePeriod(period, today) {
+  return !!period && norm(period.month)===norm(today.monthName) && Number(period.year)===today.year;
 }
 function get(row, ...keys) {
   const wanted = keys.map(norm);
@@ -56,8 +103,13 @@ async function dashboardData(env) {
   const feeStudents = rowsFromSheet(feeWb,["Students"]);
   const payments = rowsFromSheet(feeWb,["Fee Payments"]);
   const profiles = rowsFromSheet(studentWb,["Student Profile"]);
+  const feeTrackerMatrix = matrixFromSheet(feeWb,["Fee Tracker"]);
+  const financeDashboardMatrix = matrixFromSheet(finWb,["Dashboard"]);
+  const feeTrackerPeriod = selectedPeriod(feeTrackerMatrix);
+  const financePeriod = selectedPeriod(financeDashboardMatrix);
+  const dueFromTracker = samePeriod(feeTrackerPeriod,today) ? summaryValue(feeTrackerMatrix,"Total Due (monthly fee, with VAT)") : null;
+  const expensesFromDashboard = samePeriod(financePeriod,today) ? summaryValue(financeDashboardMatrix,"Total Expenses") : null;
   const expenses = rowsFromSheet(finWb,["Expenses","Expense"]);
-  const incomeRows = rowsFromSheet(finWb,["Income"]);
   const active = feeStudents.filter(r => {
     const status = norm(get(r,"Status"));
     return status === "" || status === "active";
@@ -69,11 +121,12 @@ async function dashboardData(env) {
     if(s==="both"){a.math++;a.english++;}
     return a;
   },{math:0,english:0});
-  const collectionRows = payments.filter(r =>
-    monthMatches(get(r,"Fee For Month"),today.monthName) &&
-    num(get(r,"Fee For Year"))===today.year &&
-    ["monthly fee","enrollment fee"].includes(norm(get(r,"Fee Type")))
-  );
+  // Collection is cash received this month, not the month the fee was assigned to.
+  const collectionRows = payments.filter(r => {
+    const d=dateParts(get(r,"Payment Date"));
+    return !!d && d.year===today.year && d.month===today.month &&
+      ["monthly fee","enrollment fee"].includes(norm(get(r,"Fee Type")));
+  });
   const monthlyCollection = collectionRows.reduce((s,r)=>s+num(get(r,"Amount (BDT) incl. VAT","Amount (BDT)","Amount")),0);
   const monthlyExpenses = expenses.reduce((s,r)=>{
     const d=String(get(r,"Date","Expense Date"));
@@ -84,20 +137,23 @@ async function dashboardData(env) {
   },0);
   const totalStudents = profiles.length || feeStudents.filter(r=>get(r,"Student ID")).length;
   const todayRows = payments.filter(r=>{
-    const v=get(r,"Payment Date");
-    const d=v instanceof Date?v:new Date(String(v));
-    return !Number.isNaN(d.getTime()) && d.getFullYear()===today.year && d.getMonth()+1===today.month && d.getDate()===today.day;
+    const d=dateParts(get(r,"Payment Date"));
+    return !!d && d.year===today.year && d.month===today.month && d.day===today.day;
   });
   const todayCollection=todayRows.reduce((s,r)=>s+num(get(r,"Amount (BDT) incl. VAT","Amount (BDT)","Amount")),0);
-  const expenseRecorded=expenses.length>0;
+  const expenseRecorded=expensesFromDashboard !== null || expenses.length>0;
   return {
     updatedAt:new Date().toISOString(),period:today.monthName+" "+today.year,
     totalStudents:totalStudents||null,activeStudents:active.length||null,
     mathStudents:subjectCounts.math||null,englishStudents:subjectCounts.english||null,
     monthlyCollection:collectionRows.length?monthlyCollection:null,
-    dueAmount:null,royalty:collectionRows.length?monthlyCollection*0.42:null,
+    dueAmount:dueFromTracker,royalty:collectionRows.length?monthlyCollection*0.42:null,
     monthlyExpenses:expenseRecorded?monthlyExpenses:null,todayCollection:todayRows.length?todayCollection:0,
-    source:"Dropbox Excel",notes:{dueAmount:"Due calculation needs the workbook's fee report structure to be mapped.",employees:empWb.SheetNames.length}
+    source:"Dropbox Excel",notes:{
+      dueAmount:dueFromTracker===null ? "Fee Tracker must be set to "+today.monthName+" "+today.year+" to show the current month's due." : "Mapped from Fee Tracker → Total Due (monthly fee, with VAT).",
+      expenses:expensesFromDashboard===null && financePeriod ? "Financial Dashboard is set to "+financePeriod.month+" "+financePeriod.year+"; select the current month to show current expenses." : "Mapped from Financial Management → Dashboard → Total Expenses.",
+      employees:empWb.SheetNames.length
+    }
   };
 }
 export default {
