@@ -80,11 +80,20 @@ function currentDhaka() {
   return {year:Number(o.year),month:Number(o.month),day:Number(o.day),monthName:new Date(Date.UTC(Number(o.year),Number(o.month)-1,1)).toLocaleString("en",{month:"long",timeZone:"UTC"})};
 }
 async function dropboxToken(env) {
+  const required = ["DROPBOX_APP_KEY","DROPBOX_APP_SECRET","DROPBOX_REFRESH_TOKEN"];
+  const missing = required.filter(k => !env[k]);
+  if (missing.length) throw new Error("Dropbox setup missing: " + missing.join(", "));
   const body = new URLSearchParams({grant_type:"refresh_token",refresh_token:env.DROPBOX_REFRESH_TOKEN});
   const auth = btoa(env.DROPBOX_APP_KEY + ":" + env.DROPBOX_APP_SECRET);
   const r = await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body});
-  if (!r.ok) throw new Error("Dropbox authentication failed ("+r.status+")");
-  return (await r.json()).access_token;
+  const payload = await r.json().catch(()=>({}));
+  if (!r.ok) {
+    const code = payload.error || "unknown_error";
+    const detail = payload.error_description || "";
+    throw new Error("Dropbox authentication failed ("+r.status+"): "+code+(detail ? " — "+detail : ""));
+  }
+  if (!payload.access_token) throw new Error("Dropbox authentication response did not include an access token.");
+  return payload.access_token;
 }
 async function loadWorkbook(token, filename) {
   const r = await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+filename})}});
