@@ -44,7 +44,7 @@ async function load(pass){
   const raw=await r.text();let d;
   try{d=JSON.parse(raw)}catch{throw new Error("Server did not return JSON. Check that the latest GitHub version has been deployed to Cloudflare.");}
   if(r.status===401)throw new Error("Password incorrect. Please try again.");
-  if(!r.ok)throw new Error(d.error||"Dashboard data unavailable");
+  if(!r.ok){const detail=(d&&d.error)?d.error:(raw||"Empty response");throw new Error("Dashboard API error (HTTP "+r.status+"): "+String(detail).slice(0,500));}
   for(const k of ["totalStudents","activeStudents","mathStudents","englishStudents"])document.getElementById(k).textContent=d[k]??"Not available";
   for(const k of ["monthlyCollection","dueAmount","royalty","monthlyExpenses","todayCollection"])document.getElementById(k).textContent=k==="dueAmount"&&d[k]===null?"Not mapped":fmt(d[k]);
   document.getElementById("period").textContent=d.period+" · Live from Dropbox";
