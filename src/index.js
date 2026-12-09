@@ -28,7 +28,13 @@ function rowsFromSheet(wb, names) {
 }
 function matrixFromSheet(wb, names) {
   const sheet = findSheet(wb, names);
-  return sheet ? XLSX.utils.sheet_to_json(sheet, {header:1, defval:"", raw:false}) : [];
+  if (!sheet) return [];
+  const ref = sheet["!ref"];
+  if (!ref) return [];
+  const range = XLSX.utils.decode_range(ref);
+  range.e.r = Math.min(range.e.r, 9999);
+  range.e.c = Math.min(range.e.c, 39);
+  return XLSX.utils.sheet_to_json(sheet, {header:1, defval:"", raw:false, range});
 }
 function selectedPeriod(matrix) {
   for (const row of matrix) {
@@ -95,7 +101,7 @@ async function dropboxToken(env) {
   if (!payload.access_token) throw new Error("Dropbox authentication response did not include an access token.");
   return payload.access_token;
 }
-async function loadWorkbook(token, filename) {
+async function loadWorkbook(token, filename, sheetNames) {
   const r = await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+filename})}});
   if (!r.ok) {
     const raw = await r.text().catch(() => "");
@@ -111,7 +117,7 @@ async function loadWorkbook(token, filename) {
     throw new Error("Dropbox file access failed: "+filename+" ("+r.status+")"+(detail ? " — "+detail : ""));
   }
   const bytes = await r.arrayBuffer();
-  return XLSX.read(bytes,{type:"array",cellDates:true});
+  return XLSX.read(bytes,{type:"array",cellDates:true,sheets:sheetNames});
 }
 function monthMatches(value, monthName) { return norm(value) === norm(monthName); }
 function allTables(wb) {
@@ -169,26 +175,21 @@ function scanSummary(tables, labels) {
   return null;
 }
 async function readFeeData(token) {
-  const wb = await loadWorkbook(token, FILES.fee);
+  // Only parse the three tabs used by the dashboard; ignore reports and history tabs.
+  const wb = await loadWorkbook(token, FILES.fee, ["Students","Fee Payments","Fee Tracker"]);
   const tables = allTables(wb);
   const paymentTable = findTable(tables,[["payment date"],["fee type"],["amount (bdt)","amount"]]);
   const feeStudentTable = findTable(tables,[["student id"],["student name"],["status"]]);
   const due = scanSummary(tables,["Total Due (monthly fee, with VAT)"]);
-  return {payments:paymentTable?.rows||[], fallbackStudents:feeStudentTable?.rows||[], due};
-}
-async function readStudentData(token) {
-  const wb = await loadWorkbook(token, FILES.students);
-  const tables = allTables(wb);
-  const table = findTable(tables,[["student id"],["student name"],["current status","status"]]);
-  return table?.rows || [];
+  return {payments:paymentTable?.rows||[], students:feeStudentTable?.rows||[], due};
 }
 async function readFinanceData(token) {
-  const wb = await loadWorkbook(token, FILES.finance);
+  // The Dashboard and Report tabs are formula-heavy; only Expenses is required here.
+  const wb = await loadWorkbook(token, FILES.finance, ["Expenses"]);
   const tables = allTables(wb);
   const expenseTable = findTable(tables,[["date","expense date"],["category"],["amount (bdt)","amount"]]);
   const expenses = expenseTable?.rows || [];
-  const summary = scanSummary(tables,["Total Expenses"]);
-  return {expenses, summary};
+  return {expenses, summary:null};
 }
 async function dashboardData(env) {
   const token = await dropboxToken(env);
@@ -196,10 +197,9 @@ async function dashboardData(env) {
 
   // Process one workbook at a time to reduce peak memory usage.
   const feeData = await readFeeData(token);
-  const students = await readStudentData(token);
   const financeData = await readFinanceData(token);
 
-  const active = (students.length ? students : feeData.fallbackStudents).filter(r=>{
+  const active = feeData.students.filter(r=>{
     const status=norm(field(r,["current status","status"]));
     return (status===""||status==="active") && field(r,["student id"]) && field(r,["student name"]);
   });
