@@ -1,98 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#123b5d">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b5d"><meta name="description" content="Private read-only center information dashboard">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
 <title>Kallyanpur Center</title>
-<style>
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#18344a;background:#f4f7fa;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0;min-height:100vh}button{font:inherit}
-.shell{max-width:1120px;margin:auto;padding:22px 18px 48px}
-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px}
-.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:#123b5d;color:white;display:grid;place-items:center;font-weight:800;letter-spacing:-1px}
-.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#668096;font-weight:800}
-h1{font-size:25px;letter-spacing:-.6px;margin:3px 0 0;color:#123b5d}.date{font-size:12px;color:#6e8393;text-align:right}
-.intro{background:linear-gradient(120deg,#123b5d,#1b5878);color:white;border-radius:20px;padding:23px 24px;margin-bottom:22px;box-shadow:0 10px 28px #123b5d18}
-.intro h2{font-size:20px;margin:0 0 6px}.intro p{margin:0;color:#d5e6ef;font-size:13px;line-height:1.55;max-width:650px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.card{background:white;border:1px solid #e3eaf0;border-radius:17px;padding:18px;min-width:0;box-shadow:0 3px 12px #193d5508}
-.card-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
-.symbol{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#edf4f8;color:#1b5577;display:grid;place-items:center;font-size:17px;font-weight:800}
-.card h3{font-size:15px;line-height:1.35;margin:1px 0 4px;color:#1b3a50}.meta{font-size:11px;color:#8395a2}
-.sections{display:flex;flex-wrap:wrap;gap:7px}
-.sheet{border:1px solid #dce6ed;background:#f8fafc;color:#38576c;border-radius:9px;padding:8px 10px;font-size:12px;font-weight:650;cursor:pointer}
-.sheet:hover,.sheet:focus-visible{background:#e9f2f8;border-color:#9bb8ca;outline:none}
-.sheet.admin{border-style:dashed}
-.note{display:flex;align-items:center;gap:7px;margin-top:13px;font-size:11px;color:#7a8e9d}
-.dot{width:6px;height:6px;border-radius:50%;background:#d6a13d}
-.detail{margin-top:18px;background:white;border:1px solid #e3eaf0;border-radius:17px;padding:20px;min-height:135px}
-.detail h2{font-size:16px;margin:0 0 7px;color:#173c57}.detail p{font-size:13px;color:#6d8292;line-height:1.6;margin:0}
-.detail .hint{display:inline-block;margin-top:12px;background:#f1f5f8;color:#617a8c;padding:7px 10px;border-radius:8px;font-size:11px}
-footer{padding:22px 4px 0;text-align:center;color:#91a0aa;font-size:11px}
-@media(max-width:650px){.shell{padding:15px 13px 34px}header{margin-bottom:17px}.mark{width:38px;height:38px}h1{font-size:22px}.intro{padding:19px;border-radius:16px;margin-bottom:16px}.intro h2{font-size:18px}.grid{grid-template-columns:1fr;gap:11px}.card{padding:16px}.detail{margin-top:13px;padding:17px}}
-</style>
 </head>
-<body>
-<div class="shell">
-<header>
- <div class="brand"><div class="mark">K</div><div><div class="eyebrow">Center workspace</div><h1>Kallyanpur Center</h1></div></div>
- <div class="date">READ-ONLY DASHBOARD<br><span id="today"></span></div>
-</header>
-<section class="intro">
- <h2>Center information, in one place.</h2>
- <p>Choose a workbook section to view its information. The dashboard is designed for phone and computer screens and will display the latest cloud-synced Excel data.</p>
-</section>
-<main class="grid" id="workbooks">
- <section class="card">
-  <div class="card-top"><div class="symbol">◷</div><div><h3>Attendance, Leave &amp; Salary</h3><div class="meta">Employee workbook</div></div></div>
-  <div class="sections">
-   <button class="sheet" data-workbook="employees" data-sheet="Daily Attendance">Daily Attendance</button>
-   <button class="sheet" data-workbook="employees" data-sheet="Monthly Report">Monthly Report</button>
-  </div><div class="note"><span class="dot"></span> Selected sections only</div>
- </section>
- <section class="card">
-  <div class="card-top"><div class="symbol">▤</div><div><h3>Student History Tracker</h3><div class="meta">Student workbook</div></div></div>
-  <div class="sections">
-   <button class="sheet" data-workbook="students" data-sheet="Student Profile">Student Profile</button>
-   <button class="sheet" data-workbook="students" data-sheet="Class Schedule">Class Schedule</button>
-   <button class="sheet" data-workbook="students" data-sheet="New Students">New Students</button>
-  </div><div class="note"><span class="dot"></span> Selected sections only</div>
- </section>
- <section class="card">
-  <div class="card-top"><div class="symbol">৳</div><div><h3>Monthly Fee Tracking</h3><div class="meta">Fee collection workbook</div></div></div>
-  <div class="sections">
-   <button class="sheet" data-workbook="fees" data-sheet="Fee Tracker">Fee Tracker</button>
-   <button class="sheet" data-workbook="fees" data-sheet="Report">Report</button>
-   <button class="sheet" data-workbook="fees" data-sheet="Daily Collection">Daily Collection</button>
-  </div><div class="note"><span class="dot"></span> Selected sections only</div>
- </section>
- <section class="card">
-  <div class="card-top"><div class="symbol">▥</div><div><h3>Financial Management</h3><div class="meta">Center finance workbook</div></div></div>
-  <div class="sections">
-   <button class="sheet admin" data-workbook="finance" data-sheet="Dashboard">Dashboard · Admin</button>
-   <button class="sheet admin" data-workbook="finance" data-sheet="Report">Report · Admin</button>
-  </div><div class="note"><span class="dot"></span> Restricted to Admin view</div>
- </section>
-</main>
-<section class="detail" aria-live="polite">
- <h2 id="detail-title">Select a section</h2>
- <p id="detail-copy">Choose one of the sections above. Its latest data will appear here after the secure Excel-to-cloud data connection is completed.</p>
- <span class="hint" id="detail-hint">No sample figures are shown as real center data.</span>
-</section>
-<footer>BRAC Kumon Kallyanpur · Private center information</footer>
-</div>
-<script>
-const now=new Date();document.getElementById("today").textContent=now.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
-document.querySelectorAll(".sheet").forEach(button=>button.addEventListener("click",()=>{
- const name=button.dataset.sheet,book=button.dataset.workbook;
- document.getElementById("detail-title").textContent=name;
- document.getElementById("detail-copy").textContent=book==="finance"
-  ?"This section is marked Admin-only. Financial figures must be protected by server-side role authentication before they can be displayed."
-  :"This section is selected. Its live Excel rows, filters and summary values will be connected here from the cloud data service.";
- document.getElementById("detail-hint").textContent="Selected: "+name+" · "+book;
- document.querySelectorAll(".sheet").forEach(x=>x.setAttribute("aria-pressed",String(x===button)));
-}));
-</script>
-</body>
+<body><div id="app" aria-live="polite"></div><script src="/app.js" defer></script></body>
 </html>
