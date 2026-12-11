@@ -23,7 +23,7 @@ async function supabaseRequest(path,options={}){
  const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,secret=process.env.DASHBOARD_DATA_SECRET;
  if(!url||!anon||!secret)throw new Error("Secure cloud token storage is not configured.");
  const headers={apikey:anon,Authorization:"Bearer "+anon,"x-kallyanpur-dashboard-secret":secret,...(options.headers||{})};
- const r=await fetch(url.replace(/\\/$/,"")+"/rest/v1/"+path,{...options,headers});
+ const r=await fetch((url.endsWith("/")?url.slice(0,-1):url)+"/rest/v1/"+path,{...options,headers});
  if(!r.ok)throw new Error("Secure Dropbox token storage unavailable ("+r.status+").");
  return r;
 }
