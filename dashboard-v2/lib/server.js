@@ -1,0 +1,67 @@
+import * as XLSX from "xlsx";
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export const BOOKS = {
+  employees: { file: "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", sheets: ["Daily Attendance", "Monthly Report"], title: "Attendance, Leave & Salary" },
+  students: { file: "Kallyanpur_Student_History_Tracker.xlsx", sheets: ["Student Profile", "Class Schedule", "New Students"], title: "Student History Tracker" },
+  fees: { file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx", sheets: ["Fee Tracker", "Report", "Daily Collection"], title: "Monthly Fee Tracking" },
+  finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report"], title: "Financial Management", adminOnly: true }
+};
+const FOLDER = "/Daily Tracker/";
+
+export function send(res, status, data) {
+  res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  return res.json(data);
+}
+function signature(payload, secret) {
+  return createHmac("sha256", secret).update(payload).digest("base64url");
+}
+export function issueToken(role) {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("Server configuration is incomplete.");
+  const payload = Buffer.from(JSON.stringify({ role, exp: Math.floor(Date.now()/1000)+43200, iss: "kallyanpur-center" })).toString("base64url");
+  return payload + "." + signature(payload, secret);
+}
+export function getRole(req) {
+  const secret = process.env.SESSION_SECRET;
+  const auth = req.headers.authorization || "";
+  if (!secret || !auth.startsWith("Bearer ")) return null;
+  const parts = auth.slice(7).split(".");
+  if (parts.length !== 2) return null;
+  const expected = Buffer.from(signature(parts[0], secret));
+  const actual = Buffer.from(parts[1]);
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (p.iss !== "kallyanpur-center" || p.exp < Date.now()/1000 || !["admin","instructor"].includes(p.role)) return null;
+    return p.role;
+  } catch { return null; }
+}
+export async function dropboxAccessToken() {
+  const keys = ["DROPBOX_APP_KEY","DROPBOX_APP_SECRET","DROPBOX_REFRESH_TOKEN","SESSION_SECRET"];
+  if (keys.some(k => !process.env[k])) throw new Error("Secure Dropbox connection is not configured yet.");
+  const auth = Buffer.from(process.env.DROPBOX_APP_KEY+":"+process.env.DROPBOX_APP_SECRET).toString("base64");
+  const body = new URLSearchParams({ grant_type:"refresh_token", refresh_token:process.env.DROPBOX_REFRESH_TOKEN });
+  const r = await fetch("https://api.dropbox.com/oauth2/token", { method:"POST", headers:{ Authorization:"Basic "+auth, "Content-Type":"application/x-www-form-urlencoded" }, body });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok || !j.access_token) throw new Error("Dropbox authentication failed. Check the secure Dropbox connection.");
+  return j.access_token;
+}
+export async function readSheet(book, sheet) {
+  const cfg = BOOKS[book];
+  if (!cfg || !cfg.sheets.includes(sheet)) throw new Error("Section not available.");
+  const token = await dropboxAccessToken();
+  const r = await fetch("https://content.dropboxapi.com/2/files/download", { method:"POST", headers:{ Authorization:"Bearer "+token, "Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file}) } });
+  if (!r.ok) throw new Error("Dropbox workbook download failed ("+r.status+").");
+  const wb = XLSX.read(Buffer.from(await r.arrayBuffer()), { type:"buffer", cellDates:true });
+  const actual = wb.SheetNames.find(n => n.trim().toLowerCase() === sheet.trim().toLowerCase());
+  if (!actual) throw new Error("The requested sheet was not found in the source workbook.");
+  const ws = wb.Sheets[actual];
+  if (!ws || !ws["!ref"]) return { rows:[], range:"" };
+  const range = XLSX.utils.decode_range(ws["!ref"]);
+  range.e.r = Math.min(range.e.r, 4999);
+  range.e.c = Math.min(range.e.c, 79);
+  const rows = XLSX.utils.sheet_to_json(ws, { header:1, defval:"", raw:false, range });
+  return { rows, range:ws["!ref"] };
+}
