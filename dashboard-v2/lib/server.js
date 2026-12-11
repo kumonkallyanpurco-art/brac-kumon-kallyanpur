@@ -19,25 +19,42 @@ function encKey(){const s=process.env.SESSION_SECRET;if(!s)throw new Error("Serv
 export function seal(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encKey(),iv);const body=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),body]).toString("base64url")}
 export function unseal(value){try{const b=Buffer.from(value,"base64url");if(b.length<29)return null;const d=createDecipheriv("aes-256-gcm",encKey(),b.subarray(0,12));d.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]).toString("utf8"))}catch{return null}}
 export function oauthRedirectUri(req){const host=req.headers["x-forwarded-host"]||req.headers.host;const proto=req.headers["x-forwarded-proto"]||"https";return proto+"://"+host+"/api/dropbox/callback"}
-export async function dropboxAccessToken(req){
-  const saved=unseal(cookie(req,"kc_dropbox"));
-  if(!saved?.refresh_token||!process.env.DROPBOX_APP_KEY)throw new Error("Dropbox has not been connected yet.");
-  if(saved.access_token&&saved.expires_at>Date.now()+60000)return saved.access_token;
-  const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:saved.refresh_token,client_id:process.env.DROPBOX_APP_KEY});
-  const r=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
-  const j=await r.json().catch(()=>({}));
-  if(!r.ok||!j.access_token)throw new Error("Dropbox connection expired. Please reconnect Dropbox.");
-  const next={refresh_token:saved.refresh_token,access_token:j.access_token,expires_at:Date.now()+(j.expires_in||14400)*1000};
-  return {token:j.access_token,cookie:seal(next)};
+async function supabaseRequest(path,options={}){
+ const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,secret=process.env.DASHBOARD_DATA_SECRET;
+ if(!url||!anon||!secret)throw new Error("Secure cloud token storage is not configured.");
+ const headers={apikey:anon,Authorization:"Bearer "+anon,"x-kallyanpur-dashboard-secret":secret,...(options.headers||{})};
+ const r=await fetch(url.replace(/\\/$/,"")+"/rest/v1/"+path,{...options,headers});
+ if(!r.ok)throw new Error("Secure Dropbox token storage unavailable ("+r.status+").");
+ return r;
+}
+export async function getStoredDropbox(){
+ const r=await supabaseRequest("dashboard_private_config?id=eq.1&select=dropbox_refresh_token,dropbox_access_token,access_expires_at");
+ const rows=await r.json();return rows?.[0]||null;
+}
+export async function storeDropboxToken(refresh,access,expires){
+ await supabaseRequest("dashboard_private_config?on_conflict=id",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,dropbox_refresh_token:refresh,dropbox_access_token:access,access_expires_at:expires,updated_at:new Date().toISOString()})});
+}
+export async function dropboxAccessToken(){
+ const saved=await getStoredDropbox();
+ if(!saved?.dropbox_refresh_token)throw new Error("Dropbox has not been connected by the Admin yet.");
+ if(saved.dropbox_access_token&&Number(saved.access_expires_at)>Date.now()+60000)return saved.dropbox_access_token;
+ if(!process.env.DROPBOX_APP_KEY)throw new Error("Dropbox App Key is not configured.");
+ const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:saved.dropbox_refresh_token,client_id:process.env.DROPBOX_APP_KEY});
+ const r=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.access_token)throw new Error("Dropbox authorization expired. Admin must reconnect Dropbox.");
+ const expiry=Date.now()+(j.expires_in||14400)*1000;
+ await storeDropboxToken(saved.dropbox_refresh_token,j.access_token,expiry);
+ return j.access_token;
 }
 export async function readSheet(req,book,sheet){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
- const auth=await dropboxAccessToken(req);const access=typeof auth==="string"?auth:auth.token;
+ const access=await dropboxAccessToken();
  const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file})}});
  if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
  const wb=XLSX.read(Buffer.from(await r.arrayBuffer()),{type:"buffer",cellDates:true});
  const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===sheet.trim().toLowerCase());if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
  const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
- return {rows:XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range}),range:ws["!ref"],auth};
+ return {rows:XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range}),range:ws["!ref"]};
 }
