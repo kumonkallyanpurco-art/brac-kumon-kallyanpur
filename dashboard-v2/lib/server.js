@@ -29,10 +29,10 @@ async function supabaseRequest(path,options={}){
 }
 export async function getStoredDropbox(){
  const r=await supabaseRequest("dashboard_private_config?id=eq.1&select=dropbox_refresh_token,dropbox_access_token,access_expires_at");
- const rows=await r.json();return rows?.[0]||null;
+ const rows=await r.json();const row=rows?.[0];if(!row)return null;const refresh=unseal(row.dropbox_refresh_token),access=row.dropbox_access_token?unseal(row.dropbox_access_token):null;return {dropbox_refresh_token:refresh?.value||"",dropbox_access_token:access?.value||"",access_expires_at:row.access_expires_at};
 }
 export async function storeDropboxToken(refresh,access,expires){
- await supabaseRequest("dashboard_private_config?on_conflict=id",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,dropbox_refresh_token:refresh,dropbox_access_token:access,access_expires_at:expires,updated_at:new Date().toISOString()})});
+ await supabaseRequest("dashboard_private_config?on_conflict=id",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,dropbox_refresh_token:seal({value:refresh}),dropbox_access_token:seal({value:access}),access_expires_at:expires,updated_at:new Date().toISOString()})});
 }
 export async function dropboxAccessToken(){
  const saved=await getStoredDropbox();
