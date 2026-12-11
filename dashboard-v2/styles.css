@@ -129,3 +129,60 @@
 .submenu-link:hover,.submenu-link.active{background:#f0f6f8;color:#174a66}
 .submenu-link.active:before{background:#2c8b78}
 @media(max-width:850px){.menu-submenu{padding-left:43px}.submenu-link{padding:10px}}
+
+/* Refined navigation — compact, layered and touch-friendly */
+.side-menu{
+ width:276px;padding:20px 15px 16px;background:linear-gradient(180deg,#ffffff 0%,#fbfdfe 100%);
+ border-right:1px solid #e7eef2;box-shadow:10px 0 34px rgba(22,55,76,.055);
+ overflow-y:auto;overscroll-behavior:contain
+}
+.side-brand{gap:12px;padding:5px 7px 19px;border-bottom:1px solid #edf2f5}
+.side-brand .logo-mark{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#174968,#0e304c);color:#fff;box-shadow:0 7px 16px rgba(18,59,93,.18)}
+.side-brand .eyebrow{font-size:8px;letter-spacing:.15em;color:#91a2ad;margin:0 0 4px}
+.side-brand b{font-size:13px;letter-spacing:-.02em;color:#173e56}
+.menu-caption{font-size:8px;letter-spacing:.16em;color:#9aaab4;margin:22px 10px 8px}
+.side-link{
+ position:relative;min-height:46px;gap:12px;padding:8px 11px;margin:3px 0;border:1px solid transparent;border-radius:12px;
+ color:#5e7889;transition:background .18s,border-color .18s,color .18s,transform .18s
+}
+.side-link>span{width:31px;height:31px;border-radius:10px;background:#f0f5f7;color:#35647d;font-size:16px;flex:none}
+.side-link b{font-size:11px;font-weight:720;letter-spacing:-.01em}
+.side-link>i{font-size:15px;color:#9aabb5;margin-right:3px}
+.side-link:hover{background:#f5f8fa;color:#214c65}
+.side-link.active,.menu-group.expanded>.side-link{
+ background:#edf5f8;border-color:#e3eef3;color:#153f5b
+}
+.side-link.active:before,.menu-group.expanded>.side-link:before{
+ content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:3px;border-radius:0 4px 4px 0;background:#2d8c78
+}
+.side-link.active>span,.menu-group.expanded>.side-link>span{background:#174763;color:#fff;box-shadow:0 3px 8px rgba(20,66,91,.14)}
+.menu-group{margin:4px 0}
+.menu-group>.side-link{width:100%}
+.menu-group.expanded{padding:3px 4px 7px;margin:4px -4px;background:#f8fbfc;border:1px solid #edf2f4;border-radius:15px}
+.menu-group.expanded>.side-link{background:transparent;border-color:transparent}
+.menu-group.expanded>.side-link:before{left:0}
+.menu-group.expanded>.side-link>span{background:#174763}
+.menu-group>.side-link>i{font-size:17px;font-weight:400;transition:transform .2s ease}
+.menu-group.expanded>.side-link>i{transform:rotate(180deg);color:#2c806f}
+.menu-submenu{position:relative;margin:0 4px 0 19px;padding:4px 0 3px 17px;border-left:1px solid #dce8ed}
+.menu-group.expanded>.menu-submenu{display:grid;gap:3px}
+.submenu-link{
+ display:flex;align-items:center;min-height:36px;width:100%;padding:8px 11px;border:1px solid transparent;border-radius:9px;
+ background:transparent;text-align:left;color:#718797;font-family:inherit;font-size:10px;font-weight:620;line-height:1.35;cursor:pointer;
+ transition:background .18s,color .18s,border-color .18s
+}
+.submenu-link:before{content:"";display:inline-block;flex:none;width:5px;height:5px;border-radius:50%;background:#b8c8d1;margin:0 10px 0 0}
+.submenu-link:hover{background:#f0f5f7;color:#315a70}
+.submenu-link.active{background:#fff;border-color:#e6eef2;color:#174d68;box-shadow:0 2px 7px rgba(25,65,86,.045);font-weight:750}
+.submenu-link.active:before{background:#2d967c;box-shadow:0 0 0 3px #e6f5ef}
+.menu-bottom{margin-top:auto;padding:15px 10px 5px;border-top:1px solid #edf1f3;color:#718897;font-size:9px}
+.menu-bottom .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2eaa7d;box-shadow:0 0 0 3px #e7f6ef;margin-right:7px}
+.menu-bottom small{margin:6px 0 0 15px;font-size:8px;color:#9aa8b1}
+.menu-close{border:1px solid #e8eef1;background:#f7fafb;color:#5c7788}
+.menu-scrim.show{background:rgba(10,29,43,.46);backdrop-filter:blur(3px)}
+@media(max-width:850px){
+ .side-menu{width:min(310px,86vw);padding:17px 14px 14px;box-shadow:18px 0 45px rgba(12,35,51,.16)}
+ .side-brand{padding-bottom:17px}
+ .side-link{min-height:48px}
+ .submenu-link{min-height:40px;font-size:11px}
+}
