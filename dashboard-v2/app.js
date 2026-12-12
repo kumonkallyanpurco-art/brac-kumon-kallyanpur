@@ -109,7 +109,7 @@ const cards=[
 {label:"Total Payable Salary",value:money(valueBelow("totalpayablesalary")),kind:"payable"}
 ];
 const periodCell=data.flat().find(v=>/salary period/i.test(String(v||"")));
-const period=String(periodCell||"").replace(/^.*Salary Period:\\s*/i,"").split("|")[0].trim()||"Selected Month";
+const period=String(periodCell||"").replace(/^.*Salary Period:\s*/i,"").split("|")[0].trim()||"Selected Month";
 const headerAt=data.findIndex(r=>{const h=r.map(norm);return h.some(v=>v.includes("employeeid"))&&h.some(v=>v.includes("employeename"))&&h.some(v=>v.includes("presentdays"))&&h.some(v=>v.includes("absentdays"))});
 const header=headerAt>=0?data[headerAt]:[];
 const idx=(...keys)=>header.findIndex(v=>keys.some(k=>norm(v).includes(k)));
