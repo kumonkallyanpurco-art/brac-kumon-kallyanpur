@@ -539,3 +539,80 @@
  .fee-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fee-total-advance{grid-column:span 2}
 }
+
+
+/* Unified Fee Tracker KPI card design */
+.fee-financial-grid,
+.fee-collection-grid,
+.fee-status-kpis{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.fee-financial-card,
+.fee-status-kpi{
+  display:flex;
+  min-width:0;
+  min-height:88px;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:9px;
+  padding:14px;
+  border:1px solid #e4edf1;
+  border-radius:13px;
+  background:#fff;
+  box-shadow:0 4px 15px rgba(24,59,80,.035);
+  text-align:left;
+}
+.fee-financial-card span,
+.fee-status-kpi span{
+  color:#718795;
+  font-size:9px;
+  line-height:1.4;
+  font-weight:800;
+}
+.fee-financial-card strong,
+.fee-status-kpi strong{
+  color:#244e65;
+  font-size:clamp(18px,2vw,23px);
+  line-height:1.1;
+  font-weight:850;
+  letter-spacing:-.03em;
+  overflow-wrap:anywhere;
+}
+.fee-status-kpi small{
+  color:#91a1aa;
+  font-size:8px;
+}
+.fee-financial-card.fee-total-payable,
+.fee-financial-card.fee-total-advance{
+  grid-column:auto;
+  background:#fff;
+  border-color:#e4edf1;
+}
+.fee-financial-card.fee-total-payable strong{font-size:clamp(18px,2vw,23px);color:#244e65}
+.fee-status-kpi.paid,
+.fee-status-kpi.partial,
+.fee-status-kpi.unpaid,
+.fee-status-kpi.billed{
+  background:#fff;
+  border-color:#e4edf1;
+}
+.fee-status-kpi.paid strong,
+.fee-status-kpi.partial strong,
+.fee-status-kpi.unpaid strong,
+.fee-status-kpi.billed strong{color:#244e65}
+.fee-status-kpi:hover{transform:translateY(-2px);border-color:#b8ccd6}
+@media(max-width:650px){
+  .fee-financial-grid,
+  .fee-collection-grid,
+  .fee-status-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fee-financial-card,
+  .fee-status-kpi{min-height:76px;padding:11px;border-radius:11px;gap:7px}
+  .fee-financial-card span,
+  .fee-status-kpi span{font-size:8px}
+  .fee-financial-card strong,
+  .fee-status-kpi strong{font-size:18px}
+  .fee-status-kpi small{font-size:7px}
+}
