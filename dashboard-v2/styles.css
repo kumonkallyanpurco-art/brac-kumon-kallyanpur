@@ -264,3 +264,47 @@
 .schedule-filter select{width:100%;height:40px;min-width:0;padding:0 30px 0 11px;border:1px solid #dfe9ee;border-radius:11px;background:#fff;color:#244b62;font:600 11px inherit;outline:none;box-shadow:0 3px 12px rgba(24,59,80,.025)}
 .schedule-filter select:focus{border-color:#8baebe;box-shadow:0 0 0 3px rgba(91,139,163,.12)}
 @media(max-width:600px){.schedule-filters{gap:8px}.schedule-filter select{height:39px;font-size:10px}}
+
+
+/* Employee daily attendance dashboard */
+.attendance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 22px}
+.attendance-kpi{display:flex;flex-direction:column;gap:7px;min-width:0;padding:16px;border:1px solid #e5edf1;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(24,59,80,.04)}
+.attendance-kpi span{font-size:10px;font-weight:750;color:#6e8492}
+.attendance-kpi strong{font-size:27px;line-height:1;color:#1d4c63;letter-spacing:-.04em}
+.attendance-kpi small{font-size:9px;color:#94a3ac}
+.attendance-kpi.present{background:linear-gradient(145deg,#fff,#f2faf6);border-color:#dcefe5}
+.attendance-kpi.present strong{color:#21845c}
+.attendance-kpi.absent{background:linear-gradient(145deg,#fff,#fff6f5);border-color:#f2e2df}
+.attendance-kpi.absent strong{color:#c45454}
+.attendance-kpi.late{background:linear-gradient(145deg,#fff,#fff8ef);border-color:#f1e5d5}
+.attendance-kpi.late strong{color:#c4772b}
+.attendance-table-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 11px}
+.attendance-table-head>div{display:flex;flex-direction:column;gap:4px}
+.attendance-table-head b{font-size:13px;color:#20485f}
+.attendance-table-head small{font-size:9px;color:#92a1aa}
+.attendance-date{flex:none;padding:7px 10px;border-radius:9px;background:#eff5f7;color:#55798d;font-size:9px;font-weight:750}
+.attendance-table-wrap{width:100%;overflow-x:auto;border:1px solid #e6edf1;border-radius:13px;background:#fff}
+.attendance-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+.attendance-table th{padding:12px 13px;background:#f5f8fa;color:#718795;font-size:9px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e8eef1}
+.attendance-table td{padding:13px;border-bottom:1px solid #edf1f3;color:#456477;font-size:10px;vertical-align:middle}
+.attendance-table tbody tr:last-child td{border-bottom:0}
+.attendance-table td:first-child{min-width:150px}
+.attendance-employee{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.attendance-employee b{font-size:10px;color:#244c63;font-weight:750}
+.late-tag{padding:4px 6px;border-radius:6px;background:#ffe7e5;color:#c43d3d;font-size:7px;font-weight:900;letter-spacing:.06em}
+.attendance-table tr.is-late td{background:#fff0ef;color:#a93e3e}
+.attendance-table tr.is-late td:first-child{box-shadow:inset 3px 0 #d84b4b}
+.attendance-table tr.is-late .attendance-employee b{color:#b63d3d}
+@media(max-width:600px){
+ .attendance-kpis{gap:7px;margin:2px 0 18px}
+ .attendance-kpi{padding:12px 10px;border-radius:12px;gap:6px}
+ .attendance-kpi span{font-size:8px;line-height:1.3}
+ .attendance-kpi strong{font-size:23px}
+ .attendance-kpi small{font-size:7px;line-height:1.3}
+ .attendance-table-head b{font-size:11px}
+ .attendance-date{font-size:8px;padding:6px 8px}
+ .attendance-table th{padding:10px 9px;font-size:8px}
+ .attendance-table td{padding:11px 9px;font-size:9px}
+ .attendance-table td:first-child{min-width:135px}
+ .attendance-employee b{font-size:9px}
+}
