@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const state={token:"",role:"",cache:{},activeBook:"students",activeSheet:"Student Profile"};
+const state={token:"",role:"",cache:{},activeBook:"",activeSheet:""};
 const AUTH_KEY="kallyanpur_dashboard_session";
 const VIEW_KEY="kallyanpur_dashboard_view";
 function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook}))}catch{}}
