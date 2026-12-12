@@ -100,11 +100,12 @@ export async function readSheet(req,book,sheet){
   const summaryHeaderIndex=rows.findIndex(row=>["employeeid","employeename","presentdays","absentdays"].every(k=>row.map(norm).includes(k)));
   const summaryHeaders=summaryHeaderIndex>=0?rows[summaryHeaderIndex].map(norm):[];
   const summaryRows=summaryHeaderIndex>=0?rows.slice(summaryHeaderIndex+1):[];
+  const leaveCol=summaryHeaders.findIndex(k=>k==="leavetaken"||k==="totalleavetaken");
   for(const employee of activeEmployees){
    const tab=wb.Sheets[employee.id];
    const top=tab?XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z30"}):[];
    const h=top.findIndex(row=>row.map(norm).includes("presentdays")&&row.map(norm).includes("absentdays"));
-   let present="0",absent="0",late="0";
+   let present="0",absent="0",late="0",leave="0";
    if(h>=0){
     const head=top[h].map(norm),vals=top[h+1]||[];
     const get=k=>{const i=head.indexOf(k);return i>=0?String(vals[i]??"0").trim():"0"};
@@ -113,7 +114,12 @@ export async function readSheet(req,book,sheet){
     const idCol=summaryHeaders.indexOf("employeeid"),record=summaryRows.find(row=>String(row[idCol]||"").trim().toUpperCase()===employee.id);
     if(record){present=String(record[summaryHeaders.indexOf("presentdays")]??"0");absent=String(record[summaryHeaders.indexOf("absentdays")]??"0");}
    }
-   attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late});
+   if(summaryHeaderIndex>=0&&leaveCol>=0){
+    const idCol=summaryHeaders.indexOf("employeeid");
+    const record=summaryRows.find(row=>String(row[idCol]||"").trim().toUpperCase()===employee.id);
+    if(record)leave=String(record[leaveCol]??"0").trim()||"0";
+   }
+   attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,leave});
   }
  }
  return {rows,attendanceSummary,range:ws["!ref"]};
