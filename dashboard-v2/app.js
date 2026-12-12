@@ -114,7 +114,7 @@ const kpis=[
 ["Total Payable Salary",money(valueFor(totals,kpiLabels[3])),"payable","check"]
 ];
 const periodRow=data.find(r=>r.some(v=>/report period/i.test(v)));
-const period=periodRow?String(periodRow.find(v=>/report period/i.test(v))||"").replace(/^.*Report Period:\\s*/i,"").split("|")[0].trim():"Selected Month";
+const period=periodRow?String(periodRow.find(v=>/report period/i.test(v))||"").replace(/^.*Report Period:\s*/i,"").split("|")[0].trim():"Selected Month";
 let hi=-1,headers=[];
 for(let i=0;i<data.length;i++){const h=data[i].map(norm);if(["employeeid","employeename","designation","monthlysalary","totaldeduction","payablesalary"].every(x=>h.includes(x))){hi=i;headers=data[i].map(v=>String(v||"").trim());break}}
 let people=[];
