@@ -445,3 +445,31 @@
  .fee-student-name b{font-size:10px}.fee-amount-grid{margin-top:10px;padding:9px 0}
  .fee-amount-grid b{font-size:9px}
 }
+
+/* Fee Tracker compact six-column student list */
+.fee-list-head{margin-bottom:12px}
+.fee-list-labels,.fee-list-row{display:grid;grid-template-columns:minmax(150px,2fr) minmax(85px,1fr) minmax(70px,.7fr) minmax(95px,1fr) minmax(95px,1fr) minmax(95px,1fr);align-items:center;gap:10px}
+.fee-list-labels{padding:10px 14px;border:1px solid #e6edf1;border-radius:11px 11px 0 0;background:#f5f8fa;color:#718795;font-size:9px;font-weight:800}
+.fee-rows{display:block;border:1px solid #e6edf1;border-top:0;border-radius:0 0 12px 12px;overflow:hidden;background:#fff}
+.fee-list-row{padding:11px 14px;border:0;border-bottom:1px solid #edf1f3;border-radius:0;box-shadow:none}
+.fee-list-row:last-child{border-bottom:0}
+.fee-list-row[hidden]{display:none}
+.fee-cell{min-width:0;color:#456477;font-size:10px;overflow-wrap:anywhere}
+.fee-name-cell{display:flex;align-items:center;gap:9px}
+.fee-name-cell b{color:#244b62;font-size:10px}
+.fee-row-number{width:25px;height:25px;flex:none;display:grid;place-items:center;border-radius:8px;background:#eef4f7;color:#648194;font-size:8px;font-weight:850}
+.fee-id-cell{color:#668092;font-variant-numeric:tabular-nums}
+.fee-subject-cell{text-align:center;color:#315f78;font-weight:750}
+.fee-money-cell,.fee-due-cell,.fee-done-cell{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fee-due-cell{color:#bd7628}.fee-done-cell{color:#23815f}
+@media(max-width:650px){
+.fee-list-labels{display:none}
+.fee-rows{border:0;border-radius:0;overflow:visible;background:transparent;display:grid;gap:8px}
+.fee-list-row{grid-template-columns:minmax(0,1.5fr) minmax(60px,.8fr) minmax(55px,.65fr);gap:8px 10px;padding:11px 10px;border:1px solid #e6edf1;border-radius:11px;background:#fff}
+.fee-name-cell{grid-column:1 / 2;grid-row:1}.fee-id-cell{grid-column:2 / 3;grid-row:1}.fee-subject-cell{grid-column:3 / 4;grid-row:1;text-align:right}
+.fee-money-cell,.fee-due-cell,.fee-done-cell{padding-top:7px;border-top:1px solid #edf1f3;font-size:9px}
+.fee-money-cell:before,.fee-due-cell:before,.fee-done-cell:before{display:block;margin-bottom:4px;color:#91a1aa;font-size:8px;font-weight:600}
+.fee-money-cell:before{content:"Fee"}.fee-due-cell:before{content:"Due"}.fee-done-cell:before{content:"Done"}
+.fee-name-cell b{font-size:10px}.fee-row-number{width:23px;height:23px}
+.fee-id-cell:before{content:"ID · ";color:#91a1aa;font-size:8px}.fee-subject-cell:before{content:"Sub · ";color:#91a1aa;font-size:8px}
+}
