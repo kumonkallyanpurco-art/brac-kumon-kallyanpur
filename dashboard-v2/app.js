@@ -146,11 +146,11 @@ const paymentStatus=r=>{
  if(paid!==null&&paid<=0&&actualDue!==null&&actualDue>0)return "Unpaid";
  return "Unknown";
 };
-const billed=records.filter(r=>paymentStatus(r)!=="Unknown");
+const billed=records;
 const counts={Paid:0,Partial:0,Unpaid:0};records.forEach(r=>{const s=paymentStatus(r);if(counts[s]!==undefined)counts[s]++});
 const status=state.feeStudentTab||"";
 if(status){
- const shown=records.filter(r=>status==="Billed"?paymentStatus(r)!=="Unknown":paymentStatus(r)===status);
+ const shown=records.filter(r=>status==="Billed"?true:paymentStatus(r)===status);
  const heading=status==="Billed"?"Students Billed":status+" Students";
  return '<div class="fee-detail-page"><button class="fee-back" id="fee-detail-back"><span>←</span> Back to Fee Tracker</button><div class="fee-detail-heading"><div><p class="eyebrow">FEE & COLLECTION</p><h2>'+escapeHtml(heading)+'</h2><small>'+shown.length.toLocaleString("en-BD")+' students · Read only</small></div><span class="fee-detail-pill '+status.toLowerCase()+'">'+escapeHtml(status)+'</span></div><div class="fee-directory-head"><div><b>Student List</b><small>Search by name or ID</small></div><input class="fee-search" id="fee-detail-search" type="search" placeholder="Search student name or ID…" autocomplete="off"></div><div class="fee-list-labels"><span>Name</span><span>ID</span><span>Subjects</span><span>Fee</span><span>Paid</span><span>Due</span></div><div class="fee-student-list fee-rows" id="fee-detail-list">'+shown.map((r,i)=>'<article class="fee-student-card fee-list-row" data-search="'+escapeHtml([r[nameCol],idCol?r[idCol]:"",subjectCol?r[subjectCol]:""].join(" ").toLowerCase())+'"><div class="fee-cell fee-name-cell"><span class="fee-row-number">'+String(i+1).padStart(2,"0")+'</span><b>'+escapeHtml(r[nameCol])+'</b></div><span class="fee-cell fee-id-cell">'+escapeHtml(idCol&&r[idCol]?r[idCol]:"—")+'</span><span class="fee-cell fee-subject-cell">'+escapeHtml(subjectCount(r))+'</span><span class="fee-cell fee-money-cell">'+escapeHtml(moneyCell(r,feeCol))+'</span><span class="fee-cell fee-done-cell">'+escapeHtml(moneyCell(r,paidCol))+'</span><span class="fee-cell fee-due-cell">'+escapeHtml(moneyCell(r,dueCol))+'</span></article>').join("")+'</div><p class="fee-no-results" id="fee-detail-empty" hidden>No matching student found.</p></div>';
 }
