@@ -78,8 +78,24 @@ export async function readSheet(req,book,sheet){
   try{cached=await pending}finally{workbookPromises.delete(book)}
  }
  const wb=cached.wb;
- const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===sheet.trim().toLowerCase());if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
+ const requested=(book==="employees"&&sheet==="Monthly Report")?"Summary":sheet;const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===requested.trim().toLowerCase());if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
  const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
- return {rows:XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range}),range:ws["!ref"]};
+ const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range});
+ let attendanceSummary=[];
+ if(book==="employees"&&sheet==="Monthly Report"){
+  const norm=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  for(const name of wb.SheetNames){
+   const tab=wb.Sheets[name];if(!tab||!/^emp[-_ ]?\d{3}$/i.test(name)&&!name.trim())continue;
+   const top=XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z10"});
+   let id="",employeeName="";
+   for(const row of top){for(let c=0;c<row.length;c++){const k=norm(row[c]);if(k==="employeeid")id=String(row[c+1]||"").trim();if(k==="name"||k==="employeename")employeeName=String(row[c+1]||"").trim();}}
+   const h=top.findIndex(row=>{const x=row.map(norm);return x.includes("presentdays")&&x.includes("absentdays")&&x.includes("latedays")});
+   if(!id||!employeeName||h<0||!/^EMP-\d{3}$/i.test(id))continue;
+   const head=top[h].map(norm),vals=top[h+1]||[];
+   const get=k=>{const i=head.indexOf(k);return i>=0?String(vals[i]??"0").trim():"0"};
+   attendanceSummary.push({id,name:employeeName,present:get("presentdays"),absent:get("absentdays"),late:get("latedays")});
+  }
+ }
+ return {rows,attendanceSummary,range:ws["!ref"]};
 }
