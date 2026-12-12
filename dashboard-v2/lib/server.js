@@ -94,7 +94,7 @@ export async function readSheet(req,book,sheet){
    const idCol=headers.indexOf("employeeid"),nameCol=headers.indexOf("employeename"),statusCol=headers.indexOf("employeestatus");
    for(const row of masterRows.slice(masterHeaderIndex+1)){
     const id=String(row[idCol]||"").trim().toUpperCase(),name=String(row[nameCol]||"").trim(),status=String(row[statusCol]||"").trim();
-    if(/^EMP-\\d{3}$/.test(id)&&name&&/^active$/i.test(status))activeEmployees.push({id,name});
+    if(/^EMP-\d{3}$/.test(id)&&name&&/^active$/i.test(status))activeEmployees.push({id,name});
    }
   }
   const summaryHeaderIndex=rows.findIndex(row=>["employeeid","employeename","presentdays","absentdays"].every(k=>row.map(norm).includes(k)));
