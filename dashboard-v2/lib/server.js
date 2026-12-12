@@ -84,18 +84,36 @@ export async function readSheet(req,book,sheet){
  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range});
  let attendanceSummary=[];
  if(book==="employees"&&sheet==="Monthly Report"){
-  const norm=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  for(const name of wb.SheetNames){
-   const tab=wb.Sheets[name];if(!tab||!/^emp[-_ ]?\d{3}$/i.test(name)&&!name.trim())continue;
-   const top=XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z10"});
-   const status=top.flat().find(v=>/^Status:/i.test(String(v||"")));if(!/active/i.test(String(status||"")))continue;
-   let id="",employeeName="";
-   for(const row of top){for(let c=0;c<row.length;c++){const k=norm(row[c]);if(k==="employeeid")id=String(row[c+1]||"").trim();if(k==="name"||k==="employeename")employeeName=String(row[c+1]||"").trim();}}
-   const h=top.findIndex(row=>{const x=row.map(norm);return x.includes("presentdays")&&x.includes("absentdays")&&x.includes("latedays")});
-   if(!id||!employeeName||h<0||!/^EMP-\d{3}$/i.test(id))continue;
-   const head=top[h].map(norm),vals=top[h+1]||[];
-   const get=k=>{const i=head.indexOf(k);return i>=0?String(vals[i]??"0").trim():"0"};
-   attendanceSummary.push({id,name:employeeName,present:get("presentdays"),absent:get("absentdays"),late:get("latedays")});
+  const norm=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const master=wb.Sheets["Employee Master"];
+  const masterRows=master?XLSX.utils.sheet_to_json(master,{header:1,defval:"",raw:false,range:"A1:Z60"}):[];
+  const masterHeaderIndex=masterRows.findIndex(row=>["employeeid","employeename","employeestatus"].every(k=>row.map(norm).includes(k)));
+  const activeEmployees=[];
+  if(masterHeaderIndex>=0){
+   const headers=masterRows[masterHeaderIndex].map(norm);
+   const idCol=headers.indexOf("employeeid"),nameCol=headers.indexOf("employeename"),statusCol=headers.indexOf("employeestatus");
+   for(const row of masterRows.slice(masterHeaderIndex+1)){
+    const id=String(row[idCol]||"").trim().toUpperCase(),name=String(row[nameCol]||"").trim(),status=String(row[statusCol]||"").trim();
+    if(/^EMP-\\d{3}$/.test(id)&&name&&/^active$/i.test(status))activeEmployees.push({id,name});
+   }
+  }
+  const summaryHeaderIndex=rows.findIndex(row=>["employeeid","employeename","presentdays","absentdays"].every(k=>row.map(norm).includes(k)));
+  const summaryHeaders=summaryHeaderIndex>=0?rows[summaryHeaderIndex].map(norm):[];
+  const summaryRows=summaryHeaderIndex>=0?rows.slice(summaryHeaderIndex+1):[];
+  for(const employee of activeEmployees){
+   const tab=wb.Sheets[employee.id];
+   const top=tab?XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z30"}):[];
+   const h=top.findIndex(row=>row.map(norm).includes("presentdays")&&row.map(norm).includes("absentdays"));
+   let present="0",absent="0",late="0";
+   if(h>=0){
+    const head=top[h].map(norm),vals=top[h+1]||[];
+    const get=k=>{const i=head.indexOf(k);return i>=0?String(vals[i]??"0").trim():"0"};
+    present=get("presentdays");absent=get("absentdays");late=get("latedays");
+   }else if(summaryHeaderIndex>=0){
+    const idCol=summaryHeaders.indexOf("employeeid"),record=summaryRows.find(row=>String(row[idCol]||"").trim().toUpperCase()===employee.id);
+    if(record){present=String(record[summaryHeaders.indexOf("presentdays")]??"0");absent=String(record[summaryHeaders.indexOf("absentdays")]??"0");}
+   }
+   attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late});
   }
  }
  return {rows,attendanceSummary,range:ws["!ref"]};
