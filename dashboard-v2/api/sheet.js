@@ -7,6 +7,6 @@ export default async function handler(req,res) {
  if(cfg.adminOnly&&role!=="admin")return send(res,403,{error:"Admin access required."});
  try{
   const data=await readSheet(req,book,sheet);
-  return send(res,200,{book,sheet,rows:data.rows,range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"});
+  return send(res,200,{book,sheet,rows:data.rows,attendanceSummary:data.attendanceSummary||[],range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"});
  }catch(e){return send(res,502,{error:e.message||"Unable to load Excel data."});}
 }
