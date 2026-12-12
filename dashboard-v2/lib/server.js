@@ -8,6 +8,12 @@ export const BOOKS = {
   finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report"], title: "Financial Management", adminOnly: true }
 };
 const FOLDER = "/Daily Tracker/";
+let tokenMemo = null;
+let tokenMemoUntil = 0;
+let tokenPromise = null;
+const workbookMemo = new Map();
+const workbookPromises = new Map();
+const WORKBOOK_CACHE_MS = 45000;
 export function send(res,status,data){res.status(status).setHeader("Content-Type","application/json; charset=utf-8");res.setHeader("Cache-Control","no-store");return res.json(data)}
 export function cookie(req,name){const raw=req.headers.cookie||"";for(const p of raw.split(";")){const i=p.indexOf("=");if(i>0&&p.slice(0,i).trim()===name)return decodeURIComponent(p.slice(i+1).trim())}return ""}
 export function setCookie(res,name,value,maxAge){res.setHeader("Set-Cookie",name+"="+encodeURIComponent(value)+"; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age="+maxAge)}
@@ -35,24 +41,43 @@ export async function storeDropboxToken(refresh,access,expires){
  await supabaseRequest("dashboard_private_config?on_conflict=id",{method:"POST",headers:{"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:1,dropbox_refresh_token:seal({value:refresh}),dropbox_access_token:seal({value:access}),access_expires_at:expires,updated_at:new Date().toISOString()})});
 }
 export async function dropboxAccessToken(){
- const saved=await getStoredDropbox();
- if(!saved?.dropbox_refresh_token)throw new Error("Dropbox has not been connected by the Admin yet.");
- if(saved.dropbox_access_token&&Number(saved.access_expires_at)>Date.now()+60000)return saved.dropbox_access_token;
- if(!process.env.DROPBOX_APP_KEY)throw new Error("Dropbox App Key is not configured.");
- const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:saved.dropbox_refresh_token,client_id:process.env.DROPBOX_APP_KEY});
- const r=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
- const j=await r.json().catch(()=>({}));
- if(!r.ok||!j.access_token)throw new Error("Dropbox authorization expired. Admin must reconnect Dropbox.");
- const expiry=Date.now()+(j.expires_in||14400)*1000;
- await storeDropboxToken(saved.dropbox_refresh_token,j.access_token,expiry);
- return j.access_token;
+ if(tokenMemo&&Date.now()<tokenMemoUntil)return tokenMemo;
+ if(tokenPromise)return tokenPromise;
+ tokenPromise=(async()=>{
+  const saved=await getStoredDropbox();
+  if(!saved?.dropbox_refresh_token)throw new Error("Dropbox has not been connected by the Admin yet.");
+  if(saved.dropbox_access_token&&Number(saved.access_expires_at)>Date.now()+60000){
+   tokenMemo=saved.dropbox_access_token;tokenMemoUntil=Number(saved.access_expires_at)-60000;return tokenMemo;
+  }
+  if(!process.env.DROPBOX_APP_KEY)throw new Error("Dropbox App Key is not configured.");
+  const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:saved.dropbox_refresh_token,client_id:process.env.DROPBOX_APP_KEY});
+  const r=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw new Error("Dropbox authorization expired. Admin must reconnect Dropbox.");
+  const expiry=Date.now()+(j.expires_in||14400)*1000;
+  await storeDropboxToken(saved.dropbox_refresh_token,j.access_token,expiry);
+  tokenMemo=j.access_token;tokenMemoUntil=expiry-60000;return tokenMemo;
+ })();
+ try{return await tokenPromise}finally{tokenPromise=null}
 }
 export async function readSheet(req,book,sheet){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
- const access=await dropboxAccessToken();
- const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file})}});
- if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
- const wb=XLSX.read(Buffer.from(await r.arrayBuffer()),{type:"buffer",cellDates:true});
+ let cached=workbookMemo.get(book);
+ if(!cached||cached.expiresAt<Date.now()){
+  let pending=workbookPromises.get(book);
+  if(!pending){
+   pending=(async()=>{
+    const access=await dropboxAccessToken();
+    const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file})}});
+    if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
+    const wb=XLSX.read(Buffer.from(await r.arrayBuffer()),{type:"buffer",cellDates:true});
+    const entry={wb,expiresAt:Date.now()+WORKBOOK_CACHE_MS};workbookMemo.set(book,entry);return entry;
+   })();
+   workbookPromises.set(book,pending);
+  }
+  try{cached=await pending}finally{workbookPromises.delete(book)}
+ }
+ const wb=cached.wb;
  const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===sheet.trim().toLowerCase());if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
  const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
