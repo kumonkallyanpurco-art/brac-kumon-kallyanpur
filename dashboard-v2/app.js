@@ -109,14 +109,36 @@ const cards=labels.map((label,i)=>{const col=header.findIndex(v=>norm(v)===label
 const periodLine=data.find(r=>r.some(v=>/report period/i.test(v)))||[];
 const periodCell=periodLine.find(v=>/report period/i.test(v))||"";
 const period=String(periodCell).replace(/^.*Report Period:\\s*/i,"").split("|")[0].trim()||"Selected Month";
-const employeeHeaders=["employeeid","employeename","joiningdate","presentdays","absentdays","leavetaken","sickleavetaken","remainingleavebalance","monthlysalary","salarydeduction","payablesalary"];
-const summaryAt=data.findIndex(r=>r.some(v=>norm(v).includes("activeemployeesummary")));
-let employeeHeaderAt=-1,employeeHeader=[];
-for(let i=Math.max(0,summaryAt);i<data.length;i++){const r=data[i];if(employeeHeaders.filter(k=>r.some(v=>norm(v)===k)).length>=9){employeeHeaderAt=i;employeeHeader=r;break}}
-const idx=key=>employeeHeader.findIndex(v=>norm(v)===key);
+// The source workbook uses a different header set from the older ACTIVE EMPLOYEE SUMMARY layout.
+const required=["employeeid","employeename","designation","presentdays","absentdays","monthlysalary","totaldeduction","payablesalary"];
+const employeeHeaderAt=data.findIndex(r=>required.every(k=>r.some(v=>norm(v).includes(k))));
+let employeeHeader=employeeHeaderAt>=0?data[employeeHeaderAt]:[];
+const idx=(...keys)=>employeeHeader.findIndex(v=>keys.includes(norm(v)));
+const columns={
+id:idx("employeeid"),name:idx("employeename"),designation:idx("designation"),
+working:idx("workingdays"),present:idx("presentdays"),absent:idx("absentdays"),
+notJoined:idx("notjoindays"),salary:idx("monthlysalary"),
+deduction:idx("totaldeduction","salarydeduction"),payable:idx("payablesalary"),
+balance:idx("leavebalancetillmonthend","remainingleavebalance")
+};
 const employees=[];
-if(employeeHeaderAt>=0){for(let i=employeeHeaderAt+1;i<data.length;i++){const r=data[i];const id=String(r[idx("employeeid")]||"").trim();const name=String(r[idx("employeename")]||"").trim();if(/^total$/i.test(id)||(!id&&!name))break;if(!/^EMP-\\d+/i.test(id)||!name)continue;employees.push({id,name,present:r[idx("presentdays")]||"0",absent:r[idx("absentdays")]||"0",leave:r[idx("leavetaken")]||"0",sick:r[idx("sickleavetaken")]||"0",balance:r[idx("remainingleavebalance")]||"—",salary:r[idx("monthlysalary")]||"0",deduction:r[idx("salarydeduction")]||"0",payable:r[idx("payablesalary")]||"0"})}}
-const employeeSummary='<section class="employee-summary"><div class="employee-summary-head"><div><h3>Employee-wise Summary</h3><small>'+employees.length+' active employees · '+escapeHtml(period)+'</small></div></div>'+(employees.length?'<div class="employee-summary-list">'+employees.map((e,i)=>'<article class="employee-summary-card"><div class="employee-summary-person"><span class="employee-summary-index">'+String(i+1).padStart(2,"0")+'</span><div><b>'+escapeHtml(e.name)+'</b><small>'+escapeHtml(e.id)+'</small></div><strong>'+money(e.payable)+'</strong></div><div class="employee-summary-stats"><div><span>Present</span><b>'+escapeHtml(e.present)+'</b></div><div><span>Absent</span><b>'+escapeHtml(e.absent)+'</b></div><div><span>Leave</span><b>'+escapeHtml(e.leave)+'</b></div><div><span>Sick Leave</span><b>'+escapeHtml(e.sick)+'</b></div><div><span>Monthly Salary</span><b>'+money(e.salary)+'</b></div><div><span>Deduction</span><b class="employee-deduction">'+money(e.deduction)+'</b></div><div><span>Leave Balance</span><b>'+escapeHtml(e.balance)+'</b></div><div><span>Payable Salary</span><b class="employee-payable">'+money(e.payable)+'</b></div></div></article>').join("")+'</div>':'<p class="muted">Employee-wise data was not found in the Monthly Report sheet.</p>')+'</section>';
+if(employeeHeaderAt>=0){
+ for(let i=employeeHeaderAt+1;i<data.length;i++){
+  const r=data[i],id=String(r[columns.id]||"").trim(),name=String(r[columns.name]||"").trim();
+  if(!/^EMP-\\d{3}$/i.test(id)||!name)continue;
+  employees.push({
+   id,name,designation:r[columns.designation]||"",
+   working:columns.working>=0?r[columns.working]:"—",
+   present:columns.present>=0?r[columns.present]:"0",
+   absent:columns.absent>=0?r[columns.absent]:"0",
+   salary:columns.salary>=0?r[columns.salary]:"0",
+   deduction:columns.deduction>=0?r[columns.deduction]:"0",
+   payable:columns.payable>=0?r[columns.payable]:"0",
+   balance:columns.balance>=0?r[columns.balance]:"—"
+  });
+ }
+}
+const employeeSummary='<section class="employee-summary"><div class="employee-summary-head"><div><h3>Employee-wise Summary</h3><small>'+employees.length+' employees · '+escapeHtml(period)+'</small></div></div>'+(employees.length?'<div class="employee-summary-list">'+employees.map((e,i)=>'<article class="employee-summary-card"><div class="employee-summary-person"><span class="employee-summary-index">'+String(i+1).padStart(2,"0")+'</span><div><b>'+escapeHtml(e.name)+'</b><small>'+escapeHtml(e.id)+(e.designation?' · '+escapeHtml(e.designation):'')+'</small></div><strong>'+money(e.payable)+'</strong></div><div class="employee-summary-stats"><div><span>Working Days</span><b>'+escapeHtml(e.working)+'</b></div><div><span>Present Days</span><b>'+escapeHtml(e.present)+'</b></div><div><span>Absent Days</span><b>'+escapeHtml(e.absent)+'</b></div><div><span>Leave Balance</span><b>'+escapeHtml(e.balance)+'</b></div><div><span>Monthly Salary</span><b>'+money(e.salary)+'</b></div><div><span>Total Deduction</span><b class="employee-deduction">'+money(e.deduction)+'</b></div><div><span>Payable Salary</span><b class="employee-payable">'+money(e.payable)+'</b></div></div></article>').join("")+'</div>':'<p class="muted">No employee rows were found under the Monthly Report employee table.</p>')+'</section>';
 return '<div class="salary-report-head"><div><span>EMPLOYEE ATTENDANCE & LEAVE</span><h2>Monthly Report</h2><small>'+escapeHtml(period)+'</small></div><span class="salary-period">'+escapeHtml(period)+'</span></div><section class="salary-kpis">'+cards.map(k=>'<article class="salary-kpi salary-kpi-'+k.kind+'"><span>'+k.label+'</span><strong>'+escapeHtml(String(k.value))+'</strong></article>').join("")+'</section>'+employeeSummary;
 }
 function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows)}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){html=scheduleListView(rows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows)||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
