@@ -308,3 +308,49 @@
  .attendance-table td:first-child{min-width:135px}
  .attendance-employee b{font-size:9px}
 }
+
+/* Employee monthly salary report */
+.salary-report-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:2px 0 16px}
+.salary-report-head>div{display:flex;flex-direction:column;gap:5px}
+.salary-report-head>div>span{font-size:8px;font-weight:850;letter-spacing:.14em;color:#8da0ab}
+.salary-report-head h2{margin:0;color:#1d465e;font-size:19px;letter-spacing:-.035em}
+.salary-report-head small{font-size:10px;color:#91a2ac}
+.salary-period{padding:8px 11px;border-radius:10px;background:#eef5f7;color:#426d82;font-size:9px;font-weight:800;white-space:nowrap}
+.salary-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 0 22px}
+.salary-kpi{min-width:0;min-height:112px;padding:16px;border:1px solid #e5edf1;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fbfc);box-shadow:0 5px 18px rgba(24,59,80,.04);display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.salary-kpi span{font-size:10px;line-height:1.35;font-weight:750;color:#708693}
+.salary-kpi strong{font-size:clamp(19px,4vw,25px);line-height:1.1;letter-spacing:-.04em;color:#1d4b63;overflow-wrap:anywhere}
+.salary-kpi-people{background:linear-gradient(145deg,#fff,#f2f7fc);border-color:#e0eaf2}
+.salary-kpi-people strong{color:#2e6688}
+.salary-kpi-salary{background:linear-gradient(145deg,#fff,#f2faf6);border-color:#deeee5}
+.salary-kpi-salary strong{color:#23845f}
+.salary-kpi-deduction{background:linear-gradient(145deg,#fff,#fff6f4);border-color:#f0e3df}
+.salary-kpi-deduction strong{color:#c15c53}
+.salary-kpi-payable{background:linear-gradient(145deg,#fff,#f1f8f6);border-color:#dceee8}
+.salary-kpi-payable strong{color:#176c57}
+.salary-table-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.salary-table-head>div{display:flex;flex-direction:column;gap:4px}
+.salary-table-head b{font-size:13px;color:#20485f}
+.salary-table-head small{font-size:9px;color:#92a1aa}
+.salary-table-wrap{width:100%;overflow-x:auto;border:1px solid #e6edf1;border-radius:13px;background:#fff}
+.salary-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+.salary-table th{padding:12px 13px;background:#f5f8fa;color:#718795;font-size:9px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e8eef1}
+.salary-table td{padding:13px;border-bottom:1px solid #edf1f3;color:#456477;font-size:10px;vertical-align:middle;white-space:nowrap}
+.salary-table tbody tr:last-child td{border-bottom:0}
+.salary-table td:first-child{min-width:150px;white-space:normal}
+.salary-table td:first-child b{color:#244c63;font-size:10px}
+.salary-table .salary-deduction{color:#b95b53}
+.salary-table .salary-payable{color:#21805e;font-weight:800}
+@media(max-width:600px){
+ .salary-report-head{align-items:flex-start;margin-bottom:13px}
+ .salary-report-head h2{font-size:16px}
+ .salary-period{font-size:8px;padding:7px 8px}
+ .salary-kpis{gap:8px;margin-bottom:18px}
+ .salary-kpi{min-height:100px;padding:13px 12px;border-radius:13px;gap:10px}
+ .salary-kpi span{font-size:9px}
+ .salary-kpi strong{font-size:clamp(17px,5vw,22px)}
+ .salary-table-head b{font-size:11px}
+ .salary-table th{padding:10px 9px;font-size:8px}
+ .salary-table td{padding:11px 9px;font-size:9px}
+ .salary-table td:first-child{min-width:130px}
+}
