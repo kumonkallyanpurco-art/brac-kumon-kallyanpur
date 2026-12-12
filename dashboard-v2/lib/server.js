@@ -88,6 +88,7 @@ export async function readSheet(req,book,sheet){
   for(const name of wb.SheetNames){
    const tab=wb.Sheets[name];if(!tab||!/^emp[-_ ]?\d{3}$/i.test(name)&&!name.trim())continue;
    const top=XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z10"});
+   const status=top.flat().find(v=>/^Status:/i.test(String(v||"")));if(!/active/i.test(String(status||"")))continue;
    let id="",employeeName="";
    for(const row of top){for(let c=0;c<row.length;c++){const k=norm(row[c]);if(k==="employeeid")id=String(row[c+1]||"").trim();if(k==="name"||k==="employeename")employeeName=String(row[c+1]||"").trim();}}
    const h=top.findIndex(row=>{const x=row.map(norm);return x.includes("presentdays")&&x.includes("absentdays")&&x.includes("latedays")});
