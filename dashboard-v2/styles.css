@@ -375,3 +375,18 @@
 .employee-summary-stats .employee-deduction{color:#bd6258}
 .employee-summary-stats .employee-payable{color:#21805e}
 @media(max-width:600px){.employee-summary-head h3{font-size:13px}.employee-summary-card{padding:11px;border-radius:12px}.employee-summary-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px}.employee-summary-stats span{font-size:8px}.employee-summary-stats b{font-size:10px}}
+
+
+/* Compact employee attendance summary table */
+.employee-summary-table-wrap{width:100%;overflow-x:auto;border:1px solid #e6edf1;border-radius:13px;background:#fff}
+.employee-summary-table{width:100%;border-collapse:separate;border-spacing:0;text-align:left}
+.employee-summary-table th{padding:12px 14px;background:#f5f8fa;color:#718795;font-size:9px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e8eef1}
+.employee-summary-table td{padding:13px 14px;border-bottom:1px solid #edf1f3;color:#456477;font-size:11px;white-space:nowrap}
+.employee-summary-table tbody tr:last-child td{border-bottom:0}
+.employee-summary-table td:first-child{min-width:130px;white-space:normal}
+.employee-summary-table td:first-child b{display:block;color:#244c63;font-size:11px}
+.employee-summary-table td:first-child small{display:block;margin-top:3px;color:#96a5ad;font-size:8px}
+.employee-summary-table td:nth-child(2){color:#21805e;font-weight:800}
+.employee-summary-table td:nth-child(3){color:#bd6258;font-weight:750}
+.employee-summary-table td:nth-child(4){color:#c4772b;font-weight:800}
+@media(max-width:600px){.employee-summary-table th{padding:10px 11px;font-size:8px}.employee-summary-table td{padding:11px;font-size:10px}.employee-summary-table td:first-child{min-width:115px}}
