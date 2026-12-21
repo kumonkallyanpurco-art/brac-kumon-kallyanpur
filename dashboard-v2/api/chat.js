@@ -641,11 +641,12 @@ export default async function handler(req, res) {
       containsAny(m, ["miliye", "mile", "milaye", "combined", "together", "total", "মিলিয়ে", "মিলিয়ে", "একসাথে", "একত্রে", "মোট", "সব মিলিয়ে", "সব মিলিয়ে", "koto", "কত"]);
     if (asksCombinedSubjectCount) {
       const summary = await answerSubjectSummary(req);
-      const english = Number(summary.match(/English:\\s*(\\d+)/i)?.[1] || 0);
-      const math = Number(summary.match(/Math:\\s*(\\d+)/i)?.[1] || 0);
-      const unique = Number(summary.match(/মোট unique student:\\s*(\\d+)/i)?.[1] || 0);
+      const english = Number(summary.match(/English:\s*(\d+)/i)?.[1] || 0);
+      const math = Number(summary.match(/Math:\s*(\d+)/i)?.[1] || 0);
+      const countText = await answerStudentCount(req);
+      const unique = Number(countText.match(/মোট unique student:\s*(\d+)/i)?.[1] || 0);
       return send(res, 200, {
-        answer: "English: " + english + " জন\\nMath: " + math + " জন\\nদুই বিষয়ে মোট subject enrollment: " + (english + math) + " টি\\nআলাদা (Unique) শিক্ষার্থী: " + (unique || "Student Database থেকে আলাদাভাবে যাচাই করুন") + " জন\\n\\nBoth শিক্ষার্থীরা English ও Math—দুই বিষয়েই গণনা হয়েছেন; তাই enrollment যোগফল unique student সংখ্যার চেয়ে বেশি।",
+        answer: "English: " + english + " জন\nMath: " + math + " জন\nদুই বিষয়ে মোট subject enrollment: " + (english + math) + " টি\nআলাদা (Unique) শিক্ষার্থী: " + (unique || "Student Database থেকে আলাদাভাবে যাচাই করুন") + " জন\n\nBoth শিক্ষার্থীরা English ও Math—দুই বিষয়েই গণনা হয়েছেন; তাই enrollment যোগফল unique student সংখ্যার চেয়ে বেশি।",
         mode: "read_only", source: "Dropbox Excel · Student Database"
       });
     }
