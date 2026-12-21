@@ -72,7 +72,7 @@ async function readStudentProfile(req) {
 }
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
-  const idMatch = message.match(/\\b\\d{10}\\b/);
+  const idMatch = message.match(/\b\d{10}\b/);
   return records.filter((r) => {
     const name = norm(pick(r, nameKey));
     // Require the complete normalized name or exact ID; never guess from one shared fragment.
@@ -144,11 +144,11 @@ async function answerFinance(req, message, role) {
     const row = records.find((r) => norm(pick(r, "month")) === norm(month) &&
       (!pick(r, "year", "financialyear") || pick(r, "year", "financialyear") === year));
     if (!row) return month + " " + year + " মাসের কোনো Financial row পাওয়া যায়নি।";
-    return month + " " + year + " · Excel Dashboard\\n" +
-      "Income: " + (pick(row, "income") || "—") + "\\n" +
-      "Kumon Royalty: " + (pick(row, "kumonroyalty") || "—") + "\\n" +
-      "Revenue: " + (pick(row, "revenue") || "—") + "\\n" +
-      "Expenses: " + (pick(row, "expenses") || "—") + "\\n" +
+    return month + " " + year + " · Excel Dashboard\n" +
+      "Income: " + (pick(row, "income") || "—") + "\n" +
+      "Kumon Royalty: " + (pick(row, "kumonroyalty") || "—") + "\n" +
+      "Revenue: " + (pick(row, "revenue") || "—") + "\n" +
+      "Expenses: " + (pick(row, "expenses") || "—") + "\n" +
       "Net Profit / (Loss): " + (pick(row, "netprofitloss", "netprofit") || "—");
   }
   const data = await readSheet(req, "finance", "Report");
@@ -168,7 +168,7 @@ async function answerFinance(req, message, role) {
     if (wanted.some((k) => norm(line).includes(norm(k)))) found.push(line);
   }
   if (!found.length) return "Financial Report-এ চাওয়া তথ্য খুঁজে পাইনি।";
-  return (period ? period + "\\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\\n\\n" + found.slice(0, 12).join("\\n");
+  return (period ? period + "\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\n\n" + found.slice(0, 12).join("\n");
 }
 function parseAttendanceStatus(message) {
   const s = norm(message);
