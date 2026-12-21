@@ -499,42 +499,6 @@ async function answerFinance(req, message, role) {
   return (period ? period + "\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\n\n" + found.slice(0, 12).join("\n");
 }
 
-const RAG_STOP = new Set(["ami","আমার","আমাদের","please","plz","bolo","বলো","বলেন","দাও","দিন","কত","কয়","কয়জন","কি","কী","আছে","হবে","এর","টা","the","is","are","who","what","how","many","tell","show","me","student","students","employee","staff","today","this","month"]);
-function queryTerms(message) {
-  return String(message || "").toLowerCase().normalize("NFKC").split(/[^a-z0-9\u0980-\u09ff]+/)
-    .map((x) => norm(x)).filter((x) => x.length > 1 && !RAG_STOP.has(x));
-}
-async function retrieveExcelContext(req, message, role = "instructor", previousMessage = "", studentId = "") {
-  // Instructors may use student records and the public employee roster only.
-  // Fees, payroll, leave and financial workbooks remain Admin-only.
-  const books = role === "admin" ? ["students", "fees", "employees", "finance"] : ["students", "employees"];
-  const terms = queryTerms((previousMessage ? previousMessage + " " : "") + message + (studentId ? " " + studentId : "")), results = [], inventory = [];
-  const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
-  for (const { book, sheets } of loaded) for (const sheet of sheets) {
-    if (role !== "admin" && book === "employees" && sheet.name !== "Employee Master") continue;
-    const rows = sheet.rows || [];
-    const headerAt = rows.findIndex((row) => { const cells = (row || []).map(clean).filter(Boolean); return cells.length >= 3 && cells.some((v) => /id|name|date|amount|status|subject|class|salary|level|employee|student|payment/i.test(norm(v))); });
-    const header = headerAt >= 0 ? rows[headerAt].map(clean).filter(Boolean) : [];
-    inventory.push(book + " / " + sheet.name + (header.length ? " — fields: " + header.slice(0, 24).join(", ") : ""));
-    const preamble = rows.slice(0, Math.min(headerAt >= 0 ? headerAt : 3, 3))
-      .map((row) => (row || []).map(clean).filter(Boolean).join(" | ")).filter(Boolean).join("\n");
-    if (preamble && terms.some((term) => norm(preamble).includes(term))) results.push({ score: 2, text: "[" + book + " / " + sheet.name + " · notes]\n" + preamble });
-    for (let i = Math.max(0, headerAt + 1); i < rows.length; i++) {
-      const cells = (rows[i] || []).map(clean);
-      if (!cells.some(Boolean)) continue;
-      const line = cells.filter(Boolean).join(" | "), normalized = norm(line);
-      const matched = terms.filter((term) => normalized.includes(term));
-      if (matched.length) results.push({ score: matched.length * 3 + (matched.length === terms.length ? 4 : 0), text: "[" + book + " / " + sheet.name + " · row " + (i + 1) + "] " + line });
-    }
-  }
-  results.sort((a, b) => b.score - a.score);
-  const picked = []; let size = 0;
-  for (const item of results) {
-    if (picked.length >= 42 || size + item.text.length > 19000) continue;
-    picked.push(item.text); size += item.text.length;
-  }
-  return { inventory: inventory.join("\n"), matches: picked.join("\n"), matchCount: picked.length };
-}
 async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return "Gemini সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Admin-কে জানান।";
