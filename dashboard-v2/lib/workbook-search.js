@@ -34,7 +34,7 @@ function queryTokens(message, normalize) {
   ))];
 }
 
-function findHeaderRow(rows, normalize) {
+export function findWorkbookHeaderRow(rows, normalize) {
   let bestIndex = -1;
   let bestScore = 1;
   const limit = Math.min(Array.isArray(rows) ? rows.length : 0, 60);
@@ -69,7 +69,7 @@ export function searchWorkbookRows(books, message, normalize, limit = 8) {
   for (const book of books) {
     for (const sheet of (book?.sheets || [])) {
       const rows = Array.isArray(sheet?.rows) ? sheet.rows : [];
-      const headerAt = findHeaderRow(rows, normalizeText);
+      const headerAt = findWorkbookHeaderRow(rows, normalizeText);
       if (headerAt < 0) continue;
 
       const rawHeaders = rows[headerAt] || [];
