@@ -755,7 +755,7 @@ export default async function handler(req, res) {
     }
     if (containsAny(m, ["income", "expense", "finance", "financial", "আয়", "খরচ", "লাভ", "লোকসান", "royalty"])) {
       const asksFinanceDetails = containsAny(m, ["details", "detail", "transaction", "voucher", "লেনদেন", "বিবরণ", "কোন খাতে", "খাতভিত্তিক", "কোথায়", "কোথায়"]) ||
-        /\\b20\\d{2}-\\d{2}-\\d{2}\\b/.test(message);
+        /\b20\d{2}-\d{2}-\d{2}\b/.test(message);
       if (asksFinanceDetails) {
         const answer = await answerWorkbookSearch(req, message, previousMessage);
         if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
