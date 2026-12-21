@@ -179,7 +179,7 @@ async function createRequest(request, env) {
       workbook,
       record_key: recordKey,
       payload,
-      status: "pending_approval",
+      status: "pending_preview",
       requested_by: "dashboard"
     })
   });
@@ -203,6 +203,53 @@ async function approveRequest(request, env, id) {
   if (!Array.isArray(rows) || !rows.length) return reply({ error: "Request is not pending approval" }, 409);
   await audit(env, id, "approved", "dashboard-admin");
   return reply({ request: { id, status: "approved" } });
+}
+
+async function pcPreviewPoll(request, env) {
+  if (!pcAllowed(request, env)) return reply({ error: "Unauthorized" }, 401);
+  const device = String(new URL(request.url).searchParams.get("device") || "").trim();
+  if (!/^[A-Za-z0-9._-]{3,80}$/.test(device)) return reply({ error: "Invalid device id" }, 400);
+  const rows = await db(env, "rpc/claim_sync_previews", {
+    method: "POST",
+    body: JSON.stringify({ p_device_id: device, p_limit: 5 })
+  });
+  return reply({ requests: Array.isArray(rows) ? rows : [] });
+}
+
+async function pcPreview(request, env) {
+  if (!pcAllowed(request, env)) return reply({ error: "Unauthorized" }, 401);
+  const body = await readJson(request);
+  const id = String(body.request_id || "");
+  const device = String(body.device_id || "");
+  const status = String(body.status || "");
+  const preview = body.preview && typeof body.preview === "object" && !Array.isArray(body.preview)
+    ? body.preview : {};
+  if (!isUuid(id) || !/^[A-Za-z0-9._-]{3,80}$/.test(device) ||
+      !["ready", "conflict", "failed"].includes(status)) {
+    return reply({ error: "Invalid preview response" }, 400);
+  }
+  if (status === "ready" && (!Array.isArray(preview.rows) || preview.rows.length === 0 ||
+      (Array.isArray(preview.errors) && preview.errors.length))) {
+    return reply({ error: "A valid preview with no errors is required" }, 400);
+  }
+  const nextStatus = status === "ready" ? "pending_approval" : status;
+  const rows = await db(env,
+    "sync_requests?id=eq." + encodeURIComponent(id) +
+    "&status=eq.previewing&device_id=eq." + encodeURIComponent(device),
+    {
+      method: "PATCH",
+      headers: { Prefer: "return=representation" },
+      body: JSON.stringify({
+        status: nextStatus,
+        preview,
+        previewed_at: new Date().toISOString(),
+        error_code: status === "failed" ? String(body.error_code || "PREVIEW_FAILED").slice(0, 80) : null
+      })
+    }
+  );
+  if (!Array.isArray(rows) || !rows.length) return reply({ error: "Preview lease not found or expired" }, 409);
+  await audit(env, id, "preview_" + status, device, preview);
+  return reply({ ok: true, status: nextStatus });
 }
 
 async function pcPoll(request, env) {
@@ -270,7 +317,7 @@ async function pcHeartbeat(request, env) {
 async function syncStatus(request, env) {
   if (!adminAllowed(request, env)) return reply({ error: "Unauthorized" }, 401);
   const [requests, devices] = await Promise.all([
-    db(env, "sync_requests?select=id,status,operation,workbook,record_key,requested_at,approved_at,started_at,completed_at&order=requested_at.desc&limit=100"),
+    db(env, "sync_requests?select=id,status,operation,workbook,record_key,preview,requested_at,previewed_at,approved_at,started_at,completed_at&order=requested_at.desc&limit=100"),
     db(env, "sync_devices?select=id,status,app_version,last_seen,last_sync_at,last_error")
   ]);
   return reply({ requests: requests || [], devices: devices || [] });
@@ -283,6 +330,8 @@ export async function handleSync(request, env) {
     if (path === "/api/sync/requests" && request.method === "POST") return await createRequest(request, env);
     const approve = path.match(/^\/api\/sync\/requests\/([0-9a-f-]+)\/approve$/i);
     if (approve && request.method === "POST") return await approveRequest(request, env, approve[1]);
+    if (path === "/api/sync/pc/preview-poll" && request.method === "GET") return await pcPreviewPoll(request, env);
+    if (path === "/api/sync/pc/preview" && request.method === "POST") return await pcPreview(request, env);
     if (path === "/api/sync/pc/poll" && request.method === "GET") return await pcPoll(request, env);
     if (path === "/api/sync/pc/ack" && request.method === "POST") return await pcAck(request, env);
     if (path === "/api/sync/pc/heartbeat" && request.method === "POST") return await pcHeartbeat(request, env);
