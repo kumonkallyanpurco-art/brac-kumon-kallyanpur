@@ -62,6 +62,7 @@ export async function dropboxAccessToken(){
 }
 export async function readSheet(req,book,sheet){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
+ if(cfg.adminOnly&&getRole(req)!=="admin")throw new Error("এই তথ্য শুধু Admin দেখতে পারবেন।");
  let cached=workbookMemo.get(book);
  if(!cached||cached.expiresAt<Date.now()){
   let pending=workbookPromises.get(book);
@@ -131,6 +132,7 @@ export async function readSheet(req,book,sheet){
 export async function readAllSheets(req, book) {
   const cfg = BOOKS[book];
   if (!cfg) throw new Error("Workbook not available.");
+  if (cfg.adminOnly && getRole(req) !== "admin") throw new Error("এই তথ্য শুধু Admin দেখতে পারবেন।");
   let cached = workbookMemo.get(book);
   if (!cached || cached.expiresAt < Date.now()) {
     let pending = workbookPromises.get(book);
