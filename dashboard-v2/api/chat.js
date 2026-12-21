@@ -177,7 +177,7 @@ function matchByName(records, message, idKey, nameKey) {
     "please", "plz", "kindly", "amar", "amr", "amarer", "apnar", "apni", "tumi",
     "er", "r", "ta", "ti", "ke", "ki", "k", "bolo", "bolen", "bolbe", "dao", "den",
     "dekhaw", "dekhao", "chai", "lagbe", "ase", "ache", "kothay", "kon", "konta",
-    "sudhu", "shudhu", "only", "just", "details", "detail", "info", "profile", "number",
+    "sudhu", "shudhu", "only", "just", "details", "detail", "info", "profile", "number", "level", "levels", "math", "english", "subject", "class", "schedule", "history", "test", "achievement", "achivment", "achivement",
     "বলো", "বলুন", "দাও", "দিন", "এর", "টা", "টি", "শুধু", "নাম", "আইডি", "নম্বর", "বিস্তারিত", "তথ্য"
   ]);
   const queryWords = message.toLowerCase().normalize("NFKC")
