@@ -97,7 +97,14 @@ async function readStudentProfile(req) {
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
   const idMatch = message.match(/\b\d{10}\b/);
-  const ignored = new Set(["student", "students", "id", "name", "nam", "please", "plz", "dao", "den", "bolo", "বলো", "দাও", "দিন", "এর", "টা"]);
+  const ignored = new Set([
+    "student", "students", "studentid", "id", "name", "names", "nam", "gula", "gulo",
+    "please", "plz", "kindly", "amar", "amr", "amarer", "apnar", "apni", "tumi",
+    "er", "r", "ta", "ti", "ke", "ki", "k", "bolo", "bolen", "bolbe", "dao", "den",
+    "dekhaw", "dekhao", "chai", "lagbe", "ase", "ache", "kothay", "kon", "konta",
+    "sudhu", "shudhu", "only", "just", "details", "info", "number",
+    "বলো", "বলুন", "দাও", "দিন", "এর", "টা", "টি", "শুধু", "নাম", "আইডি", "নম্বর"
+  ]);
   const queryWords = message.toLowerCase().normalize("NFKC")
     .split(/[^a-z0-9\u0980-\u09ff]+/)
     .map((word) => norm(word))
@@ -352,6 +359,22 @@ export default async function handler(req, res) {
     }
     if (containsAny(m, ["income", "expense", "finance", "financial", "আয়", "খরচ", "লাভ", "লোকসান", "royalty"])) {
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
+    }
+    // Carry the last student context into short follow-ups such as "id ta bolo", "sudhu id", or "details".
+    const studentFollowUp = /^(?:(?:student|tar|or|o|the) +)?(?:id|student id|আইডি|নম্বর)(?: +(?:ta|টা|bolo|bolen|dao|den|দাও|দিন))?$/.test(followUpText) ||
+      /^(?:sudhu|shudhu|only|just) +(?:id|student id|আইডি|নম্বর)$/.test(followUpText) ||
+      /^(?:details|detail|full details|profile|বিস্তারিত|তথ্য)$/.test(followUpText);
+    if (studentFollowUp && previousMessage) {
+      const prior = await readStudentProfile(req);
+      const priorMatches = matchByName(prior.records, previousMessage, "studentid", "studentname");
+      if (priorMatches.length === 1) {
+        const student = priorMatches[0];
+        const wantsId = /^(?:(?:student|tar|or|o|the)\\s+)?(?:id|student id|আইডি|নম্বর)/.test(followUpText) || /^(?:sudhu|shudhu|only|just)\\s+(?:id|student id|আইডি|নম্বর)$/.test(followUpText);
+        const answer = wantsId
+          ? pick(student, "studentname") + " · " + pick(student, "studentid")
+          : formatStudent(student);
+        return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Student Profile" });
+      }
     }
     return send(res, 200, { answer: await answerStudent(req, message), mode: "read_only", source: "Dropbox Excel · Student Profile" });
   } catch (error) {
