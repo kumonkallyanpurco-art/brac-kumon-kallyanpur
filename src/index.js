@@ -1,5 +1,4 @@
 import * as XLSX from "xlsx";
-import { handleSync } from "./sync.js";
 
 const FILES = {
   fee: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx",
@@ -250,7 +249,6 @@ async function dashboardData(env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/api/sync/")) return handleSync(request, env);
     if (url.pathname.startsWith("/api/")) {
       const supplied = request.headers.get("authorization") || "";
       const pass = supplied.startsWith("Bearer ") ? supplied.slice(7) : url.searchParams.get("password");
