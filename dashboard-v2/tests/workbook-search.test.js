@@ -70,6 +70,24 @@ test("Banglish aliases can locate salary and fee-payment rows", () => {
   assert.ok(payment.some((match) => match.record["Student Name"] === "Umar Ibne Arif"));
 });
 
+test("single attendance-column keywords find the relevant register", () => {
+  const attendanceBooks = [{
+    key: "employees",
+    title: "Attendance, Leave & Salary",
+    sheets: [{
+      name: "Monthly Report",
+      rows: [
+        ["Employee ID", "Employee Name", "Present", "Absent", "Leave"],
+        ["EMP-001", "Rumpa", "24", "1", "0"],
+        ["EMP-002", "Mim", "22", "2", "1"]
+      ]
+    }]
+  }];
+  const matches = searchWorkbookRows(attendanceBooks, "absent", normalize, 8);
+  assert.equal(matches.length, 2);
+  assert.equal(matches[0].record["Absent"], "1");
+});
+
 test("returns no unrelated records when there is no match", () => {
   const matches = searchWorkbookRows(books, "NoSuchPerson987", normalize, 8);
   assert.deepEqual(matches, []);
