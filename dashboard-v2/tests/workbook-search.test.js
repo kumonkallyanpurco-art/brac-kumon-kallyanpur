@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { searchWorkbookRows } from "../lib/workbook-search.js";
+
+const aliases = { betan: "salary", beton: "salary", chuti: "leave", fee: "fee" };
+const normalize = (value) => {
+  const raw = String(value ?? "").toLowerCase().normalize("NFKC").replace(/[’']/g, "");
+  const compact = raw.replace(/[^a-z0-9\u0980-\u09ff]/g, "");
+  return aliases[compact] || compact;
+};
+
+const books = [
+  {
+    key: "employees",
+    title: "Attendance, Leave & Salary",
+    sheets: [
+      {
+        name: "Employee Master",
+        rows: [
+          ["Employee ID", "Employee Name", "Designation", "Monthly Salary"],
+          ["EMP-001", "Rumpa", "Instructor", "20000"],
+          ["EMP-002", "Mim", "Instructor", "18000"]
+        ]
+      },
+      {
+        name: "Leave Tracker",
+        rows: [
+          ["Employee ID", "Employee Name", "Leave Taken", "Leave Balance"],
+          ["EMP-001", "Rumpa", "2", "16"],
+          ["EMP-002", "Mim", "4", "14"]
+        ]
+      }
+    ]
+  },
+  {
+    key: "fees",
+    title: "Monthly Fee Tracking",
+    sheets: [
+      {
+        name: "Fee Payments",
+        rows: [
+          ["Payment Date", "Student ID", "Student Name", "Fee For Month", "Amount"],
+          ["2026-12-01", "10000001", "Umar Ibne Arif", "December 2026", "2500"],
+          ["2026-12-02", "10000002", "Mim Akter", "December 2026", "2200"]
+        ]
+      }
+    ]
+  }
+];
+
+test("finds a named employee's salary from the matching sheet", () => {
+  const matches = searchWorkbookRows(books, "Rumpa salary", normalize, 8);
+  assert.ok(matches.length > 0);
+  assert.equal(matches[0].sheet, "Employee Master");
+  assert.equal(matches[0].record["Employee Name"], "Rumpa");
+  assert.equal(matches[0].record["Monthly Salary"], "20000");
+});
+
+test("finds leave balance rows from header terms without sending data to Gemini", () => {
+  const matches = searchWorkbookRows(books, "leave balance", normalize, 8);
+  assert.ok(matches.length >= 2);
+  assert.ok(matches.every((match) => match.sheet === "Leave Tracker"));
+  assert.equal(matches[0].record["Leave Balance"], "16");
+});
+
+test("Banglish aliases can locate salary and fee-payment rows", () => {
+  const salary = searchWorkbookRows(books, "Rumpa betan", normalize, 8);
+  assert.ok(salary.some((match) => match.record["Monthly Salary"] === "20000"));
+  const payment = searchWorkbookRows(books, "Umar fee payment", normalize, 8);
+  assert.ok(payment.some((match) => match.record["Student Name"] === "Umar Ibne Arif"));
+});
+
+test("returns no unrelated records when there is no match", () => {
+  const matches = searchWorkbookRows(books, "NoSuchPerson987", normalize, 8);
+  assert.deepEqual(matches, []);
+});
