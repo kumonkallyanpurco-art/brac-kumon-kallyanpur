@@ -75,6 +75,26 @@ test("Instructor can read but cannot inspect approval queue or request financial
   assert.match(editRes.body.answer, /শুধু Admin/);
 });
 
+test("unsupported Excel edits are rejected before any preview request is created", async () => {
+  const messages = [
+    "change student level to 4A",
+    "update class time to 4pm",
+    "add fee payment for Umar",
+    "update employee salary",
+    "edit expense category"
+  ];
+  for (const role of ["admin", "instructor"]) {
+    for (const message of messages) {
+      const res = response();
+      await chat(request("POST", role, { message }), res);
+      assert.equal(res.statusCode, 200, message);
+      assert.equal(res.body.mode, "read_only", message);
+      assert.match(res.body.answer, /সমর্থিত নয়/, message);
+      assert.equal(res.body.pending_request_id, undefined, message);
+    }
+  }
+});
+
 test("Dropbox OAuth endpoints require an Admin session", async () => {
   for (const handler of [dropboxConnect, dropboxExchange, dropboxStatus]) {
     const noSession = response();
