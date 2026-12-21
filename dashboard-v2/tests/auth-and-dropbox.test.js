@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+process.env.SESSION_SECRET = "test-session-secret-not-for-production";
+process.env.DASHBOARD_ADMIN_PASSWORD = "test-admin-password";
+process.env.DASHBOARD_INSTRUCTOR_PASSWORD = "test-instructor-password";
+process.env.DROPBOX_APP_KEY = "test-dropbox-app-key";
+process.env.SUPABASE_URL = "https://supabase.invalid";
+process.env.SUPABASE_ANON_KEY = "test-publishable-key";
+process.env.DASHBOARD_DATA_SECRET = "test-dashboard-data-secret";
+
+const { issueToken } = await import("../lib/server.js");
+const login = (await import("../api/login.js")).default;
+const chat = (await import("../api/chat.js")).default;
+const sheet = (await import("../api/sheet.js")).default;
+const workbooks = (await import("../api/workbooks.js")).default;
+const dropboxConnect = (await import("../api/dropbox/connect.js")).default;
+const dropboxExchange = (await import("../api/dropbox/exchange.js")).default;
+const dropboxStatus = (await import("../api/dropbox/status.js")).default;
+
+function response() {
+  return {
+    statusCode: 200,
+    headers: {},
+    status(code) { this.statusCode = code; return this; },
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    json(body) { this.body = body; return this; }
+  };
+}
+function request(method, role, body = {}) {
+  return {
+    method, body, query: {},
+    headers: role ? { authorization: "Bearer " + issueToken(role) } : {}
+  };
+}
+
+test("login accepts only Admin and Instructor passwords", async () => {
+  for (const role of ["admin", "instructor"]) {
+    const res = response();
+    login(request("POST", null, { role, password: process.env[role === "admin" ? "DASHBOARD_ADMIN_PASSWORD" : "DASHBOARD_INSTRUCTOR_PASSWORD"] }), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.role, role);
+    assert.ok(res.body.token);
+  }
+  const guest = response();
+  login(request("POST", null, { role: "guest", password: "anything" }), guest);
+  assert.equal(guest.statusCode, 400);
+  const wrong = response();
+  login(request("POST", null, { role: "admin", password: "wrong" }), wrong);
+  assert.equal(wrong.statusCode, 401);
+});
+
+test("all workbook APIs reject requests without a signed session", async () => {
+  const chatRes = response();
+  await chat(request("POST", null, { message: "hello" }), chatRes);
+  assert.equal(chatRes.statusCode, 401);
+  const sheetRes = response();
+  await sheet(request("GET", null), sheetRes);
+  assert.equal(sheetRes.statusCode, 401);
+  const booksRes = response();
+  workbooks(request("GET", null), booksRes);
+  assert.equal(booksRes.statusCode, 401);
+});
+
+test("Instructor can read but cannot inspect approval queue or request financial edits", async () => {
+  const statusRes = response();
+  await chat(request("POST", "instructor", { action: "status" }), statusRes);
+  assert.equal(statusRes.statusCode, 403);
+
+  const editRes = response();
+  await chat(request("POST", "instructor", { message: "add expense 1500 Internet" }), editRes);
+  assert.equal(editRes.statusCode, 200);
+  assert.equal(editRes.body.mode, "read_only");
+  assert.match(editRes.body.answer, /শুধু Admin/);
+});
+
+test("Dropbox OAuth endpoints require an Admin session", async () => {
+  for (const handler of [dropboxConnect, dropboxExchange, dropboxStatus]) {
+    const noSession = response();
+    await handler(request(handler === dropboxConnect || handler === dropboxStatus ? "GET" : "POST", null), noSession);
+    assert.equal(noSession.statusCode, 403);
+    const instructor = response();
+    await handler(request(handler === dropboxConnect || handler === dropboxStatus ? "GET" : "POST", "instructor"), instructor);
+    assert.equal(instructor.statusCode, 403);
+  }
+});
+
+test("Admin can start Dropbox OAuth and check connection status", async () => {
+  const connectRes = response();
+  await dropboxConnect(request("GET", "admin"), connectRes);
+  assert.equal(connectRes.statusCode, 200);
+  assert.match(connectRes.body.authorizationUrl, /^https:\/\/www\.dropbox\.com\/oauth2\/authorize\?/);
+  assert.ok(connectRes.headers["set-cookie"]?.includes("kc_oauth_verifier"));
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const statusRes = response();
+    await dropboxStatus(request("GET", "admin"), statusRes);
+    assert.equal(statusRes.statusCode, 200);
+    assert.equal(statusRes.body.connected, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Dropbox UI sends the signed Admin session to protected OAuth endpoints", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /api\("\/api\/dropbox\/status"\)/);
+  assert.match(app, /api\("\/api\/dropbox\/connect"\)/);
+  assert.match(app, /authorization":"Bearer "\+state\.token/);
+});
