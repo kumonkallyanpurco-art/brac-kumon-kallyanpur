@@ -167,7 +167,9 @@ function fuzzyNameTokenMatch(query, candidate) {
   // Short names are not fuzzily guessed; exact/ID matching remains available.
   if (query.length < 4 || candidate.length < 4) return false;
   const distance = editDistance(query, candidate);
-  return distance <= (Math.max(query.length, candidate.length) >= 8 ? 2 : 1);
+  // Allow a two-character typo for medium/long name tokens (e.g. "airman" -> "Ayman"),
+  // while still avoiding fuzzy guesses for short names.
+  return distance <= (Math.max(query.length, candidate.length) >= 6 ? 2 : 1);
 }
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
@@ -311,11 +313,23 @@ async function answerAchievementTests(req, message, previousMessage = "") {
   if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n");
   const student = students[0];
   const data = await readSheet(req, "students", "Student History");
-  const history = table(data.rows, ["studentid", "studentname", "eventtype", "subject", "testlevel", "testresult"]);
+  // Event-log sheets can have grouped/merged header rows. Identify the table using
+  // stable identity/event columns first; optional test columns are read when present.
+  const history = table(data.rows, ["studentid", "eventtype", "subject"]);
   const tests = history.records.filter((r) =>
-    pick(r, "studentid") === pick(student, "studentid") &&
-    norm(pick(r, "eventtype")) === "achievementtest"
-  ).sort((a, b) => new Date(pick(a, "eventdate", "eventdatetestdate")) - new Date(pick(b, "eventdate", "eventdatetestdate")));
+    String(pick(r, "studentid")).replace(/\\s/g, "") === String(pick(student, "studentid")).replace(/\\s/g, "") &&
+    norm(pick(r, "eventtype")).includes("achievementtest")
+  ).sort((a, b) => {
+    const parseDate = (value) => {
+      const raw = String(value || "").trim();
+      const match = raw.match(/^(\\d{1,2})[-/]([A-Za-z]{3})[-/](\\d{4})$/);
+      if (match) return new Date(Date.parse(match[2] + " " + match[1] + ", " + match[3]));
+      const parsed = new Date(raw);
+      return Number.isFinite(parsed.getTime()) ? parsed : new Date(0);
+    };
+    return parseDate(pick(a, "eventdate", "eventdatetestdate", "date")).getTime() -
+      parseDate(pick(b, "eventdate", "eventdatetestdate", "date")).getTime();
+  });
   if (!tests.length) return pick(student, "studentname") + " (" + pick(student, "studentid") + ")-এর Student History-তে কোনো Achievement Test entry পাওয়া যায়নি।";
   return pick(student, "studentname") + " · " + pick(student, "studentid") + "\nAchievement Test (" + tests.length + "টি):\n" +
     tests.map((r) => "• " + pick(r, "eventdate", "eventdatetestdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\n");
