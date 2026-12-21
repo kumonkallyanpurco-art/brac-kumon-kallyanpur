@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BOOKS, getRole, readSheet, readAllSheets, send } from "../lib/server.js";
-import { searchWorkbookRows } from "../lib/workbook-search.js";
+import { findWorkbookHeaderRow, searchWorkbookRows } from "../lib/workbook-search.js";
 
 const SYNC_API = "https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
 const PUBLIC_KEY = "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
@@ -518,10 +518,7 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   for (const { book, sheets } of loaded) for (const sheet of sheets) {
 
     const rows = sheet.rows || [];
-    const headerAt = rows.findIndex((row) => {
-      const cells = (row || []).map(clean).filter(Boolean);
-      return cells.length >= 3 && cells.some((v) => /id|name|date|amount|status|subject|class|salary|level|employee|student|payment/i.test(norm(v)));
-    });
+    const headerAt = findWorkbookHeaderRow(rows, norm);
     const headers = headerAt >= 0 ? rows[headerAt].map(clean).filter(Boolean) : [];
     inventory.push(book + " / " + sheet.name + (headers.length ? " — fields: " + headers.slice(0, 24).join(", ") : ""));
   }
