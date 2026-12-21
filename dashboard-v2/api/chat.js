@@ -525,6 +525,7 @@ export default async function handler(req, res) {
       return send(res, 200, { answer: await answerEmployees(req, true), mode: "read_only", source: "Dropbox Excel · Employee Master" });
     }
     if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
+      if (containsAny(m, ["salary", "beton", "বেতন", "leave balance", "leave tracker", "ছুটির হিসাব", "leave history"])) return send(res, 200, { answer: await geminiAnswerFromExcel(req, message), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
         const result = await createEmployeeAttendanceRequest(req, message, role);
         return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
