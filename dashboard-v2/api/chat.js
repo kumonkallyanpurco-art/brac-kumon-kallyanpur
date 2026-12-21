@@ -110,8 +110,11 @@ async function answerFinance(req, message) {
   if (role !== "admin") return "আর্থিক তথ্য দেখতে Admin access প্রয়োজন।";
   const data = await readSheet(req, "finance", "Report");
   const rows = data.rows || [];
-  const wanted = containsAny(norm(message), ["expense", "খরচ"]) ? ["expense", "totalexpenses"] :
-    containsAny(norm(message), ["income", "আয়", "collection", "জমা"]) ? ["income", "totalincome"] :
+  const asksExpense = containsAny(norm(message), ["expense", "খরচ"]);
+  const asksIncome = containsAny(norm(message), ["income", "আয়", "collection", "জমা"]);
+  const wanted = asksExpense && asksIncome ? ["totalincome", "totalexpenses", "royalty", "netprofit"] :
+    asksExpense ? ["expense", "totalexpenses"] :
+    asksIncome ? ["income", "totalincome"] :
     ["totalincome", "royalty", "netprofit", "totalexpenses"];
   const found = [];
   for (const row of rows) {
@@ -142,7 +145,10 @@ export default async function handler(req, res) {
       mode: "read_only"
     });
     const m = norm(message);
-    if (containsAny(m, ["classschedule", "class", "ক্লাস", "কারকার", "schedule", "routine"])) {
+    const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
+    const asksSchedule = containsAny(m, ["schedule", "routine", "কারকার", "তালিকা"]) ||
+      (containsAny(m, ["class", "ক্লাস"]) && (containsAny(m, ["আজ", "today", "tomorrow", "আগামীকাল"]) || hasWeekday));
+    if (asksSchedule) {
       const answer = await answerSchedule(req, message);
       return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Class Schedule" });
     }
