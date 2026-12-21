@@ -1,14 +1,14 @@
+import { randomUUID } from "node:crypto";
 import { getRole, readSheet, send } from "../lib/server.js";
 
+const SYNC_API = "https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
+const PUBLIC_KEY = "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
 const norm = (v) => String(v ?? "").toLowerCase().normalize("NFKC").replace(/[^a-z0-9\u0980-\u09ff]/g, "");
 const clean = (v) => String(v ?? "").trim();
-const containsAny = (s, words) => words.some((w) => s.includes(w));
+const containsAny = (s, words) => words.some((w) => s.includes(norm(w)));
 function table(rows, required) {
   const list = Array.isArray(rows) ? rows : [];
-  const at = list.findIndex((row) => {
-    const h = (row || []).map(norm);
-    return required.every((k) => h.includes(k));
-  });
+  const at = list.findIndex((row) => required.every((k) => (row || []).map(norm).includes(k)));
   if (at < 0) return { headers: [], records: [] };
   const headers = (list[at] || []).map(norm);
   const records = list.slice(at + 1).filter((r) => (r || []).some((v) => clean(v))).map((r) => {
@@ -22,9 +22,21 @@ function pick(record, ...keys) {
   for (const key of keys) if (record[key] !== undefined && record[key] !== "") return record[key];
   return "";
 }
+function dateIsoDhaka(offset = 0) {
+  const d = new Date(Date.now() + offset * 86400000);
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+  const get = (k) => p.find((x) => x.type === k)?.value || "";
+  return get("year") + "-" + get("month") + "-" + get("day");
+}
+function dateFromMessage(message) {
+  const iso = message.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  if (iso) return iso[1];
+  const s = norm(message);
+  if (s.includes("আগামীকাল") || s.includes("tomorrow") || s.includes("kalke")) return dateIsoDhaka(1);
+  return dateIsoDhaka(0);
+}
 function dayInDhaka(offset = 0) {
-  const now = new Date(Date.now() + offset * 86400000);
-  return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "long" }).format(now);
+  return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "long" }).format(new Date(Date.now() + offset * 86400000));
 }
 function requestedDay(message) {
   const m = norm(message);
@@ -38,12 +50,40 @@ function requestedDay(message) {
     friday: "Friday", shukrobar: "Friday", শুক্রবার: "Friday"
   };
   for (const [word, day] of Object.entries(days)) if (m.includes(norm(word))) return day;
-  if (m.includes("আগামীকাল") || m.includes("kal")) return dayInDhaka(1);
+  if (m.includes("আগামীকাল") || m.includes("tomorrow") || m.includes("kalke")) return dayInDhaka(1);
   return dayInDhaka(0);
 }
+async function syncCall(path, method = "GET", body) {
+  const token = process.env.KUMON_SYNC_ADMIN_TOKEN;
+  if (!token) throw new Error("নিরাপদ Sync সংযোগ এখনো প্রস্তুত নয়।");
+  const r = await fetch(SYNC_API + path, {
+    method,
+    headers: { authorization: "Bearer " + token, apikey: PUBLIC_KEY, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store"
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Sync queue unavailable (" + r.status + ").");
+  return data;
+}
+async function readStudentProfile(req) {
+  const data = await readSheet(req, "students", "Student Profile");
+  return table(data.rows, ["studentid", "studentname"]);
+}
+function matchByName(records, message, idKey, nameKey) {
+  const q = norm(message);
+  const idMatch = message.match(/\b\d{10}\b/);
+  return records.filter((r) => {
+    const rawName = pick(r, nameKey);
+    const name = norm(rawName);
+    const words = rawName.split(/\s+/).map(norm).filter((w) => w.length > 2);
+    const matchedWords = words.filter((w) => q.includes(w)).length;
+    return (idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)) || matchedWords >= 1;
+  });
+}
 function formatStudent(r) {
-  const name = pick(r, "studentname", "name", "নাম");
-  const id = pick(r, "studentid", "id", "আইডি");
+  const name = pick(r, "studentname", "name");
+  const id = pick(r, "studentid", "id");
   const subject = pick(r, "subject");
   const math = pick(r, "mathcurrentlevel", "mathlevel");
   const english = pick(r, "englishcurrentlevel", "englishlevel");
@@ -56,10 +96,6 @@ function formatStudent(r) {
   if (days || time) lines.push("ক্লাস: " + [days, time].filter(Boolean).join(" · "));
   if (status) lines.push("Status: " + status);
   return lines.join("\n");
-}
-async function readStudentProfile(req) {
-  const data = await readSheet(req, "students", "Student Profile");
-  return table(data.rows, ["studentid", "studentname"]);
 }
 async function answerSchedule(req, message) {
   const [scheduleData, profile] = await Promise.all([
@@ -83,14 +119,7 @@ async function answerSchedule(req, message) {
 }
 async function answerStudent(req, message) {
   const { records } = await readStudentProfile(req);
-  const q = norm(message);
-  const idMatch = message.match(/\b\d{10}\b/);
-  const candidates = records.filter((r) => {
-    const name = norm(pick(r, "studentname"));
-    const id = pick(r, "studentid");
-    return (idMatch && id === idMatch[0]) || (name && q.includes(name)) ||
-      (name && name.split(/\s+/).filter((w) => w.length > 2).filter((w) => q.includes(norm(w))).length >= 2);
-  });
+  const candidates = matchByName(records, message, "studentid", "studentname");
   if (!candidates.length) return "এই নামে/Student ID-তে কোনো শিক্ষার্থী খুঁজে পাইনি। নামের পুরোটা বা Student ID দিয়ে আবার বলুন।";
   if (candidates.length > 1) return "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n");
   return formatStudent(candidates[0]);
@@ -105,65 +134,137 @@ async function answerEmployees(req) {
     pick(r, "designation") + " · " + pick(r, "officeintime") + "–" + pick(r, "officeouttime")
   ).join("\n");
 }
-async function answerFinance(req, message) {
-  const role = getRole(req);
+async function answerFinance(req, message, role) {
   if (role !== "admin") return "আর্থিক তথ্য দেখতে Admin access প্রয়োজন।";
   const data = await readSheet(req, "finance", "Report");
   const rows = data.rows || [];
-  const asksExpense = containsAny(norm(message), ["expense", "খরচ"]);
-  const asksIncome = containsAny(norm(message), ["income", "আয়", "collection", "জমা"]);
+  const s = norm(message);
+  const asksExpense = containsAny(s, ["expense", "খরচ"]);
+  const asksIncome = containsAny(s, ["income", "আয়", "collection", "জমা"]);
   const wanted = asksExpense && asksIncome ? ["totalincome", "totalexpenses", "royalty", "netprofit"] :
     asksExpense ? ["expense", "totalexpenses"] :
     asksIncome ? ["income", "totalincome"] :
     ["totalincome", "royalty", "netprofit", "totalexpenses"];
   const found = [];
+  let period = "";
   for (const row of rows) {
     const cells = (row || []).map(clean);
-    const label = cells.join(" ").toLowerCase();
-    if (wanted.some((k) => norm(label).includes(norm(k)))) found.push(cells.filter(Boolean).join(" — "));
+    const line = cells.filter(Boolean).join(" — ");
+    if (/monthly financial report/i.test(line)) period = line;
+    if (wanted.some((k) => norm(line).includes(norm(k)))) found.push(line);
   }
   if (!found.length) return "Financial Report-এ চাওয়া তথ্য খুঁজে পাইনি।";
-  return "Financial Report থেকে পাওয়া তথ্য:\n\n" + found.slice(0, 12).join("\n");
+  return (period ? period + "\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\n\n" + found.slice(0, 12).join("\n");
 }
-function isChangeRequest(m) {
-  const s = norm(m);
-  const hasStatus = containsAny(s, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"]);
-  const asksStatusList = containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]) || /[?？]/.test(m);
-  const attendance = hasStatus && !asksStatusList && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]));
+function parseAttendanceStatus(message) {
+  const s = norm(message);
+  if (containsAny(s, ["leave", "ছুটি", "লিভ"])) return "Leave";
+  if (containsAny(s, ["absent", "অনুপস্থিত"])) return "Absent";
+  if (containsAny(s, ["present", "উপস্থিত"])) return "Present";
+  return "";
+}
+function looksLikeChange(message) {
+  const s = norm(message);
+  const status = parseAttendanceStatus(message);
+  const question = /[?？]/.test(message) || containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]);
+  const attendance = status && !question && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]) || !containsAny(s, ["কে", "who", "what"]));
   const level = containsAny(s, ["level", "লেভেল"]) && containsAny(s, ["কর", "দাও", "change", "set", "করে"]);
   const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "যোগ", "দাও", "কর"]);
-  return attendance || level || money;
+  return Boolean(attendance || level || money);
+}
+async function createRequest(operation, workbook, recordKey, payload) {
+  const data = await syncCall("/requests", "POST", {
+    idempotency_key: "chat-" + randomUUID(),
+    operation, workbook, record_key: recordKey, payload
+  });
+  return data.request;
+}
+async function createAttendanceRequest(req, message, role) {
+  if (role !== "admin") return { answer: "Attendance পরিবর্তনের অনুমতি শুধু Admin-এর আছে। কোনো Excel পরিবর্তন করা হয়নি।" };
+  const status = parseAttendanceStatus(message);
+  const profile = await readStudentProfile(req);
+  const candidates = matchByName(profile.records, message, "studentid", "studentname");
+  if (!candidates.length) return { answer: "শিক্ষার্থীকে নিশ্চিতভাবে খুঁজে পাইনি। নাম বা Student ID আবার লিখুন। কোনো পরিবর্তন করা হয়নি।" };
+  if (candidates.length > 1) return { answer: "একাধিক শিক্ষার্থী মিলে গেছে। নির্দিষ্ট Student ID দিন:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n") };
+  const student = candidates[0];
+  if (pick(student, "status", "studentstatus") && !/active/i.test(pick(student, "status", "studentstatus"))) {
+    return { answer: "এই শিক্ষার্থীর Status Active নয় (" + pick(student, "status", "studentstatus") + ")। নিরাপত্তার জন্য request তৈরি করিনি।" };
+  }
+  const studentId = pick(student, "studentid");
+  const date = dateFromMessage(message);
+  const request = await createRequest("student.mark_attendance", "Kallyanpur_Student_History_Tracker.xlsx", studentId + ":" + date, {
+    student_id: studentId, class_date: date, status, remarks: "Requested through Kumon AI chat"
+  });
+  return { answer: pick(student, "studentname") + " · " + studentId + "\nতারিখ: " + date + "\nনতুন Attendance: " + status + "\n\nPC Excel থেকে Preview তৈরি হলে এখানে দেখাব। Preview না দেখে কোনো পরিবর্তন হবে না।", pending_request_id: request?.id, request_status: request?.status };
+}
+async function createEmployeeAttendanceRequest(req, message, role) {
+  if (role !== "admin") return { answer: "Employee Attendance পরিবর্তনের অনুমতি শুধু Admin-এর আছে।" };
+  const data = await readSheet(req, "employees", "Employee Master");
+  const { records } = table(data.rows, ["employeeid", "employeename"]);
+  const candidates = matchByName(records, message, "employeeid", "employeename");
+  if (!candidates.length) return { answer: "Employee-কে নিশ্চিতভাবে খুঁজে পাইনি। নাম বা Employee ID দিন।" };
+  if (candidates.length > 1) return { answer: "একাধিক Employee মিলে গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "employeename") + " · " + pick(r, "employeeid")).join("\n") };
+  const inTime = message.match(/(?:in\s*time|in)\s*[:=]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
+  const outTime = message.match(/(?:out\s*time|out)\s*[:=]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
+  if (!inTime && !outTime) return { answer: pick(candidates[0], "employeename") + " কে চিহ্নিত করেছি। Employee Attendance-এর জন্য In Time বা Out Time দিন (যেমন: In 10:05)। এখনো কোনো request তৈরি হয়নি।" };
+  const code = pick(candidates[0], "employeeid");
+  const date = dateFromMessage(message);
+  const payload = { employee_code: code, attendance_date: date, ...(inTime ? { in_time: inTime } : {}), ...(outTime ? { out_time: outTime } : {}), remarks: "Requested through Kumon AI chat" };
+  const request = await createRequest("employee.mark_attendance", "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", code + ":" + date, payload);
+  return { answer: pick(candidates[0], "employeename") + " · " + code + "\nতারিখ: " + date + "\nIn: " + (inTime || "—") + " · Out: " + (outTime || "—") + "\n\nPC Excel Preview-এর অপেক্ষায়।", pending_request_id: request?.id, request_status: request?.status };
+}
+async function statusForRequest(id) {
+  const data = await syncCall("/status");
+  const request = (data.requests || []).find((r) => r.id === id);
+  return request || null;
 }
 export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
   const role = getRole(req);
   if (!role) return send(res, 401, { error: "Session expired. আবার Sign in করুন।" });
-  const message = String(req.body?.message ?? "").trim();
-  if (!message || message.length > 1000) return send(res, 400, { error: "১–১০০০ অক্ষরের মধ্যে প্রশ্ন লিখুন।" });
   try {
-    if (isChangeRequest(message)) return send(res, 200, {
-      answer: "আপনার নির্দেশটি পরিবর্তনের অনুরোধ বলে বুঝেছি। এই Chat-এর নিরাপদ Preview/Approval queue এখনো সংযুক্ত করা হয়নি, তাই কোনো Excel পরিবর্তন করা হয়নি। আপাতত তথ্য জানতে প্রশ্ন করুন।",
-      mode: "read_only"
-    });
+    if (req.body?.action === "status") {
+      if (role !== "admin") return send(res, 403, { error: "Admin access required." });
+      const id = String(req.body?.request_id || "");
+      const data = await syncCall("/status");
+      const request = id ? (data.requests || []).find((r) => r.id === id) : (data.requests || [])[0];
+      return send(res, 200, { request: request || null });
+    }
+    const message = String(req.body?.message ?? "").trim();
+    if (!message || message.length > 1000) return send(res, 400, { error: "১–১০০০ অক্ষরের মধ্যে প্রশ্ন লিখুন।" });
+    const approveId = String(req.body?.approve_request_id || "");
+    if (approveId && containsAny(norm(message), ["approve", "অনুমোদন", "হ্যাঁ", "ঠিক আছে"])) {
+      if (role !== "admin") return send(res, 403, { error: "শুধু Admin অনুমোদন দিতে পারবেন।" });
+      const result = await syncCall("/requests/" + encodeURIComponent(approveId) + "/approve", "POST", {});
+      return send(res, 200, { answer: "আপনার Approval গ্রহণ করা হয়েছে। PC এখন Excel update, Backup ও verification করবে।", request: result.request, mode: "queued" });
+    }
+    if (containsAny(norm(message), ["cancel", "বাদ", "না", "অনুমোদন নয়"]) && req.body?.pending_request_id) {
+      return send(res, 200, { answer: "আপনি Approval দেননি। Excel-এ কোনো পরিবর্তন হবে না। Pending Preview request-টি queue-তে থাকবে, কিন্তু অনুমোদন ছাড়া লেখা হবে না।", mode: "read_only" });
+    }
+    if (looksLikeChange(message)) {
+      if (parseAttendanceStatus(message)) {
+        const result = await createAttendanceRequest(req, message, role);
+        return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+      }
+      return send(res, 200, { answer: "পরিবর্তনের নির্দেশ বুঝেছি, কিন্তু এই ধরনের পরিবর্তনের জন্য PC Worker-এর নিরাপদ operation এখনো চালু হয়নি। কোনো Excel পরিবর্তন করা হয়নি।", mode: "read_only" });
+    }
     const m = norm(message);
     const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
     const asksSchedule = containsAny(m, ["schedule", "routine", "কারকার", "তালিকা"]) ||
       (containsAny(m, ["class", "ক্লাস"]) && (containsAny(m, ["আজ", "today", "tomorrow", "আগামীকাল"]) || hasWeekday));
-    if (asksSchedule) {
-      const answer = await answerSchedule(req, message);
-      return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Class Schedule" });
-    }
+    if (asksSchedule) return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
     if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
-      const answer = await answerEmployees(req);
-      return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Employee Master" });
+      if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
+        const result = await createEmployeeAttendanceRequest(req, message, role);
+        return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+      }
+      return send(res, 200, { answer: await answerEmployees(req), mode: "read_only", source: "Dropbox Excel · Employee Master" });
     }
     if (containsAny(m, ["income", "expense", "finance", "financial", "আয়", "খরচ", "লাভ", "লোকসান", "royalty"])) {
-      const answer = await answerFinance(req, message);
-      return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Financial Report" });
+      return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
-    const answer = await answerStudent(req, message);
-    return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Student Profile" });
+    return send(res, 200, { answer: await answerStudent(req, message), mode: "read_only", source: "Dropbox Excel · Student Profile" });
   } catch (error) {
-    return send(res, 502, { error: error?.message || "Excel data could not be read from Dropbox." });
+    return send(res, 502, { error: error?.message || "Excel data could not be read from Dropbox or Sync." });
   }
 }
