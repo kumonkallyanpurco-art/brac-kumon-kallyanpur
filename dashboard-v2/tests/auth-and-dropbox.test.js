@@ -75,6 +75,15 @@ test("Instructor can read but cannot inspect approval queue or request financial
   assert.match(editRes.body.answer, /শুধু Admin/);
 });
 
+test("Employee In/Out attendance time changes remain Admin-only", async () => {
+  const res = response();
+  await chat(request("POST", "instructor", { message: "Rumpa In 10:00 Out 18:00" }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.mode, "read_only");
+  assert.match(res.body.answer, /শুধু Admin/);
+  assert.equal(res.body.pending_request_id, undefined);
+});
+
 test("unsupported Excel edits are rejected before any preview request is created", async () => {
   const messages = [
     "change student level to 4A",
