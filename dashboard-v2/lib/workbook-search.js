@@ -34,7 +34,12 @@ function queryTokens(message, normalize) {
   ))];
 }
 
-export function findWorkbookHeaderRow(rows, normalize) {
+export function rangeStartRow(range) {
+  const match = String(range || "").match(/^[A-Z]+\\$?(\\d+):/i);
+  return match ? Math.max(0, Number(match[1]) - 1) : 0;
+}
+
+function findWorkbookHeaderRow(rows, normalize) {
   let bestIndex = -1;
   let bestScore = 1;
   const limit = Math.min(Array.isArray(rows) ? rows.length : 0, 60);
@@ -104,7 +109,7 @@ export function searchWorkbookRows(books, message, normalize, limit = 8) {
           book: book.key || "",
           title: book.title || book.key || "Excel",
           sheet: sheet.name || "Sheet",
-          rowNumber: index + 1,
+          rowNumber: rangeStartRow(sheet.range) + index + 1,
           record,
           score: rowHits.length * 3 + headerHits.length * 1.25 + sheetHits.length * 0.75,
           rowHitCount: rowHits.length
