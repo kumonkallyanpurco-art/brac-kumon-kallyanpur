@@ -586,7 +586,7 @@ function looksLikeChange(message) {
 function looksLikeUnsupportedChange(message) {
   if (looksLikeChange(message)) return false;
   const s = norm(message);
-  const changeVerb = containsAny(s, ["change", "update", "edit", "add", "enter", "record", "log", "entry", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ", "লিখে", "নথিভুক্ত"]);
+  const changeVerb = containsAny(s, ["change", "update", "edit", "add", "enter", "record", "log", "entry", "mark", "apply", "submit", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ", "লিখে", "নথিভুক্ত"]);
   if (!changeVerb) return false;
   const attendance = containsAny(s, ["attendance", "উপস্থিতি", "হাজিরা"]);
   if (attendance) return true; // only status-based attendance writes are currently supported
