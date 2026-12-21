@@ -8,7 +8,9 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Only Admin can create a supported change request and approve a PC-generated Preview.
 - Instructor is read-only: no Edit, change-request or Approval capability.
 - Passwords are server-side Vercel environment variables: `DASHBOARD_ADMIN_PASSWORD` and `DASHBOARD_INSTRUCTOR_PASSWORD`. The browser never receives either password.
-- Signed sessions use `SESSION_SECRET`; the current session expires after 12 hours and is held in session storage.
+- Signed sessions use `SESSION_SECRET`; the signed token expires after 12 hours and is kept in browser local storage until sign-out or expiry. The password itself is never stored in the browser.
+
+- Dropbox connection management (OAuth connect, code exchange and connection status) is Admin-only and requires a valid signed Admin session. Instructor accounts cannot replace the center's stored Dropbox connection.
 
 ## Android app
 - The Assistant is an installable Progressive Web App (PWA), not a separate native APK.
@@ -36,3 +38,7 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Git branch: `kumon-conversational-agent`
 - Keep this pull request in draft until the authenticated Admin/Instructor flow, Android install flow, Dropbox read path, and PC Preview/Approval cycle have been tested.
 - Do not merge or deploy to the permanent production alias without explicit user approval.
+
+## Automated checks
+- Run `npm test` from this directory to execute the Admin/Instructor authentication and Dropbox access-control tests.
+- GitHub Actions runs the same test suite for updates to the conversational-assistant branch.
