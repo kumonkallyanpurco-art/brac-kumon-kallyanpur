@@ -146,6 +146,26 @@ async function readStudentProfile(req) {
   const data = await readSheet(req, "students", "Student Profile");
   return table(data.rows, ["studentid", "studentname"]);
 }
+function editDistance(a, b) {
+  if (a === b) return 0;
+  if (!a || !b) return Math.max(a.length, b.length);
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(next[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = next;
+  }
+  return prev[b.length];
+}
+function fuzzyNameTokenMatch(query, candidate) {
+  if (query === candidate) return true;
+  // Short names are not fuzzily guessed; exact/ID matching remains available.
+  if (query.length < 4 || candidate.length < 4) return false;
+  const distance = editDistance(query, candidate);
+  return distance <= (Math.max(query.length, candidate.length) >= 8 ? 2 : 1);
+}
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
   const idMatch = message.match(/\b\d{10}\b/);
@@ -154,8 +174,8 @@ function matchByName(records, message, idKey, nameKey) {
     "please", "plz", "kindly", "amar", "amr", "amarer", "apnar", "apni", "tumi",
     "er", "r", "ta", "ti", "ke", "ki", "k", "bolo", "bolen", "bolbe", "dao", "den",
     "dekhaw", "dekhao", "chai", "lagbe", "ase", "ache", "kothay", "kon", "konta",
-    "sudhu", "shudhu", "only", "just", "details", "info", "number",
-    "বলো", "বলুন", "দাও", "দিন", "এর", "টা", "টি", "শুধু", "নাম", "আইডি", "নম্বর"
+    "sudhu", "shudhu", "only", "just", "details", "detail", "info", "profile", "number",
+    "বলো", "বলুন", "দাও", "দিন", "এর", "টা", "টি", "শুধু", "নাম", "আইডি", "নম্বর", "বিস্তারিত", "তথ্য"
   ]);
   const queryWords = message.toLowerCase().normalize("NFKC")
     .split(/[^a-z0-9\u0980-\u09ff]+/)
@@ -168,10 +188,11 @@ function matchByName(records, message, idKey, nameKey) {
       .split(/[^a-z0-9\u0980-\u09ff]+/)
       .map((word) => norm(word))
       .filter(Boolean);
-    // Match exact ID, full name, or all meaningful words supplied by the user.
-    // This allows a distinctive single name such as "Tahira" without fuzzy guessing.
-    const wordMatch = queryWords.length > 0 && queryWords.every((word) => nameWords.includes(word));
-    return Boolean((idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)) || wordMatch);
+    const exactWordMatch = queryWords.length > 0 && queryWords.every((word) => nameWords.includes(word));
+    const fuzzyWordMatch = queryWords.length > 0 && queryWords.every((word) =>
+      nameWords.some((candidate) => fuzzyNameTokenMatch(word, candidate))
+    );
+    return Boolean((idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)) || exactWordMatch || fuzzyWordMatch);
   });
 }
 function formatStudent(r) {
@@ -559,6 +580,7 @@ export default async function handler(req, res) {
     if (aiIntent === "student_count") return send(res, 200, { answer: await answerStudentCount(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
     if (aiIntent === "employee_list") return send(res, 200, { answer: await answerEmployees(req), mode: "read_only", source: "Dropbox Excel · Employee Master" });
     if (aiIntent === "achievement_tests") return send(res, 200, { answer: await answerAchievementTests(req, message), mode: "read_only", source: "Dropbox Excel · Student History" });
+    if (aiIntent === "student_lookup") return send(res, 200, { answer: await answerStudent(req, message), mode: "read_only", source: "Dropbox Excel · Student Profile" });
     if (aiIntent === "finance_report") return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     return send(res, 200, { answer: await geminiAnswerFromExcel(req, message), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
   } catch (error) {
