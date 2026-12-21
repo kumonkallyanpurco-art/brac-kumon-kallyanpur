@@ -510,6 +510,7 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   if (!apiKey) return "Gemini সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Admin-কে জানান।";
   const role = getRole(req) || "instructor";
   // Read workbook structure on the server, but NEVER send Excel rows or student/employee identifiers to Gemini.
+  // Both authenticated roles may inspect every workbook; only mutation/approval handlers below enforce Admin.
   const books = ["students", "fees", "employees", "finance"];
   const inventory = [];
   const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
