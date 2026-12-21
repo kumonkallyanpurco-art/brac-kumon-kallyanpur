@@ -451,7 +451,7 @@ async function answerEmployees(req, namesOnly = false) {
   ).join("\n");
 }
 async function answerFinance(req, message, role) {
-  if (role !== "admin") return "আর্থিক তথ্য শুধু Admin দেখতে পারবেন।";
+
   const s = norm(message);
   const asksCurrentMonth = containsAny(s, ["এই মাস", "this month", "চলতি মাস", "বর্তমান মাস"]);
   if (asksCurrentMonth) {
@@ -494,11 +494,11 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   if (!apiKey) return "Gemini সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Admin-কে জানান।";
   const role = getRole(req) || "instructor";
   // Read workbook structure on the server, but NEVER send Excel rows or student/employee identifiers to Gemini.
-  const books = role === "admin" ? ["students", "fees", "employees", "finance"] : ["students", "employees"];
+  const books = ["students", "fees", "employees", "finance"];
   const inventory = [];
   const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
   for (const { book, sheets } of loaded) for (const sheet of sheets) {
-    if (role !== "admin" && book === "employees" && sheet.name !== "Employee Master") continue;
+
     const rows = sheet.rows || [];
     const headerAt = rows.findIndex((row) => {
       const cells = (row || []).map(clean).filter(Boolean);
@@ -691,7 +691,6 @@ export default async function handler(req, res) {
     }
     if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
       if (containsAny(m, ["salary", "beton", "বেতন", "leave balance", "leave tracker", "ছুটির হিসাব", "leave history"])) {
-        if (role !== "admin") return send(res, 200, { answer: "Salary ও Leave History শুধু Admin দেখতে পারবেন।", mode: "read_only", source: "Access control" });
         return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
       }
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
