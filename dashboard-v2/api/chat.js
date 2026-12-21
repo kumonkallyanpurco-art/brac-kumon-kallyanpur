@@ -613,6 +613,12 @@ export default async function handler(req, res) {
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
     const asksAchievement = containsAny(m, ["achievement", "achivment", "achivement", "achievementtest", "test date", "test history", "পরীক্ষা", "টেস্ট"]);
+    // General questions about how Achievement Tests are recorded are workbook-knowledge
+    // questions, not requests to look up one student's test history.
+    const asksAchievementProcedure = /(?:কীভাবে|কিভাবে|কোনভাবে|প্রক্রিয়া|পদ্ধতি|রেকর্ড\s*(?:করা|হয়|হয়)|কোন\s+তথ্য|সংশ্লিষ্ট\s+তথ্য|কী\s*কী\s*(?:থাকে|লাগে)|how\s+(?:is|are|do|does)|record(?:ed|ing)?\s+(?:in|on|for)|procedure|process|fields|structure)/i.test(message);
+    if (asksAchievement && asksAchievementProcedure) {
+      return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
+    }
     if (asksAchievement) return send(res, 200, { answer: await answerAchievementTests(req, message, previousMessage), mode: "read_only", source: "Dropbox Excel · Student History" });
     // Carry the last student context into short follow-ups such as "id ta bolo", "sudhu id", or "details".
     const studentFollowUp = /^(?:(?:student|tar|or|o|the) +)?(?:id|student id|আইডি|নম্বর)(?: +(?:ta|টা|bolo|bolen|dao|den|দাও|দিন))?$/.test(followUpText) ||
