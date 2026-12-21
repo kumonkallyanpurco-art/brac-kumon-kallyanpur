@@ -151,6 +151,7 @@ async function answerEmployees(req, namesOnly = false) {
   const { records } = table(data.rows, ["employeeid", "employeename"]);
   const active = records.filter((r) => norm(pick(r, "employeestatus", "status")) === "active" && pick(r, "employeename"));
   if (!active.length) return "Employee Master থেকে Active employee পাওয়া যায়নি।";
+  if (namesOnly) return active.map((r) => "• " + pick(r, "employeename")).join("\n");
   return "Active Employee (" + active.length + " জন)\n\n" + active.map((r) =>
     "• " + pick(r, "employeename") + " · " + pick(r, "employeeid") + " · " +
     pick(r, "designation") + " · " + pick(r, "officeintime") + "–" + pick(r, "officeouttime")
@@ -295,7 +296,8 @@ export default async function handler(req, res) {
       const request = id ? (data.requests || []).find((r) => r.id === id) : (data.requests || [])[0];
       return send(res, 200, { request: request || null });
     }
-    const message = String(req.body?.message ?? "").trim();\n    const previousMessage = String(req.body?.previous_message ?? "").trim();
+    const message = String(req.body?.message ?? "").trim();
+    const previousMessage = String(req.body?.previous_message ?? "").trim();
     if (!message || message.length > 1000) return send(res, 400, { error: "১–১০০০ অক্ষরের মধ্যে প্রশ্ন লিখুন।" });
     const approveId = String(req.body?.approve_request_id || "");
     if (approveId && containsAny(norm(message), ["approve", "অনুমোদন", "হ্যাঁ", "ঠিক আছে"])) {
@@ -322,7 +324,14 @@ export default async function handler(req, res) {
     const asksSchedule = containsAny(m, ["schedule", "routine", "কারকার", "তালিকা"]) ||
       (containsAny(m, ["class", "ক্লাস"]) && (containsAny(m, ["আজ", "today", "tomorrow", "আগামীকাল"]) || hasWeekday));
     if (asksSchedule) return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
-    const employeeFollowUp = /^(sudhu|shudhu|only)?(nam|name)(gula|gulo|গুলো|গুলি)?(dao|den|দাও|দিন)?$/.test(m) || /^(just)?(names?)only$/.test(m);\n    if (employeeFollowUp && containsAny(norm(previousMessage), ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {\n      return send(res, 200, { answer: await answerEmployees(req, true), mode: "read_only", source: "Dropbox Excel · Employee Master" });\n    }\n    if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
+    const followUpText = message.toLowerCase().normalize("NFKC").replace(/[!?.,،؛:]/g, " ").trim().replace(/\s+/g, " ");
+    const employeeFollowUp = /^(?:(?:sudhu|shudhu|only|just)\s+)?(?:nam|name)(?:\s+(?:gula|gulo|names|গুলো|গুলি))?(?:\s+(?:dao|den|দাও|দিন))?$/.test(followUpText) ||
+      /^(শুধু\s*)?নাম(গুলো|গুলি)?(\s*(দাও|দিন))?$/.test(followUpText) ||
+      /^(just\s+)?names?\s+only$/.test(followUpText);
+    if (employeeFollowUp && containsAny(norm(previousMessage), ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
+      return send(res, 200, { answer: await answerEmployees(req, true), mode: "read_only", source: "Dropbox Excel · Employee Master" });
+    }
+    if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
         const result = await createEmployeeAttendanceRequest(req, message, role);
         return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
