@@ -330,39 +330,28 @@ async function answerStudentCount(req) {
 
 
 async function answerSubjectSummary(req) {
-  const data = await readSheet(req, "students", "Student Database");
-  const { records } = table(data.rows, ["studentid", "studentname", "subject"]);
-  if (!records.length) return "Student Database-এর Subject কলাম থেকে তথ্য পাওয়া যায়নি।";
-  const students = new Map();
-  const asOfDate = dateIsoDhaka();
-  for (const r of records) {
-    const id = pick(r, "studentid");
-    const subject = pick(r, "subject");
-    const startDate = dateOnlyDhaka(pick(r, "classstartdate", "currentclassstartdate"));
-    // Future-start students are not included until their actual first class date.
-    if (!id || !subject || students.has(id) || (startDate && startDate > asOfDate)) continue;
-    students.set(id, subject);
+  // Fee Tracker is the workbook's formula-driven source for the selected month's
+  // billed subject total. Do not rebuild this figure from Student Database.
+  const data = await readSheet(req, "fees", "Fee Tracker");
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  const summaryRow = rows.find((row) =>
+    Array.isArray(row) && row.some((cell) => norm(cell) === "totalsubjectcount")
+  );
+  if (!summaryRow) return "Fee Tracker sheet-এ Total Subject Count পাওয়া যায়নি।";
+  const labelIndex = summaryRow.findIndex((cell) => norm(cell) === "totalsubjectcount");
+  const rawCount = summaryRow[labelIndex + 1];
+  const count = Number(String(rawCount ?? "").replace(/,/g, "").trim());
+  if (!Number.isFinite(count) || count < 0) {
+    return "Fee Tracker-এর Total Subject Count cell থেকে নির্ভরযোগ্য সংখ্যা পড়া যায়নি। Excel-এর হিসাব পরিবর্তন করা হয়নি।";
   }
-  const counts = new Map();
-  for (const raw of students.values()) {
-    const value = raw.toLowerCase().trim();
-    const subjects = /\bboth\b|দুই\s*বিষয়|উভয়/i.test(value)
-      ? ["Math", "English"]
-      : value.split(/[,/&+]+/).map((x) => x.trim()).filter(Boolean).map((x) =>
-          /^(math|mathematics)$/i.test(x) ? "Math" :
-          /^(english|eng)$/i.test(x) ? "English" : x
-        );
-    for (const subject of new Set(subjects)) {
-      const label = /^(math|mathematics)$/i.test(subject) ? "Math" :
-        /^(english|eng)$/i.test(subject) ? "English" : subject;
-      counts.set(label, (counts.get(label) || 0) + 1);
-    }
-  }
-  const names = [...counts.keys()].sort((a, b) => a.localeCompare(b));
-  if (!names.length) return "Student Database-এ কোনো Subject-এর তথ্য পাওয়া যায়নি।";
-  return "Student Database · Dropbox Excel\nমোট Subject: " + names.length + " টি\nবিষয়: " + names.join(", ") +
-    "\n\nবিষয়ভিত্তিক শিক্ষার্থী (Both হলে উভয় বিষয়ে গণনা):\n" +
-    names.map((name) => name + ": " + counts.get(name) + " জন").join("\n");
+  const monthIndex = summaryRow.findIndex((cell) => norm(cell) === "selectmonth");
+  const yearIndex = summaryRow.findIndex((cell) => norm(cell) === "selectyear");
+  const month = monthIndex >= 0 ? clean(summaryRow[monthIndex + 1]) : "";
+  const year = yearIndex >= 0 ? clean(summaryRow[yearIndex + 1]) : "";
+  const period = [month, year].filter(Boolean).join(" ");
+  return "Fee Tracker · Dropbox Excel" + (period ? "\\nনির্বাচিত মাস: " + period : "") +
+    "\\nTotal Subject Count: " + count + " টি" +
+    "\\n\\nএটি Fee Tracker sheet-এর Excel-এ গণনা করা মোট subject enrollment; Student Database থেকে নতুন করে গণনা করা হয়নি।";
 }
 
 function dateOnlyDhaka(value) {
@@ -685,14 +674,9 @@ export default async function handler(req, res) {
       containsAny(m, ["english"]) && containsAny(m, ["math", "mathematics"]) &&
       containsAny(m, ["miliye", "mile", "milaye", "combined", "together", "total", "মিলিয়ে", "মিলিয়ে", "একসাথে", "একত্রে", "মোট", "সব মিলিয়ে", "সব মিলিয়ে", "koto", "কত"]);
     if (asksCombinedSubjectCount) {
-      const summary = await answerSubjectSummary(req);
-      const english = Number(summary.match(/English:\s*(\d+)/i)?.[1] || 0);
-      const math = Number(summary.match(/Math:\s*(\d+)/i)?.[1] || 0);
-      const countText = await answerStudentCount(req);
-      const unique = Number(countText.match(/মোট unique student:\s*(\d+)/i)?.[1] || 0);
       return send(res, 200, {
-        answer: "English: " + english + " জন\nMath: " + math + " জন\nদুই বিষয়ে মোট subject enrollment: " + (english + math) + " টি\nআলাদা (Unique) শিক্ষার্থী: " + (unique || "Student Database থেকে আলাদাভাবে যাচাই করুন") + " জন\n\nBoth শিক্ষার্থীরা English ও Math—দুই বিষয়েই গণনা হয়েছেন; তাই enrollment যোগফল unique student সংখ্যার চেয়ে বেশি।",
-        mode: "read_only", source: "Dropbox Excel · Student Database"
+        answer: await answerSubjectSummary(req),
+        mode: "read_only", source: "Dropbox Excel · Fee Tracker"
       });
     }
     if ((containsAny(m, ["কতজন", "কয়জন", "কত শিক্ষার্থী", "কত student", "মোট শিক্ষার্থী", "মোট student", "student count", "total students"])) || (containsAny(m, ["কতজন", "কয়জন"]) && containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র"]))) return send(res, 200, { answer: await answerStudentCount(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
@@ -750,9 +734,9 @@ export default async function handler(req, res) {
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
       if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
     }
-    // General subject-count/list questions are answered deterministically from Student Database.
+    // General subject-count questions use the Fee Tracker formula result, not Student Database.
     if (containsAny(m, ["subject", "বিষয়", "বিষয়"])) {
-      return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
+      return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Fee Tracker" });
     }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
     if (aiIntent === "time") return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time · Gemini intent" });
