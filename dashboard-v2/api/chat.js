@@ -787,7 +787,6 @@ export default async function handler(req, res) {
       const answer = await answerWorkbookSearch(req, message, previousMessage);
       return send(res, 200, { answer: answer || "এই প্রশ্নের সাথে মেলে এমন Salary/Leave record পাওয়া যায়নি। Employee Name বা Employee ID দিয়ে আবার খুঁজুন।", mode: "read_only", source: "Dropbox Excel · All worksheets" });
     }
-    const asksFeeLookup = containsAny(m, ["fee", "payment", "paid", "due", "advance", "enrollment", "ফি", "জমা", "বকেয়া", "বকেয়া", "বাকি"]);
     if (asksFeeLookup && !asksWorkbookProcedure) {
       const answer = await answerWorkbookSearch(req, message, previousMessage);
       return send(res, 200, { answer: answer || "এই প্রশ্নের সাথে মেলে এমন Fee/Payment record পাওয়া যায়নি। Student Name বা Student ID দিয়ে আবার খুঁজুন।", mode: "read_only", source: "Dropbox Excel · All worksheets" });
@@ -818,8 +817,9 @@ export default async function handler(req, res) {
     }
     // Deterministic student-name fallback: still works when Gemini intent classification is unavailable.
     const asksStudentHistory = containsAny(m, ["history", "ইতিহাস", "attendance", "উপস্থিতি", "record", "রেকর্ড"]);
+    const asksFeeLookup = containsAny(m, ["fee", "payment", "paid", "due", "advance", "enrollment", "ফি", "জমা", "বকেয়া", "বকেয়া", "বাকি"]);
     const studentLookupCue = containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র", "details", "detail", "profile", "বিস্তারিত", "তথ্য", "level", "লেভেল", "subject", "বিষয়"]);
-    if (studentLookupCue && !asksStudentHistory) {
+    if (studentLookupCue && !asksStudentHistory && !asksFeeLookup) {
       const profile = await readStudentProfile(req);
       const candidates = matchByName(profile.records, message, "studentid", "studentname");
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
