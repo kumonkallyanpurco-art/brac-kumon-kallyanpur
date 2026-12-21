@@ -59,6 +59,21 @@ function dateFromMessage(message) {
   if (s.includes("আগামীকাল") || s.includes("tomorrow") || s.includes("kalke")) return dateIsoDhaka(1);
   return dateIsoDhaka(0);
 }
+function currentDhakaTime() {
+  const now = new Date();
+  const date = new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }).format(now);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit", hour12: true }).format(now);
+  const day = new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", weekday: "long" }).format(now);
+  return "এখন বাংলাদেশ সময় " + time + "।\\n" + date + " · " + day;
+}
+function asksCurrentTime(message) {
+  const s = norm(message);
+  return containsAny(s, [
+    "ekhon koita baje", "ekhon koyta baje", "akhon koita baje", "akhon koyta baje",
+    "time now", "current time", "what time is it", "what is the time", "এখন কয়টা বাজে",
+    "এখন কটা বাজে", "এখন কয়টা বাজে", "এখন সময় কত", "এখন সময় কত"
+  ]) || (containsAny(s, ["time", "সময়", "সময়"]) && containsAny(s, ["now", "এখন", "ekhon", "akhon"]));
+}
 function dayInDhaka(offset = 0) {
   return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", weekday: "long" }).format(new Date(Date.now() + offset * 86400000));
 }
@@ -353,6 +368,9 @@ export default async function handler(req, res) {
         return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
       }
       return send(res, 200, { answer: "পরিবর্তনের নির্দেশ বুঝেছি, কিন্তু এই ধরনের পরিবর্তনের জন্য PC Worker-এর নিরাপদ operation এখনো চালু হয়নি। কোনো Excel পরিবর্তন করা হয়নি।", mode: "read_only" });
+    }
+    if (asksCurrentTime(message)) {
+      return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time" });
     }
     const m = norm(message);
     const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
