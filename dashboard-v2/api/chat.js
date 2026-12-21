@@ -578,9 +578,19 @@ function looksLikeChange(message) {
   const status = parseAttendanceStatus(message);
   const question = /[?？]/.test(message) || containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]);
   const attendance = status && !question && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]) || !containsAny(s, ["কে", "who", "what"]));
-  const level = containsAny(s, ["level", "লেভেল"]) && containsAny(s, ["কর", "দাও", "change", "set", "করে"]);
   const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "যোগ", "দাও", "কর"]);
-  return Boolean(attendance || level || money);
+  return Boolean(attendance || money);
+}
+function looksLikeUnsupportedChange(message) {
+  if (looksLikeChange(message)) return false;
+  const s = norm(message);
+  const changeVerb = containsAny(s, ["change", "update", "edit", "add", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ"]);
+  if (!changeVerb) return false;
+  const attendance = containsAny(s, ["attendance", "উপস্থিতি", "হাজিরা"]);
+  if (attendance) return true; // only status-based attendance writes are currently supported
+  const unsupportedArea = containsAny(s, ["fee", "payment", "subject", "level", "schedule", "class time", "class days", "admission", "profile", "leave", "salary", "royalty", "office cash", "employee status", "student status", "fee rate", "finance", "financial"]);
+  const studentOrEmployeeEdit = containsAny(s, ["student", "শিক্ষার্থী", "employee", "কর্মচারী"]);
+  return Boolean(unsupportedArea || studentOrEmployeeEdit);
 }
 async function createRequest(operation, workbook, recordKey, payload) {
   const data = await syncCall("/requests", "POST", {
@@ -738,7 +748,13 @@ export default async function handler(req, res) {
         return send(res, 200, { answer: answer || await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: answer ? "Dropbox Excel · All worksheets" : "Gemini · Workbook structure" });
       }
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
-        if (looksLikeChange(message)) {
+        if (looksLikeUnsupportedChange(message)) {
+      return send(res, 200, {
+        answer: "এই ধরনের Excel পরিবর্তন এখনো Assistant-এ সমর্থিত নয়। কোনো Preview বা Approval request তৈরি করা হয়নি এবং Excel-এ কোনো পরিবর্তন করা হয়নি।",
+        mode: "read_only"
+      });
+    }
+    if (looksLikeChange(message)) {
           const result = await createEmployeeAttendanceRequest(req, message, role);
           return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
         }
