@@ -818,8 +818,10 @@ export default async function handler(req, res) {
     // Deterministic student-name fallback: still works when Gemini intent classification is unavailable.
     const asksStudentHistory = containsAny(m, ["history", "ইতিহাস", "attendance", "উপস্থিতি", "record", "রেকর্ড"]);
     const asksFeeLookup = containsAny(m, ["fee", "payment", "paid", "due", "advance", "enrollment", "ফি", "জমা", "বকেয়া", "বকেয়া", "বাকি"]);
+    const asksSubjectCount = containsAny(m, ["subject", "বিষয়", "বিষয়"]) &&
+      containsAny(m, ["total", "count", "কত", "কয়", "কয়", "মোট", "koto", "koyta", "koyjon", "subjectcount"]);
     const studentLookupCue = containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র", "details", "detail", "profile", "বিস্তারিত", "তথ্য", "level", "লেভেল", "subject", "বিষয়"]);
-    if (studentLookupCue && !asksStudentHistory && !asksFeeLookup) {
+    if (studentLookupCue && !asksStudentHistory && !asksFeeLookup && !asksSubjectCount) {
       const profile = await readStudentProfile(req);
       const candidates = matchByName(profile.records, message, "studentid", "studentname");
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
@@ -830,8 +832,7 @@ export default async function handler(req, res) {
       if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
     }
     // General subject-count questions use the Fee Tracker formula result, not Student Database.
-    if (containsAny(m, ["subject", "বিষয়", "বিষয়"]) &&
-        containsAny(m, ["total", "count", "কত", "কয়", "কয়", "মোট", "koto", "koyta", "koyjon", "subjectcount"])) {
+    if (asksSubjectCount) {
       return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Fee Tracker" });
     }
     const asksAttendanceLookup = containsAny(m, ["attendance", "present", "absent", "leave", "উপস্থিতি", "হাজিরা", "অনুপস্থিত", "ছুটি"]);
