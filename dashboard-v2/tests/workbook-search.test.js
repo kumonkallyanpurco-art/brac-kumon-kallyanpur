@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { searchWorkbookRows } from "../lib/workbook-search.js";
+import { findWorkbookHeaderRow, searchWorkbookRows } from "../lib/workbook-search.js";
 
 const aliases = { betan: "salary", beton: "salary", chuti: "leave", fee: "fee" };
 const normalize = (value) => {
@@ -47,6 +47,17 @@ const books = [
     ]
   }
 ];
+
+test("header detection selects column labels, not title or data rows", () => {
+  const rows = [
+    ["Employee Master", "", "", ""],
+    ["Instructions: select Employee ID, Name and Salary", "", "", ""],
+    ["EMP-001", "Rumpa", "Instructor", "20000"],
+    ["Employee ID", "Employee Name", "Designation", "Monthly Salary"],
+    ["EMP-002", "Mim", "Instructor", "18000"]
+  ];
+  assert.equal(findWorkbookHeaderRow(rows, normalize), 3);
+});
 
 test("finds a named employee's salary from the matching sheet", () => {
   const matches = searchWorkbookRows(books, "Rumpa salary", normalize, 8);
