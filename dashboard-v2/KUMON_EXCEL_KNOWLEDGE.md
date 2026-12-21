@@ -27,6 +27,7 @@ WORKBOOK MAP — FOUR MASTER WORKBOOKS, 53 WORKSHEETS
 - Students: fee-workbook student master copied from the Student History workbook; it is NOT a live formula link. Contains enrolment subject, class start date, status, Stop Billing From, formula-derived Current Subject, No Fee flag.
 - Fee Payments: append-only payment ledger. Each payment is a new row. Payment Date is when cash was received; Fee For Month is the month being paid for. Monthly Fee, Enrollment Fee and Other are distinct payment types. Part-payments and payments for multiple months require separate rows; never overwrite old transactions.
 - Fee Tracker: selected-month billed/paid/partial/unpaid/due and cash/advance views.
+- For total billed subject enrollment, read the "Total Subject Count" value directly from Fee Tracker and report the Select Month and Select Year from that same summary row. Never recompute this figure from Student Database. If a Math/English split is requested but the Fee Tracker only exposes the combined total, say the split is not shown there instead of guessing.
 - Report: selected-month student, subject and fee summary.
 - Daily Collection: cash received by actual payment date.
 - Subject Changes: enter Change Date, Student ID, New Subject and Remarks. Previous subject and charged-from month are calculated. Change before day 15 applies to current month; on/after day 15 applies from next month.
