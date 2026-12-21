@@ -97,10 +97,22 @@ async function readStudentProfile(req) {
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
   const idMatch = message.match(/\b\d{10}\b/);
+  const ignored = new Set(["student", "students", "id", "name", "nam", "please", "plz", "dao", "den", "bolo", "বলো", "দাও", "দিন", "এর", "টা"]);
+  const queryWords = message.toLowerCase().normalize("NFKC")
+    .split(/[^a-z0-9\u0980-\u09ff]+/)
+    .map((word) => norm(word))
+    .filter((word) => word && !ignored.has(word));
   return records.filter((r) => {
-    const name = norm(pick(r, nameKey));
-    // Require the complete normalized name or exact ID; never guess from one shared fragment.
-    return Boolean((idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)));
+    const rawName = pick(r, nameKey);
+    const name = norm(rawName);
+    const nameWords = String(rawName).toLowerCase().normalize("NFKC")
+      .split(/[^a-z0-9\u0980-\u09ff]+/)
+      .map((word) => norm(word))
+      .filter(Boolean);
+    // Match exact ID, full name, or all meaningful words supplied by the user.
+    // This allows a distinctive single name such as "Tahira" without fuzzy guessing.
+    const wordMatch = queryWords.length > 0 && queryWords.every((word) => nameWords.includes(word));
+    return Boolean((idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)) || wordMatch);
   });
 }
 function formatStudent(r) {
