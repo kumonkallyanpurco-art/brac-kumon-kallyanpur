@@ -42,7 +42,7 @@ const token = (r: Request) => {
   return h.startsWith("Bearer ") ? h.slice(7).trim() : "";
 };
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s);
-const validDate = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const validDate = (v: unknown) => { if (typeof v !== "string") return false; const parts = v.split("-"); if (parts.length !== 3 || parts[0].length !== 4 || parts[1].length !== 2 || parts[2].length !== 2) return false; const [y,m,d] = parts.map(Number); const date = new Date(Date.UTC(y,m-1,d)); return date.getUTCFullYear() === y && date.getUTCMonth() === m-1 && date.getUTCDate() === d; };
 async function role(r: Request): Promise<string|null> {
   const t = token(r);
   if (!t) return null;
