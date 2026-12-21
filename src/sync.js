@@ -125,8 +125,8 @@ async function createRequest(request, env) {
   }
 
   const existing = await db(env,
-    "sync_requests?select=id,status,idempotency_key& idempotency_key=eq." +
-    encodeURIComponent(idempotencyKey).replace(/%20/g, "%20")
+    "sync_requests?select=id,status,idempotency_key&idempotency_key=eq." +
+    encodeURIComponent(idempotencyKey)
   );
   if (Array.isArray(existing) && existing.length) return reply({ request: existing[0], duplicate: true });
 
