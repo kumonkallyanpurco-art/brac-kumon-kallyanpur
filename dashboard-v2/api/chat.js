@@ -636,6 +636,19 @@ export default async function handler(req, res) {
     const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
     const asksSchedule = containsAny(m, ["schedule", "routine", "কারকার", "তালিকা"]) ||
       (containsAny(m, ["class", "ক্লাস"]) && (containsAny(m, ["আজ", "today", "tomorrow", "আগামীকাল"]) || hasWeekday));
+    const asksCombinedSubjectCount =
+      containsAny(m, ["english"]) && containsAny(m, ["math", "mathematics"]) &&
+      containsAny(m, ["miliye", "mile", "milaye", "combined", "together", "total", "মিলিয়ে", "মিলিয়ে", "একসাথে", "একত্রে", "মোট", "সব মিলিয়ে", "সব মিলিয়ে", "koto", "কত"]);
+    if (asksCombinedSubjectCount) {
+      const summary = await answerSubjectSummary(req);
+      const english = Number(summary.match(/English:\\s*(\\d+)/i)?.[1] || 0);
+      const math = Number(summary.match(/Math:\\s*(\\d+)/i)?.[1] || 0);
+      const unique = Number(summary.match(/মোট unique student:\\s*(\\d+)/i)?.[1] || 0);
+      return send(res, 200, {
+        answer: "English: " + english + " জন\\nMath: " + math + " জন\\nদুই বিষয়ে মোট subject enrollment: " + (english + math) + " টি\\nআলাদা (Unique) শিক্ষার্থী: " + (unique || "Student Database থেকে আলাদাভাবে যাচাই করুন") + " জন\\n\\nBoth শিক্ষার্থীরা English ও Math—দুই বিষয়েই গণনা হয়েছেন; তাই enrollment যোগফল unique student সংখ্যার চেয়ে বেশি।",
+        mode: "read_only", source: "Dropbox Excel · Student Database"
+      });
+    }
     if ((containsAny(m, ["কতজন", "কয়জন", "কত শিক্ষার্থী", "কত student", "মোট শিক্ষার্থী", "মোট student", "student count", "total students"])) || (containsAny(m, ["কতজন", "কয়জন"]) && containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র"]))) return send(res, 200, { answer: await answerStudentCount(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
     if (asksSchedule) return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
     const followUpText = message.toLowerCase().normalize("NFKC").replace(/[!?.,،؛:]/g, " ").trim().replace(/\s+/g, " ");
