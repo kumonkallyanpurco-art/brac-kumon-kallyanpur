@@ -70,6 +70,24 @@ function validate(op: string, p: any): string|null {
   for (const k of ["date","class_date","attendance_date"]) if (p[k] !== undefined && !validDate(p[k])) return "Date must use YYYY-MM-DD";
   return null;
 }
+function validatePreview(op: string, payload: any, preview: any): string|null {
+  if (op !== "student.mark_attendance") return null;
+  if (!Array.isArray(preview?.rows) || preview.rows.length !== 1) {
+    return "Student attendance preview must identify exactly one existing student row";
+  }
+  const row = preview.rows[0] ?? {};
+  const previewId = String(row.ID ?? row.student_id ?? row["Student ID"] ?? "").trim();
+  const previewName = String(row["নাম"] ?? row.student_name ?? row["Student Name"] ?? "").trim();
+  const requestedId = String(payload?.student_id ?? "").trim();
+  if (!requestedId || previewId !== requestedId) {
+    return "Preview student ID does not match the requested Student ID";
+  }
+  if (!previewName || ["?", "-", "unknown", "not found"].includes(previewName.toLowerCase())) {
+    return "Student was not verified in the master workbook";
+  }
+  return null;
+}
+
 async function audit(id: string|null, event: string, actor: string, details: unknown = {}) {
   const {error} = await db.from("sync_events").insert({request_id:id,event_type:event,actor,details});
   if (error) throw error;
@@ -115,6 +133,12 @@ Deno.serve(async (req: Request) => {
       const parts = path.split("/");
       const id = parts[2] ?? "";
       if (!isUuid(id)) return reply({error:"Invalid request id"},400);
+      const {data:pending,error:readError} = await db.from("sync_requests")
+        .select("operation,payload,preview").eq("id",id).eq("status","pending_approval").maybeSingle();
+      if (readError) throw readError;
+      if (!pending) return reply({error:"Request is not pending approval"},409);
+      const previewError = validatePreview(pending.operation,pending.payload,pending.preview ?? {});
+      if (previewError) return reply({error:"Preview rejected: "+previewError},409);
       const {data,error} = await db.from("sync_requests")
         .update({status:"approved",approved_by:"dashboard-admin",approved_at:new Date().toISOString()})
         .eq("id",id).eq("status","pending_approval").select("id,status").maybeSingle();
@@ -140,15 +164,21 @@ Deno.serve(async (req: Request) => {
       const preview = b.preview && typeof b.preview === "object" && !Array.isArray(b.preview) ? b.preview : {};
       if (!isUuid(id) || !/^[A-Za-z0-9._-]{3,80}$/.test(device) || !["ready","conflict","failed"].includes(status)) return reply({error:"Invalid preview response"},400);
       if (status === "ready" && (!Array.isArray(preview.rows) || !preview.rows.length || (Array.isArray(preview.errors) && preview.errors.length))) return reply({error:"Valid preview required"},400);
-      const next = status === "ready" ? "pending_approval" : status;
+      const {data:request,error:requestError} = await db.from("sync_requests")
+        .select("operation,payload").eq("id",id).eq("status","previewing").eq("device_id",device).maybeSingle();
+      if (requestError) throw requestError;
+      if (!request) return reply({error:"Preview lease not found"},409);
+      const validationError = status === "ready" ? validatePreview(request.operation,request.payload,preview) : null;
+      const next = status === "ready" && validationError ? "failed" : (status === "ready" ? "pending_approval" : status);
       const {data,error} = await db.from("sync_requests").update({
         status:next,preview,previewed_at:new Date().toISOString(),
-        error_code:status === "failed" ? String(b.error_code ?? "PREVIEW_FAILED").slice(0,80) : null
+        error_code:(status === "failed" || validationError) ? String(b.error_code ?? (validationError ? "PREVIEW_VALIDATION_FAILED" : "PREVIEW_FAILED")).slice(0,80) : null
       }).eq("id",id).eq("status","previewing").eq("device_id",device).select("id,status").maybeSingle();
       if (error) throw error;
       if (!data) return reply({error:"Preview lease not found"},409);
-      await audit(id,"preview_"+status,device,preview);
-      return reply({ok:true,status:next});
+      await audit(id,validationError ? "preview_rejected" : "preview_"+status,device,
+        validationError ? {validation_error:validationError,preview} : preview);
+      return reply({ok:true,status:next,error:validationError ?? undefined});
     }
 
     if (path === "/pc/poll" && req.method === "GET") {
