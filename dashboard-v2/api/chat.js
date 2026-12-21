@@ -255,10 +255,13 @@ async function answerSubjectSummary(req) {
   const { records } = table(data.rows, ["studentid", "studentname", "subject"]);
   if (!records.length) return "Student Database-এর Subject কলাম থেকে তথ্য পাওয়া যায়নি।";
   const students = new Map();
+  const asOfDate = dateIsoDhaka();
   for (const r of records) {
     const id = pick(r, "studentid");
     const subject = pick(r, "subject");
-    if (!id || !subject || students.has(id)) continue;
+    const startDate = dateOnlyDhaka(pick(r, "classstartdate", "currentclassstartdate"));
+    // Future-start students are not included until their actual first class date.
+    if (!id || !subject || students.has(id) || (startDate && startDate > asOfDate)) continue;
     students.set(id, subject);
   }
   const counts = new Map();
