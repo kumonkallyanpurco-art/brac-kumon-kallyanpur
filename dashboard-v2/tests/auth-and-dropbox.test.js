@@ -93,6 +93,10 @@ test("Admin can start Dropbox OAuth and check connection status", async () => {
   assert.match(connectRes.body.authorizationUrl, /^https:\/\/www\.dropbox\.com\/oauth2\/authorize\?/);
   assert.ok(connectRes.headers["set-cookie"]?.includes("kc_oauth_verifier"));
 
+  const exchangeRes = response();
+  await dropboxExchange(request("POST", "admin", { code: "test-code" }), exchangeRes);
+  assert.equal(exchangeRes.statusCode, 400); // Admin session alone is insufficient without the PKCE verifier cookie.
+
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
   try {
