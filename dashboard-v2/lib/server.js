@@ -80,7 +80,7 @@ export async function readSheet(req,book,sheet){
  const wb=cached.wb;
  const requested=(book==="employees"&&sheet==="Monthly Report")?"Summary":sheet;const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===requested.trim().toLowerCase());if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
- const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
+ const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,24999);range.e.c=Math.min(range.e.c,79);
  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range});
  let attendanceSummary=[];
  if(book==="employees"&&sheet==="Monthly Report"){
@@ -156,7 +156,7 @@ export async function readAllSheets(req, book) {
     const ws = cached.wb.Sheets[name];
     if (!ws || !ws["!ref"]) return { name, rows: [], range: "" };
     const range = XLSX.utils.decode_range(ws["!ref"]);
-    range.e.r = Math.min(range.e.r, 4999);
+    range.e.r = Math.min(range.e.r, 24999);
     range.e.c = Math.min(range.e.c, 79);
     return { name, rows: XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false, range }), range: ws["!ref"] };
   });
