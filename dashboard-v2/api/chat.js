@@ -337,7 +337,7 @@ async function retrieveExcelContext(req, message) {
   const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
   for (const { book, sheets } of loaded) for (const sheet of sheets) {
     const rows = sheet.rows || [];
-    const headerAt = rows.findIndex((row) => (row || []).filter((v) => clean(v)).length >= 2);
+    const headerAt = rows.findIndex((row) => { const cells = (row || []).map(clean).filter(Boolean); return cells.length >= 3 && cells.some((v) => /id|name|date|amount|status|subject|class|salary|level|employee|student|payment/i.test(norm(v))); });
     const header = headerAt >= 0 ? rows[headerAt].map(clean).filter(Boolean) : [];
     inventory.push(book + " / " + sheet.name + (header.length ? " — fields: " + header.slice(0, 24).join(", ") : ""));
     const preamble = rows.slice(0, Math.min(headerAt >= 0 ? headerAt : 3, 3))
@@ -515,7 +515,7 @@ export default async function handler(req, res) {
     const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
     const asksSchedule = containsAny(m, ["schedule", "routine", "কারকার", "তালিকা"]) ||
       (containsAny(m, ["class", "ক্লাস"]) && (containsAny(m, ["আজ", "today", "tomorrow", "আগামীকাল"]) || hasWeekday));
-    if (containsAny(m, ["student count", "total students", "কতজন শিক্ষার্থী", "কতজন student", "কয়জন শিক্ষার্থী", "কয়জন student", "মোট শিক্ষার্থী", "মোট student"])) return send(res, 200, { answer: await answerStudentCount(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
+    if ((containsAny(m, ["কতজন", "কয়জন", "কত শিক্ষার্থী", "কত student", "মোট শিক্ষার্থী", "মোট student", "student count", "total students"])) || (containsAny(m, ["কতজন", "কয়জন"]) && containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র"]))) return send(res, 200, { answer: await answerStudentCount(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
     if (asksSchedule) return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
     const followUpText = message.toLowerCase().normalize("NFKC").replace(/[!?.,،؛:]/g, " ").trim().replace(/\s+/g, " ");
     const employeeFollowUp = /^(?:(?:sudhu|shudhu|only|just)\s+)?(?:nam|name)(?:\s+(?:gula|gulo|names|গুলো|গুলি))?(?:\s+(?:dao|den|দাও|দিন))?$/.test(followUpText) ||
