@@ -18,7 +18,7 @@ const BENGALISH = {
   student:"student", students:"student", chatro:"শিক্ষার্থী", chatri:"শিক্ষার্থী",
   employee:"employee", staff:"staff", teacher:"teacher", sir:"teacher", miss:"teacher",
   betan:"salary", beton:"salary", ay:"income", aay:"income", khoroch:"expense",
-  taka:"taka", tk:"tk", mas:"month", masher:"month", ei:"এই", ei:"এই",
+  taka:"taka", tk:"tk", mas:"মাস", masher:"মাসের", ei:"এই",
   level:"level", routine:"routine", class:"class", attendance:"attendance",
   uposthit:"present", onuposthit:"absent", chuti:"leave"
 };
