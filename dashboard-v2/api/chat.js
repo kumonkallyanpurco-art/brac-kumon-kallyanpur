@@ -282,10 +282,14 @@ async function answerStudent(req, message) {
   if (candidates.length > 1) return "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n");
   return formatStudent(candidates[0]);
 }
-async function answerAchievementTests(req, message) {
+async function answerAchievementTests(req, message, previousMessage = "") {
   const profile = await readStudentProfile(req);
-  const students = matchByName(profile.records, message, "studentid", "studentname");
-  if (!students.length) return "এই নামে কোনো শিক্ষার্থী খুঁজে পাইনি। নামের একটি স্বতন্ত্র অংশ বা Student ID দিয়ে বলুন।";
+  let students = matchByName(profile.records, message, "studentid", "studentname");
+  // Follow-up such as "achievement test" refers to the student named in the prior turn.
+  if (!students.length && previousMessage) {
+    students = matchByName(profile.records, previousMessage, "studentid", "studentname");
+  }
+  if (!students.length) return "কোন শিক্ষার্থীর Achievement Test জানতে চান তা নিশ্চিত করতে নাম বা Student ID দিন।";
   if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n");
   const student = students[0];
   const data = await readSheet(req, "students", "Student History");
@@ -557,7 +561,7 @@ export default async function handler(req, res) {
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
     const asksAchievement = containsAny(m, ["achievement", "achivment", "achivement", "achievementtest", "test date", "test history", "পরীক্ষা", "টেস্ট"]);
-    if (asksAchievement) return send(res, 200, { answer: await answerAchievementTests(req, message), mode: "read_only", source: "Dropbox Excel · Student History" });
+    if (asksAchievement) return send(res, 200, { answer: await answerAchievementTests(req, message, previousMessage), mode: "read_only", source: "Dropbox Excel · Student History" });
     // Carry the last student context into short follow-ups such as "id ta bolo", "sudhu id", or "details".
     const studentFollowUp = /^(?:(?:student|tar|or|o|the) +)?(?:id|student id|আইডি|নম্বর)(?: +(?:ta|টা|bolo|bolen|dao|den|দাও|দিন))?$/.test(followUpText) ||
       /^(?:sudhu|shudhu|only|just) +(?:id|student id|আইডি|নম্বর)$/.test(followUpText) ||
