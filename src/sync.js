@@ -6,17 +6,59 @@ const WORKBOOKS = new Set([
 ]);
 
 // Typed operations only. Raw cell addresses, formulas, SQL, and arbitrary file paths are rejected.
-const OPERATIONS = new Set([
-  "student.update_profile",
-  "student.mark_attendance",
-  "student.record_fee_payment",
-  "employee.mark_attendance",
-  "employee.record_leave",
-  "finance.add_income",
-  "finance.add_expense",
-  "finance.record_salary",
-  "finance.record_royalty"
+const PAYLOAD_FIELDS = {
+  "student.update_profile": ["student_id", "changes"],
+  "student.mark_attendance": ["student_id", "class_date", "status", "remarks"],
+  "student.record_fee_payment": ["student_id", "payment_date", "fee_type", "amount_bdt", "payment_method", "reference", "remarks"],
+  "employee.mark_attendance": ["employee_code", "attendance_date", "in_time", "out_time", "status", "remarks"],
+  "employee.record_leave": ["employee_code", "leave_type", "start_date", "end_date", "half_day", "reason", "approval_status"],
+  "finance.add_income": ["date", "income_type", "amount_bdt", "payment_method", "remarks"],
+  "finance.add_expense": ["date", "category", "amount_bdt", "payment_method", "remarks"],
+  "finance.record_salary": ["employee_code", "month", "year", "amount_bdt", "paid_date", "remarks"],
+  "finance.record_royalty": ["month", "year", "kumon_amount", "paid_date", "amount_paid", "remarks"]
+};
+const OPERATIONS = new Set(Object.keys(PAYLOAD_FIELDS));
+const PROFILE_FIELDS = new Set([
+  "student_name", "guardian_name", "phone", "address", "subject",
+  "status", "enrollment_date", "class_schedule", "email"
 ]);
+
+function validatePayload(operation, payload) {
+  const allowed = new Set(PAYLOAD_FIELDS[operation] || []);
+  if (Object.keys(payload).some(key => !allowed.has(key))) return "Unexpected payload field";
+  const required = {
+    "student.update_profile": ["student_id", "changes"],
+    "student.mark_attendance": ["student_id", "class_date", "status"],
+    "student.record_fee_payment": ["student_id", "payment_date", "fee_type", "amount_bdt", "payment_method"],
+    "employee.mark_attendance": ["employee_code", "attendance_date"],
+    "employee.record_leave": ["employee_code", "leave_type", "start_date", "end_date"],
+    "finance.add_income": ["date", "income_type", "amount_bdt"],
+    "finance.add_expense": ["date", "category", "amount_bdt"],
+    "finance.record_salary": ["employee_code", "month", "year", "amount_bdt"],
+    "finance.record_royalty": ["month", "year", "kumon_amount", "amount_paid"]
+  }[operation] || [];
+  if (required.some(key => payload[key] === undefined || payload[key] === null || payload[key] === "")) {
+    return "Missing required payload field";
+  }
+  if (operation === "student.update_profile") {
+    const changes = payload.changes;
+    if (!changes || typeof changes !== "object" || Array.isArray(changes) ||
+        Object.keys(changes).length === 0 ||
+        Object.keys(changes).some(key => !PROFILE_FIELDS.has(key))) return "Invalid profile changes";
+  }
+  for (const key of ["amount_bdt", "kumon_amount", "amount_paid"]) {
+    if (payload[key] !== undefined &&
+        (!Number.isFinite(Number(payload[key])) || Number(payload[key]) <= 0)) {
+      return "Amounts must be positive numbers";
+    }
+  }
+  for (const key of ["date", "class_date", "payment_date", "attendance_date", "start_date", "end_date", "paid_date"]) {
+    if (payload[key] !== undefined && !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload[key]))) {
+      return "Dates must use YYYY-MM-DD";
+    }
+  }
+  return null;
+}
 
 function reply(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -119,10 +161,8 @@ async function createRequest(request, env) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return reply({ error: "payload must be an object" }, 400);
   }
-  const forbidden = ["cell", "cell_address", "formula", "file_path", "sql", "workbook_path"];
-  if (forbidden.some(k => Object.prototype.hasOwnProperty.call(payload, k))) {
-    return reply({ error: "Raw cell/file instructions are not accepted" }, 400);
-  }
+  const payloadError = validatePayload(operation, payload);
+  if (payloadError) return reply({ error: payloadError }, 400);
 
   const existing = await db(env,
     "sync_requests?select=id,status,idempotency_key&idempotency_key=eq." +
