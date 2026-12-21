@@ -140,6 +140,18 @@ test("Admin can start Dropbox OAuth and check connection status", async () => {
   }
 });
 
+test("Android PWA manifest and service worker cache only the static app shell", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.start_url);
+  assert.ok(manifest.icons.some((icon) => icon.src === "/icon.svg"));
+
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(sw, /CACHE_NAME/);
+  assert.doesNotMatch(sw, /\/api\//);
+  assert.match(sw, /\/index\.html/);
+});
+
 test("Dropbox UI sends the signed Admin session to protected OAuth endpoints", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /api\("\/api\/dropbox\/status"\)/);
