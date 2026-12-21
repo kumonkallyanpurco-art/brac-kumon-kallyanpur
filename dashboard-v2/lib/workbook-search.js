@@ -90,7 +90,7 @@ export function searchWorkbookRows(books, message, normalize, limit = 8) {
         const relevant = rowHits.length > 0 ||
           headerHits.length >= 2 ||
           (headerHits.length >= 1 && (sheetHits.length >= 1 || bookHits.length >= 1)) ||
-          (tokens.length === 1 && sheetHits.length >= 1);
+          (tokens.length === 1 && (sheetHits.length >= 1 || headerHits.length >= 1));
         if (!relevant) continue;
 
         const record = {};
