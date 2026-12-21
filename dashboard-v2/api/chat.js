@@ -11,7 +11,7 @@ const BENGALISH = {
   kal:"tomorrow", kalke:"tomorrow", kalkay:"tomorrow", agamikal:"tomorrow", tomorrow:"tomorrow",
   shonibar:"saturday", robibar:"sunday", shombar:"monday", sombar:"monday",
   mongolbar:"tuesday", budhbar:"wednesday", brihoshpotibar:"thursday", brihospotibar:"thursday", shukrobar:"friday",
-  kar:"কার", kara:"কারা", karke:"কার", karke:"কার", ke ke:"কে কে",
+  kar:"কার", kara:"কারা", karke:"কার",
   koyjon:"কতজন", koto:"কত", koyta:"কত", ase:"আছে", ache:"আছে", aseche:"আছে",
   hobe:"হবে", dao:"দাও", den:"দিন", din:"দিন", koro:"কর", koren:"কর", kore:"কর",
   dekhao:"দেখাও", dekhaw:"দেখাও", bolo:"বলো", bolen:"বলেন", chai:"চাই", lagbe:"লাগবে",
