@@ -149,7 +149,7 @@ async function answerStudent(req, message) {
 async function answerEmployees(req) {
   const data = await readSheet(req, "employees", "Employee Master");
   const { records } = table(data.rows, ["employeeid", "employeename"]);
-  const active = records.filter((r) => /active/i.test(pick(r, "employeestatus", "status")) && pick(r, "employeename"));
+  const active = records.filter((r) => norm(pick(r, "employeestatus", "status")) === "active" && pick(r, "employeename"));
   if (!active.length) return "Employee Master থেকে Active employee পাওয়া যায়নি।";
   return "Active Employee (" + active.length + " জন)\n\n" + active.map((r) =>
     "• " + pick(r, "employeename") + " · " + pick(r, "employeeid") + " · " +
