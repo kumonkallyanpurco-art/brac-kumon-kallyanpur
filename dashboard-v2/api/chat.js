@@ -781,6 +781,17 @@ export default async function handler(req, res) {
       }
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
+    const asksWorkbookProcedure = /(?:কীভাবে|কিভাবে|কোনভাবে|প্রক্রিয়া|প্রক্রিয়া|পদ্ধতি|নিয়ম|নিয়ম|policy|procedure|process|how\\s+(?:is|are|do|does|to)\\b)/i.test(message);
+    const asksPayrollOrLeave = containsAny(m, ["salary", "payroll", "বেতন", "beton", "betan", "leave", "ছুটি", "leave balance", "leave tracker", "leave history"]);
+    if (asksPayrollOrLeave && !asksWorkbookProcedure) {
+      const answer = await answerWorkbookSearch(req, message, previousMessage);
+      return send(res, 200, { answer: answer || "এই প্রশ্নের সাথে মেলে এমন Salary/Leave record পাওয়া যায়নি। Employee Name বা Employee ID দিয়ে আবার খুঁজুন।", mode: "read_only", source: "Dropbox Excel · All worksheets" });
+    }
+    const asksFeeLookup = containsAny(m, ["fee", "payment", "paid", "due", "advance", "enrollment", "ফি", "জমা", "বকেয়া", "বকেয়া", "বাকি"]);
+    if (asksFeeLookup && !asksWorkbookProcedure) {
+      const answer = await answerWorkbookSearch(req, message, previousMessage);
+      return send(res, 200, { answer: answer || "এই প্রশ্নের সাথে মেলে এমন Fee/Payment record পাওয়া যায়নি। Student Name বা Student ID দিয়ে আবার খুঁজুন।", mode: "read_only", source: "Dropbox Excel · All worksheets" });
+    }
     const asksAchievement = containsAny(m, ["achievement", "achivment", "achivement", "achievementtest", "test date", "test history", "পরীক্ষা", "টেস্ট"]);
     // General questions about how Achievement Tests are recorded are workbook-knowledge
     // questions, not requests to look up one student's test history.
