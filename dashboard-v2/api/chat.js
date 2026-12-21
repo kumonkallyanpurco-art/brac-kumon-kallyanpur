@@ -217,7 +217,11 @@ async function createEmployeeAttendanceRequest(req, message, role) {
 async function createFinanceRequest(message, role) {
   if (role !== "admin") return { answer: "Finance পরিবর্তনের অনুমতি শুধু Admin-এর আছে।" };
   const s = norm(message);
-  const amountText = message.match(/(?:৳|tk\.?\s*)?([0-9][0-9,]*(?:\.\d{1,2})?)/i)?.[1] || "";
+  const withoutIsoDate = message.replace(/\b20\d{2}-\d{2}-\d{2}\b/g, "");
+  const amountMatch = withoutIsoDate.match(/(?:৳|tk\.?|taka|amount|পরিমাণ)\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i) ||
+    withoutIsoDate.match(/(?:income|expense|আয়|খরচ)\s*(?:of|for|=|:)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i) ||
+    withoutIsoDate.match(/([0-9][0-9,]*(?:\.\d{1,2})?)/);
+  const amountText = amountMatch?.[1] || "";
   const amount = Number(amountText.replace(/,/g, ""));
   if (!amountText || !Number.isFinite(amount) || amount <= 0) return { answer: "কত টাকার Income/Expense হবে তা লিখুন। যেমন: Add expense 1500 Internet." };
   const date = dateFromMessage(message);
