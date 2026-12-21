@@ -366,11 +366,11 @@ function queryTerms(message) {
   return String(message || "").toLowerCase().normalize("NFKC").split(/[^a-z0-9\u0980-\u09ff]+/)
     .map((x) => norm(x)).filter((x) => x.length > 1 && !RAG_STOP.has(x));
 }
-async function retrieveExcelContext(req, message, role = "instructor", previousMessage = "") {
+async function retrieveExcelContext(req, message, role = "instructor", previousMessage = "", studentId = "") {
   // Instructors may use student records and the public employee roster only.
   // Fees, payroll, leave and financial workbooks remain Admin-only.
   const books = role === "admin" ? ["students", "fees", "employees", "finance"] : ["students", "employees"];
-  const terms = queryTerms((previousMessage ? previousMessage + " " : "") + message), results = [], inventory = [];
+  const terms = queryTerms((previousMessage ? previousMessage + " " : "") + message + (studentId ? " " + studentId : "")), results = [], inventory = [];
   const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
   for (const { book, sheets } of loaded) for (const sheet of sheets) {
     if (role !== "admin" && book === "employees" && sheet.name !== "Employee Master") continue;
@@ -401,9 +401,21 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return "Gemini সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Admin-কে জানান।";
   const role = getRole(req) || "instructor";
-  const context = await retrieveExcelContext(req, message, role, previousMessage);
+  let studentContext = "";
+  let studentId = "";
+  if (previousMessage || containsAny(norm(message), ["student", "শিক্ষার্থী", "ছাত্র", "level", "লেভেল", "subject", "বিষয়", "history", "ইতিহাস", "details", "বিস্তারিত"])) {
+    const profile = await readStudentProfile(req);
+    let candidates = matchByName(profile.records, message, "studentid", "studentname");
+    if (!candidates.length && previousMessage) candidates = matchByName(profile.records, previousMessage, "studentid", "studentname");
+    if (candidates.length === 1) {
+      studentId = pick(candidates[0], "studentid");
+      studentContext = pick(candidates[0], "studentname") + " · " + studentId;
+    }
+  }
+  const context = await retrieveExcelContext(req, message, role, previousMessage, studentId);
   const prompt = "PREVIOUS USER MESSAGE (context only):\n" + (previousMessage || "None") +
     "\n\nCURRENT USER QUESTION:\n" + message +
+    "\n\nRESOLVED STUDENT (if any):\n" + (studentContext || "None") +
     "\n\nMATCHING EXCEL ROWS (source of truth):\n" +
     (context.matches || "কোনো সরাসরি matching row পাওয়া যায়নি।") +
     "\n\nAVAILABLE WORKBOOK/SHEET INDEX:\n" + context.inventory;
