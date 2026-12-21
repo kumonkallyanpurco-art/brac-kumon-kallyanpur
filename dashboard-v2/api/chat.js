@@ -197,7 +197,7 @@ async function answerStudentCount(req) {
   for (const r of records) {
     const id = pick(r, "studentid");
     const name = pick(r, "studentname");
-    const status = pick(r, "currentstatus", "studentstatus", "status");
+    const status = pick(r, "studentstatus", "currentstatus", "status");
     if (!id || !name || unique.has(id)) continue;
     unique.set(id, { id, name, status: status || "Unknown" });
   }
@@ -234,7 +234,7 @@ async function answerSchedule(req, message) {
   const students = table(database.rows, ["studentid", "studentname"]);
   if (!schedule.records.length) return "Class Schedule sheet থেকে তথ্য পড়া যায়নি।";
   const active = new Set(students.records
-    .filter((r) => /^active$/i.test(pick(r, "currentstatus", "studentstatus", "status")))
+    .filter((r) => /^active$/i.test(pick(r, "studentstatus", "currentstatus", "status")) )
     .map((r) => pick(r, "studentid")));
   const day = requestedDay(message);
   const rows = schedule.records.filter((r) => {
