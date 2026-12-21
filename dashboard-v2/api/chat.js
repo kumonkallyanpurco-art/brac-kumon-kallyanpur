@@ -597,6 +597,14 @@ export default async function handler(req, res) {
         return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · Student Profile" });
       }
     }
+    // Deterministic student-name fallback: still works when Gemini intent classification is unavailable.
+    const studentLookupCue = containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র", "details", "detail", "profile", "বিস্তারিত", "তথ্য", "level", "লেভেল", "subject", "বিষয়"]);
+    if (studentLookupCue) {
+      const profile = await readStudentProfile(req);
+      const candidates = matchByName(profile.records, message, "studentid", "studentname");
+      if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
+      if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
+    }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
     if (aiIntent === "time") return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time · Gemini intent" });
     if (aiIntent === "schedule") return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
