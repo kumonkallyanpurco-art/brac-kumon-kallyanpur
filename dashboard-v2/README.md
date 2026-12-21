@@ -1,26 +1,34 @@
-# Kallyanpur Center — Read-only Dashboard V2
+# Kumon Cloud Sync Dashboard
 
-This is an isolated V2 workspace on the `readonly-dashboard-v2` branch. It does not replace the existing production website.
+The dashboard is a single-purpose control panel for the Kumon Cloud Excel Sync workflow. The previous Student Records, Fee Management, Attendance, and Financial Management screens are not shown in this UI.
 
-## Workbook sections
-- Attendance, Leave & Salary: `Daily Attendance`, `Monthly Report`
-- Student History Tracker: `Student Profile`, `Class Schedule`, `New Students`
-- Monthly Fee Tracking: `Fee Tracker`, `Report`, `Daily Collection`
-- Financial Management: `Dashboard`, `Report` (Admin only)
+## Dashboard functions
+- PC Agent online/offline status and last heartbeat
+- Request queue and request status
+- Create supported change requests
+- Show the PC-generated Excel preview before approval
+- Require an explicit Admin approval before the PC agent writes to a Master workbook
+- Show a request lifecycle Activity Log from the timestamps returned by the protected status API
 
-## Security
-- No workbook data, passwords, refresh tokens, or private finance data are committed to GitHub.
-- Admin and Instructor sign-in is checked server-side.
-- Financial workbook routes reject Instructor access server-side.
-- Dropbox refresh/access tokens are encrypted with the server-only session key before being stored in a Supabase table protected by RLS and a server-only request header.
-- Dropbox authorization uses OAuth 2.0 PKCE; the app key is public, and no Dropbox App Secret is needed.
-- The browser receives only read-only sheet data; no edit endpoints are provided.
+## Supported request operations
+- Student attendance
+- Employee attendance
+- Add finance income
+- Add finance expense
+
+Other workbook operations are not enabled yet. Do not represent unsupported operations as available.
+
+## Safety
+- The PC agent reads the local Master Excel files and generates a preview first.
+- The dashboard does not write to Excel directly.
+- Approval is explicit and server-validated; the PC agent revalidates before writing.
+- Backups and local audit logging are handled by the PC agent.
+- The Admin Sync Token is entered in the browser session and stored only in sessionStorage.
+- The public Supabase publishable key is not a secret; Admin and PC API tokens remain private.
+- No Master Excel files or workbook contents are committed to GitHub.
 
 ## Deployment
 - Vercel project: `kallyanpur-center-dashboard`
 - Root directory: `dashboard-v2`
-- Git branch: `readonly-dashboard-v2`
-- Static PWA shell and Vercel API routes are configured.
-
-## Remaining first-time setup
-The Dropbox App Key must be added to Vercel as `DROPBOX_APP_KEY`. Then Admin signs in, selects **Connect Dropbox**, authorizes the app in Dropbox, and pastes the one-time authorization code. The refresh token is then stored centrally so the office PC does not need to remain online and instructors do not need their own Dropbox connection.
+- Production branch remains `readonly-dashboard-v2` until the preview is validated and the change is merged.
+- The current UI change is developed on `kumon-sync-only-dashboard`.

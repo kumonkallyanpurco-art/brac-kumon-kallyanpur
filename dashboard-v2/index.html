@@ -1,10 +1,222 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#123b5d"><meta name="description" content="Private read-only center information dashboard">
-<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/styles.css">
-<title>Kallyanpur Center</title>
+<meta name="theme-color" content="#e7f1fb"><title>Kumon Cloud Sync Dashboard</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17324b;background:#f3f7fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:760px;margin:auto;padding:18px 14px 40px}.head,.panel{background:#fff;border:1px solid #e1eaf2;border-radius:18px;padding:18px;margin-bottom:14px}.head{background:#e7f1fb}.head h1{margin:0 0 4px;font-size:24px}.muted{color:#6d8498;font-size:13px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;font-weight:650}.field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #ccd9e5;border-radius:10px;font:inherit;background:white}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.btn{border:0;border-radius:10px;padding:12px 15px;background:#205b91;color:white;font-weight:700;cursor:pointer}.btn.secondary{background:#e8f0f7;color:#24506f}.btn:disabled{opacity:.5;cursor:wait}.status{font-size:13px;color:#61798e;margin-top:10px;white-space:pre-wrap}.error{color:#a12d2d}.good{color:#197044}.item{border-top:1px solid #e5edf4;padding:13px 0}.item:first-child{border-top:0}.item h3{font-size:15px;margin:0 0 5px}.item pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f8fb;border-radius:9px;padding:10px;font-size:12px}.pill{display:inline-block;border-radius:99px;padding:3px 9px;background:#edf2f7;font-size:11px;margin:4px 0}.hidden{display:none!important}@media(max-width:480px){.grid{grid-template-columns:1fr}.wrap{padding:12px 10px 28px}}
+</style>
 </head>
-<body><div id="app" aria-live="polite"></div><script src="/app.js" defer></script></body>
-</html>
+<body><main class="wrap">
+<header class="head"><h1>Kumon Cloud Sync Dashboard</h1><div class="muted">একটি Dashboard · PC ↔ Dropbox ↔ Cloud · Preview → Approval → Backup → Verify</div></header>
+<section class="panel" id="loginPanel">
+  <strong>Admin Sync Access</strong>
+  <div class="muted">আপনার ব্যক্তিগত Sync Admin Token দিন। এটি শুধু এই Browser Session-এ থাকবে।</div>
+  <div class="field"><label for="token">Sync Admin Token</label><input id="token" type="password" autocomplete="off" placeholder="Token paste করুন"></div>
+  <button class="btn" id="connect">Connect</button><div class="status" id="loginStatus"></div>
+</section>
+<section id="app" class="hidden">
+  <section class="panel">
+    <div class="grid">
+      <div><strong>PC Sync Status</strong><div id="pcStatus" class="status">Checking…</div></div>
+      <div><strong>Queue Status</strong><div id="queueStatus" class="status">Checking…</div></div>
+    </div>
+    <button class="btn secondary" id="refresh" style="margin-top:12px">Refresh Status</button>
+  </section>
+  <section class="panel">
+    <strong>নতুন পরিবর্তনের অনুরোধ</strong>
+    <div class="muted">প্রথমে PC Excel থেকে Preview তৈরি হবে। এরপর আপনি Preview দেখে Approve করবেন।</div>
+    <div class="field"><label for="operation">কাজ নির্বাচন</label>
+      <select id="operation">
+        <option value="student.mark_attendance">Student Attendance</option>
+        <option value="employee.mark_attendance">Employee Attendance</option>
+        <option value="finance.add_income">Add Income</option>
+        <option value="finance.add_expense">Add Expense</option>
+      </select>
+    </div>
+    <form id="requestForm">
+      <div id="studentFields">
+        <div class="grid">
+          <div class="field"><label>Student ID</label><input name="student_id" required></div>
+          <div class="field"><label>Class Date</label><input name="class_date" type="date" required></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Attendance</label><select name="status"><option>Present</option><option>Absent</option><option>Leave</option></select></div>
+          <div class="field"><label>Remarks</label><input name="remarks"></div>
+        </div>
+      </div>
+      <div id="employeeFields" class="hidden">
+        <div class="grid">
+          <div class="field"><label>Employee Code</label><input name="employee_code"></div>
+          <div class="field"><label>Attendance Date</label><input name="attendance_date" type="date"></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>In Time (e.g. 09:30)</label><input name="in_time" placeholder="09:30"></div>
+          <div class="field"><label>Out Time (e.g. 18:00)</label><input name="out_time" placeholder="18:00"></div>
+        </div>
+      </div>
+      <div id="incomeFields" class="hidden">
+        <div class="grid">
+          <div class="field"><label>Date</label><input name="income_date" type="date"></div>
+          <div class="field"><label>Income Type</label><select name="income_type"><option>Monthly Fee</option><option>Enrollment Fee</option><option>Other</option></select></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Amount (BDT)</label><input name="income_amount" type="number" min="1" step="0.01"></div>
+          <div class="field"><label>Payment Method</label><select name="income_method"><option value="">Select</option><option>Cash</option><option>bKash</option><option>Bank</option><option>Card</option><option>Other</option></select></div>
+        </div>
+        <div class="field"><label>Remarks</label><input name="income_remarks"></div>
+      </div>
+      <div id="expenseFields" class="hidden">
+        <div class="grid">
+          <div class="field"><label>Date</label><input name="expense_date" type="date"></div>
+          <div class="field"><label>Category (Excel list অনুযায়ী)</label><input name="category"></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Amount (BDT)</label><input name="expense_amount" type="number" min="1" step="0.01"></div>
+          <div class="field"><label>Payment Method</label><select name="expense_method"><option value="">Select</option><option>Cash</option><option>bKash</option><option>Bank</option><option>Card</option><option>Other</option></select></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>Details</label><input name="details"></div>
+          <div class="field"><label>Voucher</label><input name="voucher"></div>
+        </div>
+        <div class="grid">
+          <div class="field"><label>For Month (optional)</label><input name="for_month" placeholder="December 2026"></div>
+          <div class="field"><label>Remarks</label><input name="expense_remarks"></div>
+        </div>
+      </div>
+      <button class="btn" id="submitRequest" type="submit">Send for Excel Preview</button>
+      <div class="status" id="formStatus"></div>
+    </form>
+  </section>
+  <section class="panel">
+    <strong>Requests & Approval</strong>
+    <div class="muted">Pending Preview / Pending Approval / Processing / Completed / Conflict</div>
+    <div id="requests" style="margin-top:10px"></div>
+  </section>
+  <section class="panel">
+    <strong>Activity Log</strong>
+    <div class="muted">Request, Preview, Approval ও PC processing-এর সময়ভিত্তিক ইতিহাস</div>
+    <div id="activityLog" style="margin-top:10px"></div>
+  </section>
+</section>
+</main>
+<script>
+const API="https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
+const PUBLIC_KEY="sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
+const TOKEN_KEY="kumon_sync_admin_token";
+let adminToken=sessionStorage.getItem(TOKEN_KEY)||"";
+const $=id=>document.getElementById(id);
+async function call(path,method="GET",body){
+ const r=await fetch(API+path,{method,headers:{authorization:"Bearer "+adminToken,apikey:PUBLIC_KEY,accept:"application/json",...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+ const d=await r.json().catch(()=>({error:"Invalid server response"}));
+ if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+ return d;
+}
+function showOperation(){
+ const op=$("operation").value;
+ const groups=[
+  ["studentFields","student.mark_attendance"],
+  ["employeeFields","employee.mark_attendance"],
+  ["incomeFields","finance.add_income"],
+  ["expenseFields","finance.add_expense"]
+ ];
+ for(const [id,key] of groups){
+  const active=op===key,group=$(id);
+  group.classList.toggle("hidden",!active);
+  group.querySelectorAll("input,select,textarea").forEach(control=>{
+   control.disabled=!active;
+   control.required=active && (
+    (key==="student.mark_attendance" && ["student_id","class_date"].includes(control.name)) ||
+    (key==="employee.mark_attendance" && ["employee_code","attendance_date"].includes(control.name)) ||
+    (key==="finance.add_income" && ["income_date","income_amount"].includes(control.name)) ||
+    (key==="finance.add_expense" && ["expense_date","category","expense_amount"].includes(control.name))
+   );
+  });
+ }
+}
+$("operation").addEventListener("change",showOperation);
+function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+async function refresh(){
+ const d=await call("/status");
+ const now=Date.now();
+ const device=(d.devices||[]).sort((a,b)=>new Date(b.last_seen)-new Date(a.last_seen))[0];
+ if(device){
+  const age=(now-new Date(device.last_seen).getTime())/1000;
+  $("pcStatus").textContent=(age<180?"ONLINE":"OFFLINE")+" · "+device.id+" · Last seen "+new Date(device.last_seen).toLocaleString();
+  $("pcStatus").className="status "+(age<180?"good":"error");
+ }else{$("pcStatus").textContent="PC Agent has not connected yet";$("pcStatus").className="status error";}
+ const counts={};(d.requests||[]).forEach(x=>counts[x.status]=(counts[x.status]||0)+1);
+ $("queueStatus").textContent=Object.entries(counts).map(([k,v])=>k+": "+v).join(" · ")||"No requests";
+ const root=$("requests");root.replaceChildren();
+ const items=d.requests||[];
+ if(!items.length){root.textContent="এখনো কোনো request নেই।";}
+ const activityRoot=$("activityLog");activityRoot.replaceChildren();
+ const activity=[];
+ for(const item of items){
+  const add=(when,label)=>{if(when)activity.push({when:new Date(when),label,id:item.id,operation:item.operation,record:item.record_key,status:item.status});};
+  add(item.requested_at,"Request created");
+  add(item.previewed_at,"PC Preview generated");
+  add(item.approved_at,"Admin approved");
+  add(item.started_at,"PC processing started");
+  add(item.completed_at,"Processing finished");
+ }
+ activity.sort((a,b)=>b.when-a.when);
+ if(!activity.length){activityRoot.textContent="এখনো কোনো activity নেই।";}
+ for(const event of activity.slice(0,100)){
+  const row=document.createElement("div");row.className="item";
+  const title=document.createElement("h3");title.textContent=event.label+" · "+event.operation;row.appendChild(title);
+  const meta=document.createElement("div");meta.className="muted";meta.textContent=event.when.toLocaleString()+" · "+event.record+" · "+event.status;row.appendChild(meta);
+  activityRoot.appendChild(row);
+ }
+ for(const item of items){
+  const box=document.createElement("div");box.className="item";
+  const h=document.createElement("h3");h.textContent=item.operation+" · "+item.record_key;box.appendChild(h);
+  const meta=document.createElement("div");meta.className="muted";meta.textContent=item.workbook+" · "+item.status+" · "+new Date(item.requested_at).toLocaleString();box.appendChild(meta);
+  if(item.preview){
+   const pre=document.createElement("pre");pre.textContent=JSON.stringify(item.preview,null,2);box.appendChild(pre);
+  }
+  if(item.status==="pending_approval" && item.preview && Array.isArray(item.preview.rows) && item.preview.rows.length){
+   const btn=document.createElement("button");btn.className="btn";btn.textContent="Approve this Excel change";
+   btn.addEventListener("click",async()=>{
+    if(!confirm("আপনি কি Preview দেখে এই পরিবর্তনটি Excel-এ লেখার অনুমতি দিচ্ছেন?"))return;
+    btn.disabled=true;btn.textContent="Approving…";
+    try{await call("/requests/"+item.id+"/approve","POST",{});await refresh();}
+    catch(e){btn.disabled=false;btn.textContent="Approve this Excel change";alert(e.message);}
+   });box.appendChild(btn);
+  }
+  root.appendChild(box);
+ }
+}
+$("connect").addEventListener("click",async()=>{
+ adminToken=$("token").value.trim();$("loginStatus").textContent="Connecting…";
+ try{await call("/status");sessionStorage.setItem(TOKEN_KEY,adminToken);$("loginPanel").classList.add("hidden");$("app").classList.remove("hidden");await refresh();}
+ catch(e){$("loginStatus").textContent=e.message;$("loginStatus").className="status error";}
+});
+$("refresh").addEventListener("click",()=>refresh().catch(e=>alert(e.message)));
+$("requestForm").addEventListener("submit",async e=>{
+ e.preventDefault();const op=$("operation").value;const f=new FormData(e.currentTarget);let payload={},workbook="",record="";
+ if(op==="student.mark_attendance"){
+  payload={student_id:String(f.get("student_id")).trim(),class_date:f.get("class_date"),status:f.get("status"),remarks:String(f.get("remarks")||"")};
+  workbook="Kallyanpur_Student_History_Tracker.xlsx";record=payload.student_id+":"+payload.class_date;
+ }else if(op==="employee.mark_attendance"){
+  payload={employee_code:String(f.get("employee_code")).trim(),attendance_date:f.get("attendance_date"),in_time:String(f.get("in_time")||""),out_time:String(f.get("out_time")||"")};
+  workbook="BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx";record=payload.employee_code+":"+payload.attendance_date;
+ }else if(op==="finance.add_income"){
+  payload={date:f.get("income_date"),income_type:f.get("income_type"),amount_bdt:Number(f.get("income_amount")),payment_method:String(f.get("income_method")||""),remarks:String(f.get("income_remarks")||"")};
+  workbook="Kumon_Kallyanpur_Financial_Management.xlsx";record="income:"+crypto.randomUUID();
+ }else{
+  payload={date:f.get("expense_date"),category:String(f.get("category")||"").trim(),amount_bdt:Number(f.get("expense_amount")),payment_method:String(f.get("expense_method")||""),details:String(f.get("details")||""),voucher:String(f.get("voucher")||""),remarks:String(f.get("expense_remarks")||""),for_month:String(f.get("for_month")||"")};
+  workbook="Kumon_Kallyanpur_Financial_Management.xlsx";record="expense:"+crypto.randomUUID();
+ }
+ $("submitRequest").disabled=true;$("formStatus").textContent="Sending request…";
+ try{
+  const d=await call("/requests","POST",{idempotency_key:crypto.randomUUID(),operation:op,workbook,record_key:record,payload});
+  $("formStatus").textContent=d.duplicate?"This request already exists.":"Request created. PC will prepare the real Excel preview.";
+  $("formStatus").className="status good";e.currentTarget.reset();showOperation();await refresh();
+ }catch(err){$("formStatus").textContent=err.message;$("formStatus").className="status error";}
+ finally{$("submitRequest").disabled=false;}
+});
+if(adminToken){$("token").value=adminToken;$("connect").click();}
+showOperation();
+</script>
+</body></html>
