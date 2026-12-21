@@ -781,7 +781,7 @@ export default async function handler(req, res) {
       }
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
-    const asksWorkbookProcedure = /(?:কীভাবে|কিভাবে|কোনভাবে|প্রক্রিয়া|প্রক্রিয়া|পদ্ধতি|নিয়ম|নিয়ম|policy|procedure|process|how\\s+(?:is|are|do|does|to)\\b)/i.test(message);
+    const asksWorkbookProcedure = /(?:কীভাবে|কিভাবে|কোনভাবে|প্রক্রিয়া|প্রক্রিয়া|পদ্ধতি|নিয়ম|নিয়ম|policy|procedure|process|how\s+(?:is|are|do|does|to)\b)/i.test(message);
     const asksPayrollOrLeave = containsAny(m, ["salary", "payroll", "বেতন", "beton", "betan", "leave", "ছুটি", "leave balance", "leave tracker", "leave history"]);
     if (asksPayrollOrLeave && !asksWorkbookProcedure) {
       const answer = await answerWorkbookSearch(req, message, previousMessage);
