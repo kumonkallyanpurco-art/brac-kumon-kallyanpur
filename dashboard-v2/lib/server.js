@@ -124,3 +124,39 @@ export async function readSheet(req,book,sheet){
  }
  return {rows,attendanceSummary,range:ws["!ref"]};
 }
+
+
+// Read every worksheet from the selected Dropbox workbook for grounded assistant retrieval.
+// Workbook bytes remain server-side; callers should pass only relevant matching rows to Gemini.
+export async function readAllSheets(req, book) {
+  const cfg = BOOKS[book];
+  if (!cfg) throw new Error("Workbook not available.");
+  let cached = workbookMemo.get(book);
+  if (!cached || cached.expiresAt < Date.now()) {
+    let pending = workbookPromises.get(book);
+    if (!pending) {
+      pending = (async () => {
+        const access = await dropboxAccessToken();
+        const r = await fetch("https://content.dropboxapi.com/2/files/download", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + access, "Dropbox-API-Arg": JSON.stringify({ path: FOLDER + cfg.file }) }
+        });
+        if (!r.ok) throw new Error("Dropbox workbook download failed (" + r.status + ").");
+        const wb = XLSX.read(Buffer.from(await r.arrayBuffer()), { type: "buffer", cellDates: true });
+        const entry = { wb, expiresAt: Date.now() + WORKBOOK_CACHE_MS };
+        workbookMemo.set(book, entry);
+        return entry;
+      })();
+      workbookPromises.set(book, pending);
+    }
+    try { cached = await pending; } finally { workbookPromises.delete(book); }
+  }
+  return cached.wb.SheetNames.map((name) => {
+    const ws = cached.wb.Sheets[name];
+    if (!ws || !ws["!ref"]) return { name, rows: [], range: "" };
+    const range = XLSX.utils.decode_range(ws["!ref"]);
+    range.e.r = Math.min(range.e.r, 4999);
+    range.e.c = Math.min(range.e.c, 79);
+    return { name, rows: XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false, range }), range: ws["!ref"] };
+  });
+}
