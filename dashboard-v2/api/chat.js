@@ -5,7 +5,7 @@ const SYNC_API = "https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sy
 const PUBLIC_KEY = "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
 // Offline multilingual normalizer: English, Bangla and common Banglish spellings.
 const BENGALISH = {
-  ami:"আমি", amar:"আমার", amr:"আমার", amder:"আমাদের", amader:"আমাদের", shob:"সব", sob:"সব", koi:"কত", koyjon:"কতজন", apni:"আপনি", tumi:"তুমি", tomar:"তোমার",
+  ami:"আমি", amar:"আমার", amr:"আমার", amder:"আমাদের", amader:"আমাদের", shob:"সব", sob:"সব", koi:"কত", koyjon:"কতজন", jon:"জন", apni:"আপনি", tumi:"তুমি", tomar:"তোমার",
   er:"এর", r:"এর", ta:"টা", ke:"কে", ki:"কি", keno:"কেন", kothay:"কোথায়", kobe:"কবে",
   aj:"today", aaj:"today", ajke:"today", ajker:"today", aajke:"today", today:"today",
   kal:"tomorrow", kalke:"tomorrow", kalkay:"tomorrow", agamikal:"tomorrow", tomorrow:"tomorrow",
