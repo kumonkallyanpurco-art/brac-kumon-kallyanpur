@@ -317,12 +317,12 @@ async function answerAchievementTests(req, message, previousMessage = "") {
   // stable identity/event columns first; optional test columns are read when present.
   const history = table(data.rows, ["studentid", "eventtype", "subject"]);
   const tests = history.records.filter((r) =>
-    String(pick(r, "studentid")).replace(/\\s/g, "") === String(pick(student, "studentid")).replace(/\\s/g, "") &&
+    String(pick(r, "studentid")).replace(/\s/g, "") === String(pick(student, "studentid")).replace(/\s/g, "") &&
     norm(pick(r, "eventtype")).includes("achievementtest")
   ).sort((a, b) => {
     const parseDate = (value) => {
       const raw = String(value || "").trim();
-      const match = raw.match(/^(\\d{1,2})[-/]([A-Za-z]{3})[-/](\\d{4})$/);
+      const match = raw.match(/^(\d{1,2})[-/]([A-Za-z]{3})[-/](\d{4})$/);
       if (match) return new Date(Date.parse(match[2] + " " + match[1] + ", " + match[3]));
       const parsed = new Date(raw);
       return Number.isFinite(parsed.getTime()) ? parsed : new Date(0);
