@@ -24,6 +24,12 @@ const fields: Record<string,string[]> = {
   "finance.add_income": ["date","income_type","amount_bdt","payment_method","remarks"],
   "finance.add_expense": ["date","category","amount_bdt","payment_method","voucher","remarks","for_month","details"]
 };
+const expectedBook: Record<string,string> = {
+  "student.mark_attendance": "Kallyanpur_Student_History_Tracker.xlsx",
+  "employee.mark_attendance": "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx",
+  "finance.add_income": "Kumon_Kallyanpur_Financial_Management.xlsx",
+  "finance.add_expense": "Kumon_Kallyanpur_Financial_Management.xlsx"
+};
 const required: Record<string,string[]> = {
   "student.mark_attendance": ["student_id","class_date","status"],
   "employee.mark_attendance": ["employee_code","attendance_date"],
@@ -58,6 +64,8 @@ function validate(op: string, p: any): string|null {
   if (!p || typeof p !== "object" || Array.isArray(p)) return "Payload must be an object";
   if (Object.keys(p).some(k => !allowed.includes(k))) return "Unexpected payload field";
   if ((required[op] || []).some(k => p[k] === undefined || p[k] === null || p[k] === "")) return "Missing required field";
+  if (op === "student.mark_attendance" && !["Present","Absent","Leave"].includes(String(p.status))) return "Invalid attendance status";
+  if (op === "employee.mark_attendance" && !p.in_time && !p.out_time) return "At least one of In Time or Out Time is required";
   for (const k of ["amount_bdt"]) if (p[k] !== undefined && (!Number.isFinite(Number(p[k])) || Number(p[k]) <= 0)) return "Amount must be positive";
   for (const k of ["date","class_date","attendance_date"]) if (p[k] !== undefined && !validDate(p[k])) return "Date must use YYYY-MM-DD";
   return null;
@@ -82,7 +90,7 @@ Deno.serve(async (req: Request) => {
       const record = String(b.record_key ?? "").trim();
       const err = validate(op,b.payload);
       if (!/^[A-Za-z0-9._:-]{12,100}$/.test(idem)) return reply({error:"Invalid idempotency key"},400);
-      if (!books.has(book)) return reply({error:"Unknown master workbook"},400);
+      if (!books.has(book) || expectedBook[op] !== book) return reply({error:"Operation/workbook mapping mismatch"},400);
       if (!record || record.length > 160) return reply({error:"Invalid record key"},400);
       if (err) return reply({error:err},400);
       const {data:old} = await db.from("sync_requests").select("id,status,idempotency_key").eq("idempotency_key",idem).maybeSingle();
@@ -173,6 +181,8 @@ Deno.serve(async (req: Request) => {
       const b = await jsonBody(req,4096);
       const device = String(b.device_id ?? "").trim();
       if (!/^[A-Za-z0-9._-]{3,80}$/.test(device)) return reply({error:"Invalid device"},400);
+      const {error: leaseError} = await db.rpc("requeue_stale_sync_requests",{p_minutes:20});
+      if (leaseError) throw leaseError;
       const {error} = await db.from("sync_devices").upsert({
         id:device,app_version:String(b.app_version ?? "unknown").slice(0,40),status:"online",
         last_seen:new Date().toISOString(),last_sync_at:b.last_sync_at ?? null,
