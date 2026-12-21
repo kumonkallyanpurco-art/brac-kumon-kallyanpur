@@ -702,6 +702,12 @@ export default async function handler(req, res) {
     if (containsAny(norm(message), ["cancel", "বাদ", "না", "অনুমোদন নয়"]) && req.body?.pending_request_id) {
       return send(res, 200, { answer: "আপনি Approval দেননি। Excel-এ কোনো পরিবর্তন হবে না। Pending Preview request-টি queue-তে থাকবে, কিন্তু অনুমোদন ছাড়া লেখা হবে না।", mode: "read_only" });
     }
+    if (looksLikeUnsupportedChange(message)) {
+      return send(res, 200, {
+        answer: "এই ধরনের Excel পরিবর্তন এখনো Assistant-এ সমর্থিত নয়। কোনো Preview বা Approval request তৈরি করা হয়নি এবং Excel-এ কোনো পরিবর্তন করা হয়নি।",
+        mode: "read_only"
+      });
+    }
     if (looksLikeChange(message)) {
       if (parseAttendanceStatus(message)) {
         const result = await createAttendanceRequest(req, message, role);
@@ -748,13 +754,7 @@ export default async function handler(req, res) {
         return send(res, 200, { answer: answer || await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: answer ? "Dropbox Excel · All worksheets" : "Gemini · Workbook structure" });
       }
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
-        if (looksLikeUnsupportedChange(message)) {
-      return send(res, 200, {
-        answer: "এই ধরনের Excel পরিবর্তন এখনো Assistant-এ সমর্থিত নয়। কোনো Preview বা Approval request তৈরি করা হয়নি এবং Excel-এ কোনো পরিবর্তন করা হয়নি।",
-        mode: "read_only"
-      });
-    }
-    if (looksLikeChange(message)) {
+        if (looksLikeChange(message)) {
           const result = await createEmployeeAttendanceRequest(req, message, role);
           return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
         }
