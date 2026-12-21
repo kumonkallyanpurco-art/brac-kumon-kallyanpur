@@ -165,6 +165,22 @@ async function answerStudent(req, message) {
   if (candidates.length > 1) return "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n");
   return formatStudent(candidates[0]);
 }
+async function answerAchievementTests(req, message) {
+  const profile = await readStudentProfile(req);
+  const students = matchByName(profile.records, message, "studentid", "studentname");
+  if (!students.length) return "এই নামে কোনো শিক্ষার্থী খুঁজে পাইনি। নামের একটি স্বতন্ত্র অংশ বা Student ID দিয়ে বলুন।";
+  if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n");
+  const student = students[0];
+  const data = await readSheet(req, "students", "Student History");
+  const history = table(data.rows, ["eventdate", "studentid", "studentname", "eventtype", "subject", "testlevel", "testresult"]);
+  const tests = history.records.filter((r) =>
+    pick(r, "studentid") === pick(student, "studentid") &&
+    norm(pick(r, "eventtype")) === "achievementtest"
+  ).sort((a, b) => new Date(a.eventdate) - new Date(b.eventdate));
+  if (!tests.length) return pick(student, "studentname") + " (" + pick(student, "studentid") + ")-এর Student History-তে কোনো Achievement Test entry পাওয়া যায়নি।";
+  return pick(student, "studentname") + " · " + pick(student, "studentid") + "\\nAchievement Test (" + tests.length + "টি):\\n" +
+    tests.map((r) => "• " + pick(r, "eventdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\\n");
+}
 async function answerEmployees(req, namesOnly = false) {
   const data = await readSheet(req, "employees", "Employee Master");
   const { records } = table(data.rows, ["employeeid", "employeename"]);
@@ -360,6 +376,8 @@ export default async function handler(req, res) {
     if (containsAny(m, ["income", "expense", "finance", "financial", "আয়", "খরচ", "লাভ", "লোকসান", "royalty"])) {
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
+    const asksAchievement = containsAny(m, ["achievement", "achivment", "achivement", "achievementtest", "test date", "test history", "পরীক্ষা", "টেস্ট"]);
+    if (asksAchievement) return send(res, 200, { answer: await answerAchievementTests(req, message), mode: "read_only", source: "Dropbox Excel · Student History" });
     // Carry the last student context into short follow-ups such as "id ta bolo", "sudhu id", or "details".
     const studentFollowUp = /^(?:(?:student|tar|or|o|the) +)?(?:id|student id|আইডি|নম্বর)(?: +(?:ta|টা|bolo|bolen|dao|den|দাও|দিন))?$/.test(followUpText) ||
       /^(?:sudhu|shudhu|only|just) +(?:id|student id|আইডি|নম্বর)$/.test(followUpText) ||
