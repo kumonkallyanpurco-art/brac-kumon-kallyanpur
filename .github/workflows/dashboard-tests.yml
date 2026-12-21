@@ -16,5 +16,7 @@ jobs:
           node-version: 22
       - name: Install dashboard dependencies
         run: npm install --prefix dashboard-v2 --no-audit --no-fund
+      - name: Check browser script syntax
+        run: npm run check --prefix dashboard-v2
       - name: Run authentication and access-control tests
         run: npm test --prefix dashboard-v2
