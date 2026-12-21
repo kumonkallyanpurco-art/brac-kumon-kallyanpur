@@ -66,6 +66,11 @@ function currentDhakaTime() {
   const day = new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", weekday: "long" }).format(now);
   return "এখন বাংলাদেশ সময় " + time + "।\\n" + date + " · " + day;
 }
+function isGreeting(message) {
+  const s = norm(message);
+  return /^(hi|hii|hello|hellooo|hey|হাই|হ্যালো|সালাম|আসসালামুয়ালাইকুম|আসসালামুআলাইকুম|kmnaso|kemonacho|kemonaso|kmn acho|kemon acho|howareyou|howareyoudoing|whatsup)$/.test(s) ||
+    /^(assalamualaikum|assalamu alaikum|salamualaikum|salam)$/.test(String(message || "").toLowerCase().trim().replace(/[!?.,،؛:]/g, ""));
+}
 function asksCurrentTime(message) {
   const s = norm(message);
   return containsAny(s, [
@@ -416,6 +421,10 @@ export default async function handler(req, res) {
     }
     if (asksCurrentTime(message)) {
       return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time" });
+    }
+    // Handle ordinary greetings before AI classification or the student-name fallback.
+    if (isGreeting(message)) {
+      return send(res, 200, { answer: "আমি ভালো আছি, ধন্যবাদ! 😊 আপনার Kumon Assistant হিসেবে কীভাবে সাহায্য করতে পারি?", mode: "read_only", source: "Kumon Assistant" });
     }
     const m = norm(message);
     const hasWeekday = ["saturday","sunday","monday","tuesday","wednesday","thursday","friday","শনিবার","রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার"].some((d) => m.includes(norm(d)));
