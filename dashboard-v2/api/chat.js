@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { getRole, readSheet, readAllSheets, send } from "../lib/server.js";
+import { BOOKS, getRole, readSheet, readAllSheets, send } from "../lib/server.js";
+import { searchWorkbookRows } from "../lib/workbook-search.js";
 
 const SYNC_API = "https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
 const PUBLIC_KEY = "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
@@ -541,6 +542,33 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   if (!answer) throw new Error("Gemini কোনো উত্তর দেয়নি।");
   return answer;
 }
+
+async function answerWorkbookSearch(req, message, previousMessage = "") {
+  const books = ["students", "fees", "employees", "finance"];
+  const loaded = await Promise.all(books.map(async (book) => ({
+    key: book,
+    title: BOOKS[book]?.title || book,
+    sheets: await readAllSheets(req, book)
+  })));
+  const shortFollowUp = String(message || "").trim().split(/\s+/).length <= 4;
+  const query = shortFollowUp && previousMessage
+    ? String(previousMessage) + " " + String(message)
+    : String(message || "");
+  const matches = searchWorkbookRows(loaded, query, norm, 8);
+  if (!matches.length) return null;
+
+  const details = matches.map((match, index) => {
+    const fields = Object.entries(match.record).slice(0, 10)
+      .map(([key, value]) => key + ": " + value).join(" · ");
+    return (index + 1) + ". " + match.title + " / " + match.sheet +
+      " / Excel Row " + match.rowNumber + "\n" + fields;
+  });
+  const more = matches.length >= 8
+    ? "\n\nআরও মিল থাকতে পারে। নির্দিষ্ট ID বা Sheet-এর নাম দিলে আরও নির্ভুলভাবে খুঁজব।"
+    : "";
+  return "Excel-এর সব Sheet থেকে মিলে যাওয়া তথ্য:\n\n" + details.join("\n\n") + more;
+}
+
 function parseAttendanceStatus(message) {
   const s = norm(message);
   if (containsAny(s, ["leave", "ছুটি", "লিভ"])) return "Leave";
@@ -709,7 +737,8 @@ export default async function handler(req, res) {
     }
     if (containsAny(m, ["employee", "কর্মচারী", "কর্মী", "staff", "teacher"])) {
       if (containsAny(m, ["salary", "beton", "বেতন", "leave balance", "leave tracker", "ছুটির হিসাব", "leave history"])) {
-        return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
+        const answer = await answerWorkbookSearch(req, message, previousMessage);
+        return send(res, 200, { answer: answer || await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: answer ? "Dropbox Excel · All worksheets" : "Gemini · Workbook structure" });
       }
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
         if (looksLikeChange(message)) {
@@ -748,15 +777,21 @@ export default async function handler(req, res) {
       }
     }
     // Deterministic student-name fallback: still works when Gemini intent classification is unavailable.
+    const asksStudentHistory = containsAny(m, ["history", "ইতিহাস", "attendance", "উপস্থিতি", "record", "রেকর্ড"]);
     const studentLookupCue = containsAny(m, ["student", "শিক্ষার্থী", "ছাত্র", "details", "detail", "profile", "বিস্তারিত", "তথ্য", "level", "লেভেল", "subject", "বিষয়"]);
-    if (studentLookupCue) {
+    if (studentLookupCue && !asksStudentHistory) {
       const profile = await readStudentProfile(req);
       const candidates = matchByName(profile.records, message, "studentid", "studentname");
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
       if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
     }
+    if (asksStudentHistory) {
+      const answer = await answerWorkbookSearch(req, message, previousMessage);
+      if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
+    }
     // General subject-count questions use the Fee Tracker formula result, not Student Database.
-    if (containsAny(m, ["subject", "বিষয়", "বিষয়"])) {
+    if (containsAny(m, ["subject", "বিষয়", "বিষয়"]) &&
+        containsAny(m, ["total", "count", "কত", "কয়", "কয়", "মোট", "koto", "koyta", "koyjon", "subjectcount"])) {
       return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Fee Tracker" });
     }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
@@ -767,7 +802,9 @@ export default async function handler(req, res) {
     if (aiIntent === "achievement_tests") return send(res, 200, { answer: await answerAchievementTests(req, message, previousMessage), mode: "read_only", source: "Dropbox Excel · Student History" });
     if (aiIntent === "student_lookup") return send(res, 200, { answer: await answerStudent(req, message), mode: "read_only", source: "Dropbox Excel · Student Profile" });
     if (aiIntent === "finance_report") return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
-    return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
+    const workbookAnswer = await answerWorkbookSearch(req, message, previousMessage);
+    if (workbookAnswer) return send(res, 200, { answer: workbookAnswer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
+    return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Workbook structure" });
   } catch (error) {
     return send(res, 502, { error: error?.message || "Excel data could not be read from Dropbox or Sync." });
   }
