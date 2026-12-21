@@ -450,6 +450,22 @@ async function answerEmployees(req, namesOnly = false) {
     pick(r, "designation") + " · " + pick(r, "officeintime") + "–" + pick(r, "officeouttime")
   ).join("\n");
 }
+async function answerEmployeeAttendanceSummary(req, message) {
+  const data = await readSheet(req, "employees", "Monthly Report");
+  const list = data.attendanceSummary || [];
+  if (!list.length) return "Employee Monthly Report থেকে attendance summary পাওয়া যায়নি।";
+  const s = norm(message);
+  const kind = containsAny(s, ["absent", "অনুপস্থিত"]) ? "absent" :
+    containsAny(s, ["leave", "ছুটি", "chuti"]) ? "leave" :
+    containsAny(s, ["late", "দেরি"]) ? "late" :
+    containsAny(s, ["present", "উপস্থিত"]) ? "present" : "";
+  const filtered = kind ? list.filter((r) => Number(String(r[kind] || "0").replace(/,/g, "")) > 0) : list;
+  const label = kind === "absent" ? "Absent" : kind === "leave" ? "Leave" : kind === "late" ? "Late" : kind === "present" ? "Present" : "Attendance";
+  if (!filtered.length) return "নির্বাচিত Monthly Report-এ " + label + " পাওয়া যায়নি।";
+  return "Employee " + label + " · Monthly Report (Excel selected period)\n" +
+    filtered.map((r) => "• " + r.name + " · Present " + r.present + " · Absent " + r.absent + " · Late " + r.late + " · Leave " + r.leave).join("\n");
+}
+
 async function answerFinance(req, message, role) {
 
   const s = norm(message);
@@ -694,8 +710,11 @@ export default async function handler(req, res) {
         return send(res, 200, { answer: await geminiAnswerFromExcel(req, message, previousMessage), mode: "read_only", source: "Gemini · Dropbox Excel knowledge" });
       }
       if (containsAny(m, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"])) {
-        const result = await createEmployeeAttendanceRequest(req, message, role);
-        return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+        if (looksLikeChange(message)) {
+          const result = await createEmployeeAttendanceRequest(req, message, role);
+          return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+        }
+        return send(res, 200, { answer: await answerEmployeeAttendanceSummary(req, message), mode: "read_only", source: "Dropbox Excel · Employee Monthly Report" });
       }
       return send(res, 200, { answer: await answerEmployees(req), mode: "read_only", source: "Dropbox Excel · Employee Master" });
     }
