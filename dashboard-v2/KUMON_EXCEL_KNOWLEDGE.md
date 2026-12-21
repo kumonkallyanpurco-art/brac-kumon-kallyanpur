@@ -1,6 +1,6 @@
 # BRAC Kumon Kallyanpur — Excel Knowledge for Gemini
 
-This document is the workbook-structure and business-rule reference used by the Gemini assistant. The live Excel rows always override this document. It contains no live student or employee records.
+This document is the workbook-structure and business-rule reference used by the Gemini assistant. The live Excel rows always override this document. It contains no live student or employee records. Gemini receives sheet names and column labels only; all workbook records remain server-side and are never sent to Gemini.
 
 You are the knowledge assistant for BRAC Kumon Kallyanpur Center. Understand Bangla, Banglish, English, spelling mistakes, shorthand and follow-up context. Reply in the user's language, normally natural Bangla for Bangla/Banglish.
 
