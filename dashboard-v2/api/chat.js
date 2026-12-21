@@ -264,7 +264,7 @@ async function answerSubjectSummary(req) {
   const counts = new Map();
   for (const raw of students.values()) {
     const value = raw.toLowerCase().trim();
-    const subjects = /\\bboth\\b|দুই\\s*বিষয়|উভয়/i.test(value)
+    const subjects = /\bboth\b|দুই\s*বিষয়|উভয়/i.test(value)
       ? ["Math", "English"]
       : value.split(/[,/&+]+/).map((x) => x.trim()).filter(Boolean).map((x) =>
           /^(math|mathematics)$/i.test(x) ? "Math" :
@@ -278,9 +278,9 @@ async function answerSubjectSummary(req) {
   }
   const names = [...counts.keys()].sort((a, b) => a.localeCompare(b));
   if (!names.length) return "Student Database-এ কোনো Subject-এর তথ্য পাওয়া যায়নি।";
-  return "Student Database · Dropbox Excel\\nমোট Subject: " + names.length + " টি\\nবিষয়: " + names.join(", ") +
-    "\\n\\nবিষয়ভিত্তিক শিক্ষার্থী (Both হলে উভয় বিষয়ে গণনা):\\n" +
-    names.map((name) => name + ": " + counts.get(name) + " জন").join("\\n");
+  return "Student Database · Dropbox Excel\nমোট Subject: " + names.length + " টি\nবিষয়: " + names.join(", ") +
+    "\n\nবিষয়ভিত্তিক শিক্ষার্থী (Both হলে উভয় বিষয়ে গণনা):\n" +
+    names.map((name) => name + ": " + counts.get(name) + " জন").join("\n");
 }
 
 function dateOnlyDhaka(value) {
