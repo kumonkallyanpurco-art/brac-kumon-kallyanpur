@@ -9,11 +9,13 @@ create table if not exists public.sync_requests (
   workbook text not null,
   record_key text not null,
   payload jsonb not null,
-  status text not null default 'pending_approval'
-    check (status in ('pending_approval','approved','processing','completed','conflict','failed')),
+  status text not null default 'pending_preview'
+    check (status in ('pending_preview','previewing','pending_approval','approved','processing','completed','conflict','failed')),
   requested_by text not null default 'dashboard',
   approved_by text,
   requested_at timestamptz not null default now(),
+  preview jsonb,
+  previewed_at timestamptz,
   approved_at timestamptz,
   device_id text,
   started_at timestamptz,
@@ -84,3 +86,29 @@ $$;
 
 revoke all on function public.claim_sync_requests(text, integer) from public, anon, authenticated;
 grant execute on function public.claim_sync_requests(text, integer) to service_role;
+
+create or replace function public.claim_sync_previews(p_device_id text, p_limit integer default 5)
+returns setof public.sync_requests
+language sql
+security definer
+set search_path = public, pg_temp
+as $$
+  with picked as (
+    select id
+    from public.sync_requests
+    where status = 'pending_preview'
+    order by requested_at, id
+    for update skip locked
+    limit greatest(1, least(coalesce(p_limit, 5), 10))
+  )
+  update public.sync_requests r
+  set status = 'previewing',
+      device_id = p_device_id,
+      started_at = now()
+  from picked
+  where r.id = picked.id
+  returning r.*;
+$$;
+
+revoke all on function public.claim_sync_previews(text, integer) from public, anon, authenticated;
+grant execute on function public.claim_sync_previews(text, integer) to service_role;
