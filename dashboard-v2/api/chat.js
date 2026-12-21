@@ -3,7 +3,31 @@ import { getRole, readSheet, send } from "../lib/server.js";
 
 const SYNC_API = "https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
 const PUBLIC_KEY = "sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
-const norm = (v) => String(v ?? "").toLowerCase().normalize("NFKC").replace(/[^a-z0-9\u0980-\u09ff]/g, "");
+// Offline multilingual normalizer: English, Bangla and common Banglish spellings.
+const BENGALISH = {
+  ami:"আমি", amar:"আমার", amr:"আমার", apni:"আপনি", tumi:"তুমি", tomar:"তোমার",
+  er:"এর", r:"এর", ta:"টা", ke:"কে", ki:"কি", keno:"কেন", kothay:"কোথায়", kobe:"কবে",
+  aj:"today", aaj:"today", ajke:"today", ajker:"today", aajke:"today", today:"today",
+  kal:"tomorrow", kalke:"tomorrow", kalkay:"tomorrow", agamikal:"tomorrow", tomorrow:"tomorrow",
+  shonibar:"saturday", robibar:"sunday", shombar:"monday", sombar:"monday",
+  mongolbar:"tuesday", budhbar:"wednesday", brihoshpotibar:"thursday", brihospotibar:"thursday", shukrobar:"friday",
+  kar:"কার", kara:"কারা", karke:"কার", karke:"কার", ke ke:"কে কে",
+  koyjon:"কতজন", koto:"কত", koyta:"কত", ase:"আছে", ache:"আছে", aseche:"আছে",
+  hobe:"হবে", dao:"দাও", den:"দিন", din:"দিন", koro:"কর", koren:"কর", kore:"কর",
+  dekhao:"দেখাও", dekhaw:"দেখাও", bolo:"বলো", bolen:"বলেন", chai:"চাই", lagbe:"লাগবে",
+  student:"student", students:"student", chatro:"শিক্ষার্থী", chatri:"শিক্ষার্থী",
+  employee:"employee", staff:"staff", teacher:"teacher", sir:"teacher", miss:"teacher",
+  betan:"salary", beton:"salary", ay:"income", aay:"income", khoroch:"expense",
+  taka:"taka", tk:"tk", mas:"month", masher:"month", ei:"এই", ei:"এই",
+  level:"level", routine:"routine", class:"class", attendance:"attendance",
+  uposthit:"present", onuposthit:"absent", chuti:"leave"
+};
+const norm = (v) => String(v ?? "").toLowerCase().normalize("NFKC")
+  .replace(/[’']/g, "")
+  .split(/([^a-z0-9\\u0980-\\u09ff]+)/)
+  .map((part) => BENGALISH[part] || part)
+  .join("")
+  .replace(/[^a-z0-9\\u0980-\\u09ff]/g, "");
 const clean = (v) => String(v ?? "").trim();
 const containsAny = (s, words) => words.some((w) => s.includes(norm(w)));
 function table(rows, required) {
