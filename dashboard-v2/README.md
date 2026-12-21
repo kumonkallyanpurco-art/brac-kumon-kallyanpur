@@ -41,5 +41,6 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Do not merge or deploy to the permanent production alias without explicit user approval.
 
 ## Automated checks
-- Run `npm test` from this directory to execute the Admin/Instructor authentication and Dropbox access-control tests.
-- GitHub Actions runs the same test suite for updates to the conversational-assistant branch.
+- Run `npm run check` from this directory to syntax-check the browser app and service worker.
+- Run `npm test` to execute Admin/Instructor authentication, Dropbox OAuth, private workbook-search, unsupported-edit and PWA tests.
+- GitHub Actions runs both checks for updates to the conversational-assistant branch.
