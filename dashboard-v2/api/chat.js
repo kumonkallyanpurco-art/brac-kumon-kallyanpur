@@ -194,15 +194,24 @@ function matchByName(records, message, idKey, nameKey) {
     const idMatchFound = Boolean(idMatch && pick(r, idKey) === idMatch[0]);
     const fullNameMatch = Boolean(name && q.includes(name));
     const exactWordMatch = queryWords.length > 0 && queryWords.every((word) => nameWords.includes(word));
-    const fuzzyWordMatch = queryWords.length > 0 && queryWords.every((word) =>
-      nameWords.some((candidate) => fuzzyNameTokenMatch(word, candidate))
-    );
-    return { record: r, exact: idMatchFound || fullNameMatch || exactWordMatch, fuzzy: fuzzyWordMatch };
+    const fuzzyDistances = queryWords.map((word) => {
+      const distances = nameWords.map((candidate) => {
+        if (word === candidate) return 0;
+        return fuzzyNameTokenMatch(word, candidate) ? editDistance(word, candidate) : Infinity;
+      });
+      return Math.min(...distances);
+    });
+    const fuzzyWordMatch = queryWords.length > 0 && fuzzyDistances.every(Number.isFinite);
+    const fuzzyScore = fuzzyWordMatch ? fuzzyDistances.reduce((sum, distance) => sum + distance, 0) : Infinity;
+    return { record: r, exact: idMatchFound || fullNameMatch || exactWordMatch, fuzzy: fuzzyWordMatch, fuzzyScore };
   });
   // Never dilute a real exact match with a merely similar spelling.
   const exactMatches = names.filter((x) => x.exact).map((x) => x.record);
   if (exactMatches.length) return exactMatches;
-  return names.filter((x) => x.fuzzy).map((x) => x.record);
+  const fuzzyMatches = names.filter((x) => x.fuzzy);
+  if (!fuzzyMatches.length) return [];
+  const bestScore = Math.min(...fuzzyMatches.map((x) => x.fuzzyScore));
+  return fuzzyMatches.filter((x) => x.fuzzyScore === bestScore).map((x) => x.record);
 }
 function formatStudent(r) {
   const name = pick(r, "studentname", "name");
