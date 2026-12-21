@@ -72,13 +72,11 @@ async function readStudentProfile(req) {
 }
 function matchByName(records, message, idKey, nameKey) {
   const q = norm(message);
-  const idMatch = message.match(/\b\d{10}\b/);
+  const idMatch = message.match(/\\b\\d{10}\\b/);
   return records.filter((r) => {
-    const rawName = pick(r, nameKey);
-    const name = norm(rawName);
-    const words = rawName.split(/\s+/).map(norm).filter((w) => w.length > 2);
-    const matchedWords = words.filter((w) => q.includes(w)).length;
-    return (idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)) || matchedWords >= 1;
+    const name = norm(pick(r, nameKey));
+    // Require the complete normalized name or exact ID; never guess from one shared fragment.
+    return Boolean((idMatch && pick(r, idKey) === idMatch[0]) || (name && q.includes(name)));
   });
 }
 function formatStudent(r) {
@@ -143,7 +141,8 @@ async function answerFinance(req, message, role) {
     const { records } = table(dash.rows, ["month", "income"]);
     const month = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", month: "long" }).format(new Date());
     const year = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", year: "numeric" }).format(new Date());
-    const row = records.find((r) => norm(pick(r, "month")) === norm(month));
+    const row = records.find((r) => norm(pick(r, "month")) === norm(month) &&
+      (!pick(r, "year", "financialyear") || pick(r, "year", "financialyear") === year));
     if (!row) return month + " " + year + " মাসের কোনো Financial row পাওয়া যায়নি।";
     return month + " " + year + " · Excel Dashboard\\n" +
       "Income: " + (pick(row, "income") || "—") + "\\n" +
