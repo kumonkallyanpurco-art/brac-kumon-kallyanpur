@@ -250,6 +250,39 @@ async function answerStudentCount(req) {
 }
 
 
+async function answerSubjectSummary(req) {
+  const data = await readSheet(req, "students", "Student Database");
+  const { records } = table(data.rows, ["studentid", "studentname", "subject"]);
+  if (!records.length) return "Student Database-এর Subject কলাম থেকে তথ্য পাওয়া যায়নি।";
+  const students = new Map();
+  for (const r of records) {
+    const id = pick(r, "studentid");
+    const subject = pick(r, "subject");
+    if (!id || !subject || students.has(id)) continue;
+    students.set(id, subject);
+  }
+  const counts = new Map();
+  for (const raw of students.values()) {
+    const value = raw.toLowerCase().trim();
+    const subjects = /\\bboth\\b|দুই\\s*বিষয়|উভয়/i.test(value)
+      ? ["Math", "English"]
+      : value.split(/[,/&+]+/).map((x) => x.trim()).filter(Boolean).map((x) =>
+          /^(math|mathematics)$/i.test(x) ? "Math" :
+          /^(english|eng)$/i.test(x) ? "English" : x
+        );
+    for (const subject of new Set(subjects)) {
+      const label = /^(math|mathematics)$/i.test(subject) ? "Math" :
+        /^(english|eng)$/i.test(subject) ? "English" : subject;
+      counts.set(label, (counts.get(label) || 0) + 1);
+    }
+  }
+  const names = [...counts.keys()].sort((a, b) => a.localeCompare(b));
+  if (!names.length) return "Student Database-এ কোনো Subject-এর তথ্য পাওয়া যায়নি।";
+  return "Student Database · Dropbox Excel\\nমোট Subject: " + names.length + " টি\\nবিষয়: " + names.join(", ") +
+    "\\n\\nবিষয়ভিত্তিক শিক্ষার্থী (Both হলে উভয় বিষয়ে গণনা):\\n" +
+    names.map((name) => name + ": " + counts.get(name) + " জন").join("\\n");
+}
+
 function dateOnlyDhaka(value) {
   const s = String(value || "").trim();
   if (!s) return "";
@@ -657,6 +690,10 @@ export default async function handler(req, res) {
       const candidates = matchByName(profile.records, message, "studentid", "studentname");
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
       if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
+    }
+    // General subject-count/list questions are answered deterministically from Student Database.
+    if (containsAny(m, ["subject", "বিষয়", "বিষয়"])) {
+      return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Student Database" });
     }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
     if (aiIntent === "time") return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time · Gemini intent" });
