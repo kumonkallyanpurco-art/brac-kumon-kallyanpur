@@ -747,9 +747,19 @@ export default async function handler(req, res) {
         }
         return send(res, 200, { answer: await answerEmployeeAttendanceSummary(req, message), mode: "read_only", source: "Dropbox Excel · Employee Monthly Report" });
       }
+      if (containsAny(m, ["attendance", "হাজিরা", "উপস্থিতি"])) {
+        const answer = await answerWorkbookSearch(req, message, previousMessage);
+        if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
+      }
       return send(res, 200, { answer: await answerEmployees(req), mode: "read_only", source: "Dropbox Excel · Employee Master" });
     }
     if (containsAny(m, ["income", "expense", "finance", "financial", "আয়", "খরচ", "লাভ", "লোকসান", "royalty"])) {
+      const asksFinanceDetails = containsAny(m, ["details", "detail", "transaction", "voucher", "লেনদেন", "বিবরণ", "কোন খাতে", "খাতভিত্তিক", "কোথায়", "কোথায়"]) ||
+        /\\b20\\d{2}-\\d{2}-\\d{2}\\b/.test(message);
+      if (asksFinanceDetails) {
+        const answer = await answerWorkbookSearch(req, message, previousMessage);
+        if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
+      }
       return send(res, 200, { answer: await answerFinance(req, message, role), mode: "read_only", source: "Dropbox Excel · Financial Report" });
     }
     const asksAchievement = containsAny(m, ["achievement", "achivment", "achivement", "achievementtest", "test date", "test history", "পরীক্ষা", "টেস্ট"]);
