@@ -483,6 +483,18 @@ async function createAttendanceRequest(req, message, role) {
   });
   return { answer: pick(student, "studentname") + " · " + studentId + "\nতারিখ: " + date + "\nনতুন Attendance: " + status + "\n\nPC Excel থেকে Preview তৈরি হলে এখানে দেখাব। Preview না দেখে কোনো পরিবর্তন হবে না।", pending_request_id: request?.id, request_status: request?.status };
 }
+function parseClockTime(message, kind) {
+  const text = String(message || "");
+  const label = kind === "in" ? "(?:in\\s*time|in)" : "(?:out\\s*time|out)";
+  const match = text.match(new RegExp(label + "\\s*[:=]?\\s*(\\d{1,2})[.:](\\d{2})\\s*(a\\.?m\\.?|p\\.?m\\.?)?", "i"));
+  if (!match) return "";
+  let hour = Number(match[1]), minute = Number(match[2]);
+  const meridiem = (match[3] || "").toLowerCase().replace(/\./g, "");
+  if (minute > 59 || hour > 24 || hour < 0 || (meridiem && (hour < 1 || hour > 12)) || (!meridiem && hour > 23)) return "";
+  if (meridiem === "pm" && hour !== 12) hour += 12;
+  if (meridiem === "am" && hour === 12) hour = 0;
+  return String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+}
 async function createEmployeeAttendanceRequest(req, message, role) {
   if (role !== "admin") return { answer: "Employee Attendance পরিবর্তনের অনুমতি শুধু Admin-এর আছে।" };
   const data = await readSheet(req, "employees", "Employee Master");
@@ -490,8 +502,8 @@ async function createEmployeeAttendanceRequest(req, message, role) {
   const candidates = matchByName(records, message, "employeeid", "employeename");
   if (!candidates.length) return { answer: "Employee-কে নিশ্চিতভাবে খুঁজে পাইনি। নাম বা Employee ID দিন।" };
   if (candidates.length > 1) return { answer: "একাধিক Employee মিলে গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "employeename") + " · " + pick(r, "employeeid")).join("\n") };
-  const inTime = message.match(/(?:in\s*time|in)\s*[:=]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
-  const outTime = message.match(/(?:out\s*time|out)\s*[:=]?\s*(\d{1,2}:\d{2})/i)?.[1] || "";
+  const inTime = parseClockTime(message, "in");
+  const outTime = parseClockTime(message, "out");
   if (!inTime && !outTime) return { answer: pick(candidates[0], "employeename") + " কে চিহ্নিত করেছি। Employee Attendance-এর জন্য In Time বা Out Time দিন (যেমন: In 10:05)। এখনো কোনো request তৈরি হয়নি।" };
   const code = pick(candidates[0], "employeeid");
   const date = dateFromMessage(message);
