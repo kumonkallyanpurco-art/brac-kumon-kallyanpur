@@ -97,11 +97,12 @@
 </main>
 <script>
 const API="https://yqbxmyjypeakuxkjuagq.supabase.co/functions/v1/kumon-sync-api";
+const PUBLIC_KEY="sb_publishable_DD91kcSnwXAdLviElFvm_g_4dELE9rZ";
 const TOKEN_KEY="kumon_sync_admin_token";
 let adminToken=sessionStorage.getItem(TOKEN_KEY)||"";
 const $=id=>document.getElementById(id);
 async function call(path,method="GET",body){
- const r=await fetch(API+path,{method,headers:{authorization:"Bearer "+adminToken,accept:"application/json",...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+ const r=await fetch(API+path,{method,headers:{authorization:"Bearer "+adminToken,apikey:PUBLIC_KEY,accept:"application/json",...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined,cache:"no-store"});
  const d=await r.json().catch(()=>({error:"Invalid server response"}));
  if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
  return d;
