@@ -90,7 +90,9 @@ test("unsupported Excel edits are rejected before any preview request is created
     "update class time to 4pm",
     "add fee payment for Umar",
     "update employee salary",
-    "edit expense category"
+    "edit expense category",
+    "apply leave for Rumpa",
+    "mark royalty paid"
   ];
   for (const role of ["admin", "instructor"]) {
     for (const message of messages) {
