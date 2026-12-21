@@ -127,8 +127,9 @@ async function answerFinance(req, message) {
 }
 function isChangeRequest(m) {
   const s = norm(m);
-  const attendance = containsAny(s, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"]) &&
-    containsAny(s, ["কর", "দাও", "mark", "set", "আজ", "date", "হবে"]);
+  const hasStatus = containsAny(s, ["present", "absent", "leave", "উপস্থিত", "অনুপস্থিত", "ছুটি"]);
+  const asksStatusList = containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]) || /[?？]/.test(m);
+  const attendance = hasStatus && !asksStatusList && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]));
   const level = containsAny(s, ["level", "লেভেল"]) && containsAny(s, ["কর", "দাও", "change", "set", "করে"]);
   const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "যোগ", "দাও", "কর"]);
   return attendance || level || money;
