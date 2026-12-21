@@ -579,7 +579,9 @@ function looksLikeChange(message) {
   const question = /[?？]/.test(message) || containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]);
   const attendance = status && !question && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]) || !containsAny(s, ["কে", "who", "what"]));
   const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "enter", "record", "log", "entry", "যোগ", "দাও", "কর", "লিখে", "নথিভুক্ত"]);
-  return Boolean(attendance || money);
+  const employeeTime = (parseClockTime(message, "in") || parseClockTime(message, "out")) &&
+    !containsAny(s, ["class", "schedule", "student", "ক্লাস", "শিক্ষার্থী", "ছাত্র"]);
+  return Boolean(attendance || money || employeeTime);
 }
 function looksLikeUnsupportedChange(message) {
   if (looksLikeChange(message)) return false;
@@ -711,6 +713,10 @@ export default async function handler(req, res) {
     if (looksLikeChange(message)) {
       if (parseAttendanceStatus(message)) {
         const result = await createAttendanceRequest(req, message, role);
+        return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+      }
+      if (parseClockTime(message, "in") || parseClockTime(message, "out")) {
+        const result = await createEmployeeAttendanceRequest(req, message, role);
         return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
       }
       if (containsAny(norm(message), ["income", "expense", "আয়", "খরচ"])) {
