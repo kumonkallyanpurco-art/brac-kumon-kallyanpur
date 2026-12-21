@@ -213,6 +213,30 @@ async function createEmployeeAttendanceRequest(req, message, role) {
   const request = await createRequest("employee.mark_attendance", "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", code + ":" + date, payload);
   return { answer: pick(candidates[0], "employeename") + " · " + code + "\nতারিখ: " + date + "\nIn: " + (inTime || "—") + " · Out: " + (outTime || "—") + "\n\nPC Excel Preview-এর অপেক্ষায়।", pending_request_id: request?.id, request_status: request?.status };
 }
+
+async function createFinanceRequest(message, role) {
+  if (role !== "admin") return { answer: "Finance পরিবর্তনের অনুমতি শুধু Admin-এর আছে।" };
+  const s = norm(message);
+  const amountText = message.match(/(?:৳|tk\.?\s*)?([0-9][0-9,]*(?:\.\d{1,2})?)/i)?.[1] || "";
+  const amount = Number(amountText.replace(/,/g, ""));
+  if (!amountText || !Number.isFinite(amount) || amount <= 0) return { answer: "কত টাকার Income/Expense হবে তা লিখুন। যেমন: Add expense 1500 Internet." };
+  const date = dateFromMessage(message);
+  const method = containsAny(s, ["bkash", "বিকাশ"]) ? "bKash" : containsAny(s, ["bank", "ব্যাংক"]) ? "Bank" : containsAny(s, ["card"]) ? "Card" : "Cash";
+  if (containsAny(s, ["income", "আয়", "জমা"])) {
+    const type = containsAny(s, ["enrollment", "admission", "ভর্তি"]) ? "Enrollment Fee" :
+      containsAny(s, ["monthly", "মাসিক", "fee", "ফি"]) ? "Monthly Fee" : "Other";
+    const payload = { date, income_type: type, amount_bdt: amount, payment_method: method, remarks: "Requested through Kumon AI chat" };
+    const request = await createRequest("finance.add_income", "Kumon_Kallyanpur_Financial_Management.xlsx", "income:" + date + ":" + type + ":" + amount, payload);
+    return { answer: "Income request তৈরি হয়েছে।\nতারিখ: " + date + "\nধরন: " + type + "\nপরিমাণ: ৳" + amount.toLocaleString("en-BD") + "\nPayment: " + method + "\n\nPC Preview তৈরি হলে দেখাব।", pending_request_id: request?.id, request_status: request?.status };
+  }
+  const categories = ["Salary", "Rent", "Electricity", "Internet", "Chargeable Items", "Email Subscription", "Office Supplies", "Office Panty Expense", "Garbage Fee"];
+  const category = categories.find((x) => s.includes(norm(x)));
+  if (!category) return { answer: "Expense category স্পষ্ট নয়। Excel-এর category থেকে একটি লিখুন: " + categories.join(", ") };
+  const payload = { date, category, amount_bdt: amount, payment_method: method, details: message, remarks: "Requested through Kumon AI chat" };
+  const request = await createRequest("finance.add_expense", "Kumon_Kallyanpur_Financial_Management.xlsx", "expense:" + date + ":" + category + ":" + amount, payload);
+  return { answer: "Expense request তৈরি হয়েছে।\nতারিখ: " + date + "\nCategory: " + category + "\nপরিমাণ: ৳" + amount.toLocaleString("en-BD") + "\nPayment: " + method + "\n\nPC Preview তৈরি হলে দেখাব।", pending_request_id: request?.id, request_status: request?.status };
+}
+
 async function statusForRequest(id) {
   const data = await syncCall("/status");
   const request = (data.requests || []).find((r) => r.id === id);
@@ -244,6 +268,10 @@ export default async function handler(req, res) {
     if (looksLikeChange(message)) {
       if (parseAttendanceStatus(message)) {
         const result = await createAttendanceRequest(req, message, role);
+        return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
+      }
+      if (containsAny(norm(message), ["income", "expense", "আয়", "খরচ"])) {
+        const result = await createFinanceRequest(message, role);
         return send(res, 200, { ...result, mode: result.pending_request_id ? "queued" : "read_only" });
       }
       return send(res, 200, { answer: "পরিবর্তনের নির্দেশ বুঝেছি, কিন্তু এই ধরনের পরিবর্তনের জন্য PC Worker-এর নিরাপদ operation এখনো চালু হয়নি। কোনো Excel পরিবর্তন করা হয়নি।", mode: "read_only" });
