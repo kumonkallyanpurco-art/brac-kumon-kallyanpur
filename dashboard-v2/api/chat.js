@@ -211,7 +211,7 @@ async function answerStudentCount(req) {
     "On Hold: " + onHold.length + " জন\\n" +
     "Discontinued / Inactive: " + discontinued.length + " জন";
 }
-function scheduleDayMatches(value, targetDay) {
+function dateOnlyDhaka(value) {\n  const d = new Date(value);\n  if (!Number.isFinite(d.getTime())) return "";\n  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);\n  const get = (k) => p.find((x) => x.type === k)?.value || "";\n  return get("year") + "-" + get("month") + "-" + get("day");\n}\nfunction scheduleDayMatches(value, targetDay) {
   const order = ["saturday", "sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
   const text = String(value || "").toLowerCase().replace(/[–—]/g, "-").trim();
   const target = targetDay.toLowerCase();
