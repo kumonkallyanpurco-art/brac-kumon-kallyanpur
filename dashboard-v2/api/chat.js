@@ -578,17 +578,17 @@ function looksLikeChange(message) {
   const status = parseAttendanceStatus(message);
   const question = /[?？]/.test(message) || containsAny(s, ["কারা", "কে কে", "কতজন", "দেখাও", "list", "show", "কাদের"]);
   const attendance = status && !question && (containsAny(s, ["কর", "দাও", "mark", "set", "লিখে", "update", "চিহ্নিত"]) || containsAny(s, ["আজ", "today", "তারিখ"]) || !containsAny(s, ["কে", "who", "what"]));
-  const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "যোগ", "দাও", "কর"]);
+  const money = containsAny(s, ["income", "expense", "আয়", "খরচ"]) && containsAny(s, ["add", "enter", "record", "log", "entry", "যোগ", "দাও", "কর", "লিখে", "নথিভুক্ত"]);
   return Boolean(attendance || money);
 }
 function looksLikeUnsupportedChange(message) {
   if (looksLikeChange(message)) return false;
   const s = norm(message);
-  const changeVerb = containsAny(s, ["change", "update", "edit", "add", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ"]);
+  const changeVerb = containsAny(s, ["change", "update", "edit", "add", "enter", "record", "log", "entry", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ", "লিখে", "নথিভুক্ত"]);
   if (!changeVerb) return false;
   const attendance = containsAny(s, ["attendance", "উপস্থিতি", "হাজিরা"]);
   if (attendance) return true; // only status-based attendance writes are currently supported
-  const unsupportedArea = containsAny(s, ["fee", "payment", "subject", "level", "schedule", "class time", "class days", "admission", "profile", "leave", "salary", "royalty", "office cash", "employee status", "student status", "fee rate", "finance", "financial"]);
+  const unsupportedArea = containsAny(s, ["fee", "payment", "subject", "level", "schedule", "class time", "class days", "admission", "profile", "leave", "salary", "royalty", "office cash", "employee status", "student status", "fee rate", "finance", "financial", "income", "expense"]);
   const studentOrEmployeeEdit = containsAny(s, ["student", "শিক্ষার্থী", "employee", "কর্মচারী"]);
   return Boolean(unsupportedArea || studentOrEmployeeEdit);
 }
