@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { findWorkbookHeaderRow, searchWorkbookRows } from "../lib/workbook-search.js";
+import { findWorkbookHeaderRow, rangeStartRow, searchWorkbookRows } from "../lib/workbook-search.js";
 
 const aliases = { betan: "salary", beton: "salary", chuti: "leave", fee: "fee" };
 const normalize = (value) => {
@@ -111,6 +111,22 @@ test("can find a record beyond the former 5,000-row read limit", () => {
   }], "Umar salary", normalize, 8);
   assert.ok(matches.some((match) => match.record["Employee Name"] === "Umar Ibne Arif"));
   assert.equal(matches.find((match) => match.record["Employee Name"] === "Umar Ibne Arif").rowNumber, 5002);
+});
+
+test("reports the actual Excel row when the used range starts below row one", () => {
+  assert.equal(rangeStartRow("B5:E10"), 4);
+  const matches = searchWorkbookRows([{
+    key: "employees", title: "Attendance, Leave & Salary",
+    sheets: [{
+      name: "Employee Master",
+      range: "B5:E10",
+      rows: [
+        ["Employee ID", "Employee Name", "Designation", "Monthly Salary"],
+        ["EMP-001", "Rumpa", "Instructor", "20000"]
+      ]
+    }]
+  }], "Rumpa salary", normalize, 8);
+  assert.equal(matches[0].rowNumber, 6);
 });
 
 test("returns no unrelated records when there is no match", () => {
