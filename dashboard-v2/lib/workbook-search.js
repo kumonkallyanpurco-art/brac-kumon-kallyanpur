@@ -76,8 +76,10 @@ export function searchWorkbookRows(books, message, normalize, limit = 8) {
       const headers = rawHeaders.map((value, index) => clean(value) || ("Column " + (index + 1)));
       const headerText = normalizeText(headers.join(" "));
       const sheetText = normalizeText(sheet.name || "");
+      const bookText = normalizeText(book.title || book.key || "");
       const headerHits = tokens.filter((token) => headerText.includes(token));
       const sheetHits = tokens.filter((token) => sheetText.includes(token));
+      const bookHits = tokens.filter((token) => bookText.includes(token));
 
       for (let index = headerAt + 1; index < rows.length; index++) {
         const row = Array.isArray(rows[index]) ? rows[index] : [];
@@ -87,7 +89,7 @@ export function searchWorkbookRows(books, message, normalize, limit = 8) {
 
         const relevant = rowHits.length > 0 ||
           headerHits.length >= 2 ||
-          (headerHits.length >= 1 && sheetHits.length >= 1) ||
+          (headerHits.length >= 1 && (sheetHits.length >= 1 || bookHits.length >= 1)) ||
           (tokens.length === 1 && sheetHits.length >= 1);
         if (!relevant) continue;
 
