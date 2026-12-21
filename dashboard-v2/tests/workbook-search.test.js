@@ -88,6 +88,20 @@ test("single attendance-column keywords find the relevant register", () => {
   assert.equal(matches[0].record["Absent"], "1");
 });
 
+test("can find a record beyond the former 5,000-row read limit", () => {
+  const rows = [
+    ["Employee ID", "Employee Name", "Monthly Salary"],
+    ...Array.from({ length: 5000 }, (_, index) => ["EMP-" + String(index + 1).padStart(3, "0"), "Other " + index, "1000"]),
+    ["EMP-999", "Umar Ibne Arif", "25000"]
+  ];
+  const matches = searchWorkbookRows([{
+    key: "employees", title: "Attendance, Leave & Salary",
+    sheets: [{ name: "Employee Master", rows }]
+  }], "Umar salary", normalize, 8);
+  assert.ok(matches.some((match) => match.record["Employee Name"] === "Umar Ibne Arif"));
+  assert.equal(matches.find((match) => match.record["Employee Name"] === "Umar Ibne Arif").rowNumber, 5002);
+});
+
 test("returns no unrelated records when there is no match", () => {
   const matches = searchWorkbookRows(books, "NoSuchPerson987", normalize, 8);
   assert.deepEqual(matches, []);
