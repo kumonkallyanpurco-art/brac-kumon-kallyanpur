@@ -369,7 +369,7 @@ export default async function handler(req, res) {
       const priorMatches = matchByName(prior.records, previousMessage, "studentid", "studentname");
       if (priorMatches.length === 1) {
         const student = priorMatches[0];
-        const wantsId = /^(?:(?:student|tar|or|o|the)\\s+)?(?:id|student id|আইডি|নম্বর)/.test(followUpText) || /^(?:sudhu|shudhu|only|just)\\s+(?:id|student id|আইডি|নম্বর)$/.test(followUpText);
+        const wantsId = /^(?:(?:student|tar|or|o|the)[ ]+)?(?:id|student id|আইডি|নম্বর)/.test(followUpText) || /^(?:sudhu|shudhu|only|just)[ ]+(?:id|student id|আইডি|নম্বর)$/.test(followUpText);
         const answer = wantsId
           ? pick(student, "studentname") + " · " + pick(student, "studentid")
           : formatStudent(student);
