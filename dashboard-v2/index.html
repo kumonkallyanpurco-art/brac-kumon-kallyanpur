@@ -114,10 +114,25 @@ async function call(path,method="GET",body){
 }
 function showOperation(){
  const op=$("operation").value;
- $("studentFields").classList.toggle("hidden",op!=="student.mark_attendance");
- $("employeeFields").classList.toggle("hidden",op!=="employee.mark_attendance");
- $("incomeFields").classList.toggle("hidden",op!=="finance.add_income");
- $("expenseFields").classList.toggle("hidden",op!=="finance.add_expense");
+ const groups=[
+  ["studentFields","student.mark_attendance"],
+  ["employeeFields","employee.mark_attendance"],
+  ["incomeFields","finance.add_income"],
+  ["expenseFields","finance.add_expense"]
+ ];
+ for(const [id,key] of groups){
+  const active=op===key,group=$(id);
+  group.classList.toggle("hidden",!active);
+  group.querySelectorAll("input,select,textarea").forEach(control=>{
+   control.disabled=!active;
+   control.required=active && (
+    (key==="student.mark_attendance" && ["student_id","class_date"].includes(control.name)) ||
+    (key==="employee.mark_attendance" && ["employee_code","attendance_date"].includes(control.name)) ||
+    (key==="finance.add_income" && ["income_date","income_amount"].includes(control.name)) ||
+    (key==="finance.add_expense" && ["expense_date","category","expense_amount"].includes(control.name))
+   );
+  });
+ }
 }
 $("operation").addEventListener("change",showOperation);
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
