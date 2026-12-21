@@ -21,6 +21,7 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 ## Excel source and privacy
 - The four Dropbox-backed Excel workbooks remain the source of truth.
 - Excel records, student/employee identifiers, payments, payroll and financial transactions stay server-side. Gemini receives workbook sheet names, column labels and the user's question, not Excel record rows.
+- For record-level questions, the server searches the four workbooks' worksheets privately and returns matching rows to the signed-in user. Matching Excel rows are never sent to Gemini; Gemini is used only for workbook-structure/procedure questions.
 - Dropbox access tokens are encrypted server-side before storage in Supabase.
 - The browser receives only the data needed to answer the authenticated user's request.
 
