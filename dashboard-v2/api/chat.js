@@ -136,9 +136,24 @@ async function answerEmployees(req) {
 }
 async function answerFinance(req, message, role) {
   if (role !== "admin") return "আর্থিক তথ্য দেখতে Admin access প্রয়োজন।";
+  const s = norm(message);
+  const asksCurrentMonth = containsAny(s, ["এই মাস", "this month", "চলতি মাস", "বর্তমান মাস"]);
+  if (asksCurrentMonth) {
+    const dash = await readSheet(req, "finance", "Dashboard");
+    const { records } = table(dash.rows, ["month", "income"]);
+    const month = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", month: "long" }).format(new Date());
+    const year = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", year: "numeric" }).format(new Date());
+    const row = records.find((r) => norm(pick(r, "month")) === norm(month));
+    if (!row) return month + " " + year + " মাসের কোনো Financial row পাওয়া যায়নি।";
+    return month + " " + year + " · Excel Dashboard\\n" +
+      "Income: " + (pick(row, "income") || "—") + "\\n" +
+      "Kumon Royalty: " + (pick(row, "kumonroyalty") || "—") + "\\n" +
+      "Revenue: " + (pick(row, "revenue") || "—") + "\\n" +
+      "Expenses: " + (pick(row, "expenses") || "—") + "\\n" +
+      "Net Profit / (Loss): " + (pick(row, "netprofitloss", "netprofit") || "—");
+  }
   const data = await readSheet(req, "finance", "Report");
   const rows = data.rows || [];
-  const s = norm(message);
   const asksExpense = containsAny(s, ["expense", "খরচ"]);
   const asksIncome = containsAny(s, ["income", "আয়", "collection", "জমা"]);
   const wanted = asksExpense && asksIncome ? ["totalincome", "totalexpenses", "royalty", "netprofit"] :
@@ -154,7 +169,7 @@ async function answerFinance(req, message, role) {
     if (wanted.some((k) => norm(line).includes(norm(k)))) found.push(line);
   }
   if (!found.length) return "Financial Report-এ চাওয়া তথ্য খুঁজে পাইনি।";
-  return (period ? period + "\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\n\n" + found.slice(0, 12).join("\n");
+  return (period ? period + "\\n" : "") + "Financial Report থেকে পাওয়া তথ্য:\\n\\n" + found.slice(0, 12).join("\\n");
 }
 function parseAttendanceStatus(message) {
   const s = norm(message);
