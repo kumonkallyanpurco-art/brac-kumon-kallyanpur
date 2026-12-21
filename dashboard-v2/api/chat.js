@@ -64,7 +64,7 @@ function currentDhakaTime() {
   const date = new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", day: "numeric", month: "long", year: "numeric" }).format(now);
   const time = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit", hour12: true }).format(now);
   const day = new Intl.DateTimeFormat("bn-BD", { timeZone: "Asia/Dhaka", weekday: "long" }).format(now);
-  return "এখন বাংলাদেশ সময় " + time + "।\\n" + date + " · " + day;
+  return "এখন বাংলাদেশ সময় " + time + "।\n" + date + " · " + day;
 }
 function isGreeting(message) {
   const s = norm(message);
@@ -299,7 +299,7 @@ async function answerAchievementTests(req, message, previousMessage = "") {
     students = matchByName(profile.records, previousMessage, "studentid", "studentname");
   }
   if (!students.length) return "কোন শিক্ষার্থীর Achievement Test জানতে চান তা নিশ্চিত করতে নাম বা Student ID দিন।";
-  if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n");
+  if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n");
   const student = students[0];
   const data = await readSheet(req, "students", "Student History");
   const history = table(data.rows, ["studentid", "studentname", "eventtype", "subject", "testlevel", "testresult"]);
@@ -308,8 +308,8 @@ async function answerAchievementTests(req, message, previousMessage = "") {
     norm(pick(r, "eventtype")) === "achievementtest"
   ).sort((a, b) => new Date(pick(a, "eventdate", "eventdatetestdate")) - new Date(pick(b, "eventdate", "eventdatetestdate")));
   if (!tests.length) return pick(student, "studentname") + " (" + pick(student, "studentid") + ")-এর Student History-তে কোনো Achievement Test entry পাওয়া যায়নি।";
-  return pick(student, "studentname") + " · " + pick(student, "studentid") + "\\nAchievement Test (" + tests.length + "টি):\\n" +
-    tests.map((r) => "• " + pick(r, "eventdate", "eventdatetestdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\\n");
+  return pick(student, "studentname") + " · " + pick(student, "studentid") + "\nAchievement Test (" + tests.length + "টি):\n" +
+    tests.map((r) => "• " + pick(r, "eventdate", "eventdatetestdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\n");
 }
 async function answerEmployees(req, namesOnly = false) {
   const data = await readSheet(req, "employees", "Employee Master");
@@ -603,7 +603,7 @@ export default async function handler(req, res) {
       const profile = await readStudentProfile(req);
       const candidates = matchByName(profile.records, message, "studentid", "studentname");
       if (candidates.length === 1) return send(res, 200, { answer: formatStudent(candidates[0]), mode: "read_only", source: "Dropbox Excel · Student Profile" });
-      if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
+      if (candidates.length > 1) return send(res, 200, { answer: "একাধিক শিক্ষার্থী পাওয়া গেছে:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n"), mode: "read_only", source: "Dropbox Excel · Student Profile" });
     }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
     if (aiIntent === "time") return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time · Gemini intent" });
