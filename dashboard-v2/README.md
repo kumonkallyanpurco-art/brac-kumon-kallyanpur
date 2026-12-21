@@ -1,26 +1,38 @@
-# Kallyanpur Center — Read-only Dashboard V2
+# Kallyanpur Center — Kumon AI Assistant
 
-This is an isolated V2 workspace on the `readonly-dashboard-v2` branch. It does not replace the existing production website.
+This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon Kallyanpur Center.
 
-## Workbook sections
-- Attendance, Leave & Salary: `Daily Attendance`, `Monthly Report`
-- Student History Tracker: `Student Profile`, `Class Schedule`, `New Students`
-- Monthly Fee Tracking: `Fee Tracker`, `Report`, `Daily Collection`
-- Financial Management: `Dashboard`, `Report` (Admin only)
+## Access and roles
+- The Assistant requires a password sign-in as **Admin** or **Instructor**. There is no guest access and no phone OTP.
+- Admin and Instructor can read all four Excel workbooks and all worksheets, including Finance, Fee, Payroll, Leave and Royalty.
+- Only Admin can create a supported change request and approve a PC-generated Preview.
+- Instructor is read-only: no Edit, change-request or Approval capability.
+- Passwords are server-side Vercel environment variables: `DASHBOARD_ADMIN_PASSWORD` and `DASHBOARD_INSTRUCTOR_PASSWORD`. The browser never receives either password.
+- Signed sessions use `SESSION_SECRET`; the current session expires after 12 hours and is held in session storage.
 
-## Security
-- No workbook data, passwords, refresh tokens, or private finance data are committed to GitHub.
-- Admin and Instructor sign-in is checked server-side.
-- Financial workbook routes reject Instructor access server-side.
-- Dropbox refresh/access tokens are encrypted with the server-only session key before being stored in a Supabase table protected by RLS and a server-only request header.
-- Dropbox authorization uses OAuth 2.0 PKCE; the app key is public, and no Dropbox App Secret is needed.
-- The browser receives only read-only sheet data; no edit endpoints are provided.
+## Android app
+- The Assistant is an installable Progressive Web App (PWA), not a separate native APK.
+- Android Chrome can install it from the browser's **Install app** prompt/menu; it opens in standalone app mode from the phone Home Screen.
+- The PWA caches only the static app shell. API responses and Excel data are never cached by the service worker.
+- The permanent web address remains `https://kallyanpur-center-dashboard.vercel.app`; do not change or reassign this alias without the user's explicit approval.
 
-## Deployment
+## Excel source and privacy
+- The four Dropbox-backed Excel workbooks remain the source of truth.
+- Excel records, student/employee identifiers, payments, payroll and financial transactions stay server-side. Gemini receives workbook sheet names, column labels and the user's question, not Excel record rows.
+- Dropbox access tokens are encrypted server-side before storage in Supabase.
+- The browser receives only the data needed to answer the authenticated user's request.
+
+## Safe Excel changes
+- Every supported write follows: request → PC-generated Preview → explicit Admin Approval → Backup → Write → Verification → Activity/Audit Log.
+- No Admin approval means no Excel write.
+- Current PC-worker supported operations: Student Attendance, Employee Attendance, Finance Income and Finance Expense.
+- Student Profile/admission, Level, Schedule, Fee/Payment/Subject Change, Leave, Salary and other unsupported operations must not be represented as completed writes.
+- PC worker reads the four master files from `E:\\Daily  Tracker` and maintains the Dropbox mirror at `%USERPROFILE%\\Dropbox\\Daily Tracker`.
+- PC device heartbeat and sync request lifecycle are tracked in Supabase. The worker must be online to preview and apply approved Excel changes; read-only cloud workbook questions can work while the PC is offline if Dropbox has synced the latest file.
+
+## Deployment and release safety
 - Vercel project: `kallyanpur-center-dashboard`
-- Root directory: `dashboard-v2`
-- Git branch: `readonly-dashboard-v2`
-- Static PWA shell and Vercel API routes are configured.
-
-## Remaining first-time setup
-The Dropbox App Key must be added to Vercel as `DROPBOX_APP_KEY`. Then Admin signs in, selects **Connect Dropbox**, authorizes the app in Dropbox, and pastes the one-time authorization code. The refresh token is then stored centrally so the office PC does not need to remain online and instructors do not need their own Dropbox connection.
+- Vercel root directory: `dashboard-v2`
+- Git branch: `kumon-conversational-agent`
+- Keep this pull request in draft until the authenticated Admin/Instructor flow, Android install flow, Dropbox read path, and PC Preview/Approval cycle have been tested.
+- Do not merge or deploy to the permanent production alias without explicit user approval.
