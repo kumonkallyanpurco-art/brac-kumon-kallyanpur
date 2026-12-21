@@ -2,8 +2,8 @@ import * as XLSX from "xlsx";
 import { createHmac, timingSafeEqual, createCipheriv, createDecipheriv, randomBytes, createHash } from "node:crypto";
 
 export const BOOKS = {
-  employees: { file: "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", sheets: ["Daily Attendance", "Monthly Report"], title: "Attendance, Leave & Salary" },
-  students: { file: "Kallyanpur_Student_History_Tracker.xlsx", sheets: ["Student Profile", "Class Schedule", "New Students"], title: "Student History Tracker" },
+  employees: { file: "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", sheets: ["Employee Master", "Daily Attendance", "Monthly Report"], title: "Attendance, Leave & Salary" },
+  students: { file: "Kallyanpur_Student_History_Tracker.xlsx", sheets: ["Student Profile", "Student Database", "Student History", "Class Schedule", "New Students"], title: "Student History Tracker" },
   fees: { file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx", sheets: ["Fee Tracker", "Report", "Daily Collection"], title: "Monthly Fee Tracking" },
   finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report"], title: "Financial Management", adminOnly: true }
 };
