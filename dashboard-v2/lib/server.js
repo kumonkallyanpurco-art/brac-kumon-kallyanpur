@@ -126,8 +126,9 @@ export async function readSheet(req,book,sheet){
 }
 
 
-// Read every worksheet from the selected Dropbox workbook for grounded assistant retrieval.
-// Workbook bytes remain server-side; callers should pass only relevant matching rows to Gemini.
+// Read every worksheet from the selected Dropbox workbook for server-side grounded retrieval.
+// Workbook bytes and row values stay server-side; return matching data only to the authenticated caller.
+// Never send Excel row values or identifiers to Gemini or another external AI service.
 export async function readAllSheets(req, book) {
   const cfg = BOOKS[book];
   if (!cfg) throw new Error("Workbook not available.");
