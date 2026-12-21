@@ -172,14 +172,14 @@ async function answerAchievementTests(req, message) {
   if (students.length > 1) return "একাধিক শিক্ষার্থী মিলে গেছে:\\n" + students.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\\n");
   const student = students[0];
   const data = await readSheet(req, "students", "Student History");
-  const history = table(data.rows, ["eventdate", "studentid", "studentname", "eventtype", "subject", "testlevel", "testresult"]);
+  const history = table(data.rows, ["studentid", "studentname", "eventtype", "subject", "testlevel", "testresult"]);
   const tests = history.records.filter((r) =>
     pick(r, "studentid") === pick(student, "studentid") &&
     norm(pick(r, "eventtype")) === "achievementtest"
-  ).sort((a, b) => new Date(a.eventdate) - new Date(b.eventdate));
+  ).sort((a, b) => new Date(pick(a, "eventdate", "eventdatetestdate")) - new Date(pick(b, "eventdate", "eventdatetestdate")));
   if (!tests.length) return pick(student, "studentname") + " (" + pick(student, "studentid") + ")-এর Student History-তে কোনো Achievement Test entry পাওয়া যায়নি।";
   return pick(student, "studentname") + " · " + pick(student, "studentid") + "\\nAchievement Test (" + tests.length + "টি):\\n" +
-    tests.map((r) => "• " + pick(r, "eventdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\\n");
+    tests.map((r) => "• " + pick(r, "eventdate", "eventdatetestdate") + " · " + pick(r, "subject") + " · Test " + pick(r, "testlevel") + " · " + pick(r, "testresult")).join("\\n");
 }
 async function answerEmployees(req, namesOnly = false) {
   const data = await readSheet(req, "employees", "Employee Master");
