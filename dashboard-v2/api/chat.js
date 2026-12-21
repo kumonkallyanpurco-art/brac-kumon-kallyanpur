@@ -539,28 +539,27 @@ async function geminiAnswerFromExcel(req, message, previousMessage = "") {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return "Gemini সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে Admin-কে জানান।";
   const role = getRole(req) || "instructor";
-  let studentContext = "";
-  let studentId = "";
-  if (previousMessage || containsAny(norm(message), ["student", "শিক্ষার্থী", "ছাত্র", "level", "লেভেল", "subject", "বিষয়", "history", "ইতিহাস", "details", "বিস্তারিত"])) {
-    const profile = await readStudentProfile(req);
-    let candidates = matchByName(profile.records, message, "studentid", "studentname");
-    if (!candidates.length && previousMessage) candidates = matchByName(profile.records, previousMessage, "studentid", "studentname");
-    if (candidates.length === 1) {
-      studentId = pick(candidates[0], "studentid");
-      studentContext = pick(candidates[0], "studentname") + " · " + studentId;
-    }
+  // Read workbook structure on the server, but NEVER send Excel rows or student/employee identifiers to Gemini.
+  const books = role === "admin" ? ["students", "fees", "employees", "finance"] : ["students", "employees"];
+  const inventory = [];
+  const loaded = await Promise.all(books.map(async (book) => ({ book, sheets: await readAllSheets(req, book) })));
+  for (const { book, sheets } of loaded) for (const sheet of sheets) {
+    if (role !== "admin" && book === "employees" && sheet.name !== "Employee Master") continue;
+    const rows = sheet.rows || [];
+    const headerAt = rows.findIndex((row) => {
+      const cells = (row || []).map(clean).filter(Boolean);
+      return cells.length >= 3 && cells.some((v) => /id|name|date|amount|status|subject|class|salary|level|employee|student|payment/i.test(norm(v)));
+    });
+    const headers = headerAt >= 0 ? rows[headerAt].map(clean).filter(Boolean) : [];
+    inventory.push(book + " / " + sheet.name + (headers.length ? " — fields: " + headers.slice(0, 24).join(", ") : ""));
   }
-  const context = await retrieveExcelContext(req, message, role, previousMessage, studentId);
-  const prompt = "PREVIOUS USER MESSAGE (context only):\n" + (previousMessage || "None") +
+  const prompt = "PREVIOUS USER MESSAGE (conversation context only):\n" + (previousMessage || "None") +
     "\n\nCURRENT USER QUESTION:\n" + message +
-    "\n\nRESOLVED STUDENT (if any):\n" + (studentContext || "None") +
-    "\n\nMATCHING EXCEL ROWS (source of truth):\n" +
-    (context.matches || "কোনো সরাসরি matching row পাওয়া যায়নি।") +
-    "\n\nAVAILABLE WORKBOOK/SHEET INDEX:\n" + context.inventory;
+    "\n\nWORKBOOK STRUCTURE (sheet names and column labels only; no records):\n" + inventory.join("\n");
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: KUMON_EXCEL_KNOWLEDGE }] },
+      systemInstruction: { parts: [{ text: KUMON_EXCEL_KNOWLEDGE + "\n\nPRIVACY LIMIT: You receive workbook structure and column labels only, never Excel record rows, student names/IDs, employee records, payments, salaries or financial transactions. Answer questions about workbook design and procedures only. If the user asks for current personal, attendance, fee, payroll or financial values, explain that the live records are kept server-side and use the relevant protected Excel lookup; never guess or imply that you inspected rows." }] },
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { maxOutputTokens: 900, thinkingConfig: { thinkingLevel: "LOW" } }
     }),
