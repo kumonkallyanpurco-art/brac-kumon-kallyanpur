@@ -584,8 +584,12 @@ function looksLikeChange(message) {
   return Boolean(attendance || money || employeeTime);
 }
 function looksLikeUnsupportedChange(message) {
-  if (looksLikeChange(message)) return false;
   const s = norm(message);
+  const readOnlyCue = containsAny(s, ["show", "list", "who", "what", "details", "দেখাও", "দেখান", "তথ্য", "বিস্তারিত", "কে", "কারা"]);
+  const leaveApplication = containsAny(s, ["leave", "ছুটি"]) &&
+    containsAny(s, ["apply", "submit", "request", "আবেদন"]) && !readOnlyCue;
+  if (leaveApplication) return true;
+  if (looksLikeChange(message)) return false;
   const changeVerb = containsAny(s, ["change", "update", "edit", "add", "enter", "record", "log", "entry", "mark", "apply", "submit", "remove", "delete", "set", "modify", "correct", "বদল", "পরিবর্তন", "সংশোধন", "যোগ", "মুছ", "লিখে", "নথিভুক্ত"]);
   if (!changeVerb) return false;
   const attendance = containsAny(s, ["attendance", "উপস্থিতি", "হাজিরা"]);
