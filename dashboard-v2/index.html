@@ -10,14 +10,14 @@
 <body>
 <main class="wrap">
 <header class="top"><div class="brand"><div class="logo">K</div><div><h1>Kumon AI Assistant</h1><div class="muted">BRAC Kumon Kallyanpur Center</div></div></div><button id="logout" class="btn secondary logout hidden">Sign out</button></header>
-<section id="loginPanel" class="panel login">
+<section id="loginPanel" class="panel login hidden">
 <h2 style="margin:0 0 6px">Sign in</h2><p class="muted">আপনার Center Workspace-এর Admin বা Instructor password ব্যবহার করুন।</p>
 <form id="loginForm">
 <div class="field"><label for="role">Access type</label><select id="role"><option value="admin">Admin</option><option value="instructor">Instructor</option></select></div>
 <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required maxlength="200"></div>
 <button class="btn" id="loginBtn" type="submit">Continue</button><div id="loginStatus" class="status"></div>
 </form></section>
-<section id="chatPanel" class="panel chat hidden">
+<section id="chatPanel" class="panel chat">
 <div class="chat-head"><div><strong>কথা বলুন, আমি Excel থেকে খুঁজে দিচ্ছি</strong><div class="muted">Cloud Dropbox Excel · PC বন্ধ থাকলেও তথ্য দেখা যাবে</div></div><span class="muted" id="roleLabel"></span></div>
 <div id="messages" class="messages" aria-live="polite"></div>
 <div class="suggestions">
@@ -31,9 +31,9 @@
 </section>
 </main>
 <script>
-const $=id=>document.getElementById(id);let token=sessionStorage.getItem("kumon_ai_session")||"",role=sessionStorage.getItem("kumon_ai_role")||"",pendingId="",pollHandle=null,previewSeen="";
+const $=id=>document.getElementById(id);let token="",role="instructor",pendingId="",pollHandle=null,previewSeen="";
 function bubble(text,who,source,approveId){const wrap=document.createElement("div");wrap.className="bubble "+who;const body=document.createElement("div");body.textContent=text;wrap.appendChild(body);if(source){const s=document.createElement("div");s.className="source";s.textContent="Source: "+source;wrap.appendChild(s)}if(approveId){const b=document.createElement("button");b.className="btn approve";b.textContent="Preview দেখে Approve করুন";b.addEventListener("click",()=>ask("Approve",approveId));wrap.appendChild(b)}$("messages").appendChild(wrap);$("messages").scrollTop=$("messages").scrollHeight}
-function showChat(){ $("loginPanel").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("logout").classList.remove("hidden");$("roleLabel").textContent=role==="admin"?"Admin":"Instructor";if(!$("messages").children.length)bubble("আসসালামু আলাইকুম! আমি আপনার Kumon Assistant। বাংলা, English বা Banglish—যেভাবে স্বাভাবিকভাবে লিখবেন, সেভাবেই প্রশ্ন করতে পারেন। শিক্ষার্থী, ক্লাসের সময়সূচি, Employee ও Financial Report খুঁজে দেব। Attendance পরিবর্তনের আগে Preview ও আপনার Approval নেব।","assistant");}
+function showChat(){ $("loginPanel").classList.add("hidden");$("chatPanel").classList.remove("hidden");$("logout").classList.add("hidden");$("roleLabel").textContent=role==="admin"?"Admin":"Instructor";if(!$("messages").children.length)bubble("আসসালামু আলাইকুম! আমি আপনার Kumon Assistant। বাংলা, English বা Banglish—যেভাবে স্বাভাবিকভাবে লিখবেন, সেভাবেই প্রশ্ন করতে পারেন। শিক্ষার্থী, ক্লাসের সময়সূচি, Employee ও Financial Report খুঁজে দেব। Attendance পরিবর্তনের আগে Preview ও আপনার Approval নেব।","assistant");}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("loginBtn");b.disabled=true;$("loginStatus").textContent="Connecting…";$("loginStatus").className="status";try{const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({role:$("role").value,password:$("password").value})});const d=await r.json();if(!r.ok)throw Error(d.error||"Sign in failed");token=d.token;role=d.role;sessionStorage.setItem("kumon_ai_session",token);sessionStorage.setItem("kumon_ai_role",role);$("password").value="";showChat()}catch(err){$("loginStatus").textContent=err.message;$("loginStatus").className="status error"}finally{b.disabled=false}});
 async function pollRequest(id){if(!id||role!=="admin")return;try{const r=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+token},body:JSON.stringify({action:"status",request_id:id})});const d=await r.json();if(!r.ok||!d.request)return;const q=d.request;if(q.status==="pending_approval"&&q.preview&&previewSeen!==id){previewSeen=id;const text="Excel Preview তৈরি হয়েছে।\n"+q.workbook+" · "+q.record_key+"\n\n"+JSON.stringify(q.preview,null,2)+"\n\nপরিবর্তনটি করতে চাইলে Approve চাপুন।";bubble(text,"assistant","PC-generated Preview",id);$("chatStatus").textContent="Preview ready · আপনার Approval-এর অপেক্ষায়"}else if(q.status==="pending_preview"){$("chatStatus").textContent="PC Excel Preview তৈরি করছে…"}else if(q.status==="approved"||q.status==="processing"){$("chatStatus").textContent="Approved · PC Excel update করছে…"}else if(q.status==="completed"){$("chatStatus").textContent="Excel update completed · Backup/verification worker status recorded";bubble("কাজ সম্পন্ন হয়েছে। Request: "+id,"assistant");pendingId="";clearInterval(pollHandle);pollHandle=null}else if(q.status==="failed"||q.status==="conflict"){$("chatStatus").textContent="Request "+q.status+" · Preview-তে সমস্যা আছে; Excel নিরাপদ রাখা হয়েছে।";bubble("Request "+q.status+"।\n"+JSON.stringify(q.preview||{},null,2),"assistant");pendingId="";clearInterval(pollHandle);pollHandle=null}}catch(e){$("chatStatus").textContent="Queue status সাময়িকভাবে পাওয়া যাচ্ছে না।"}}
 function startPolling(id){pendingId=id;previewSeen="";if(pollHandle)clearInterval(pollHandle);pollRequest(id);pollHandle=setInterval(()=>pollRequest(id),5000)}
@@ -42,6 +42,6 @@ function containsCancel(s){return /^(না|cancel|বাদ|অনুমোদ�
 $("chatForm").addEventListener("submit",e=>{e.preventDefault();ask($("message").value)});
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>ask(b.dataset.q)));
 $("logout").addEventListener("click",()=>{sessionStorage.removeItem("kumon_ai_session");sessionStorage.removeItem("kumon_ai_role");token="";role="";pendingId="";if(pollHandle)clearInterval(pollHandle);$("chatPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden");$("logout").classList.add("hidden");$("messages").replaceChildren()});
-if(token&&role){showChat()}
+showChat();
 </script>
 </body></html>
