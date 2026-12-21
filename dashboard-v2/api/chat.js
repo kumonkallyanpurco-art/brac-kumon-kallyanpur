@@ -804,6 +804,11 @@ export default async function handler(req, res) {
         containsAny(m, ["total", "count", "কত", "কয়", "কয়", "মোট", "koto", "koyta", "koyjon", "subjectcount"])) {
       return send(res, 200, { answer: await answerSubjectSummary(req), mode: "read_only", source: "Dropbox Excel · Fee Tracker" });
     }
+    const asksAttendanceLookup = containsAny(m, ["attendance", "present", "absent", "leave", "উপস্থিতি", "হাজিরা", "অনুপস্থিত", "ছুটি"]);
+    if (asksAttendanceLookup && !looksLikeChange(message)) {
+      const answer = await answerWorkbookSearch(req, message, previousMessage);
+      if (answer) return send(res, 200, { answer, mode: "read_only", source: "Dropbox Excel · All worksheets" });
+    }
     const aiIntent = await geminiClassifyIntent(message, previousMessage);
     if (aiIntent === "time") return send(res, 200, { answer: currentDhakaTime(), mode: "read_only", source: "Bangladesh local time · Gemini intent" });
     if (aiIntent === "schedule") return send(res, 200, { answer: await answerSchedule(req, message), mode: "read_only", source: "Dropbox Excel · Class Schedule" });
