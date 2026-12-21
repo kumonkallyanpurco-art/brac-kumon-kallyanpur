@@ -184,7 +184,7 @@ async function createAttendanceRequest(req, message, role) {
   const status = parseAttendanceStatus(message);
   const profile = await readStudentProfile(req);
   const candidates = matchByName(profile.records, message, "studentid", "studentname");
-  if (!candidates.length) return { answer: "শিক্ষার্থীকে নিশ্চিতভাবে খুঁজে পাইনি। নাম বা Student ID আবার লিখুন। কোনো পরিবর্তন করা হয়নি।" };
+  if (!candidates.length) return await createEmployeeAttendanceRequest(req, message, role);
   if (candidates.length > 1) return { answer: "একাধিক শিক্ষার্থী মিলে গেছে। নির্দিষ্ট Student ID দিন:\n" + candidates.slice(0, 8).map((r) => "• " + pick(r, "studentname") + " · " + pick(r, "studentid")).join("\n") };
   const student = candidates[0];
   if (pick(student, "status", "studentstatus") && !/active/i.test(pick(student, "status", "studentstatus"))) {
