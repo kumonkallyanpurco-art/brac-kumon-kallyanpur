@@ -24,10 +24,10 @@ const BENGALISH = {
 };
 const norm = (v) => String(v ?? "").toLowerCase().normalize("NFKC")
   .replace(/[’']/g, "")
-  .split(/([^a-z0-9\\u0980-\\u09ff]+)/)
+  .split(/([^a-z0-9\u0980-\u09ff]+)/)
   .map((part) => BENGALISH[part] || part)
   .join("")
-  .replace(/[^a-z0-9\\u0980-\\u09ff]/g, "");
+  .replace(/[^a-z0-9\u0980-\u09ff]/g, "");
 const clean = (v) => String(v ?? "").trim();
 const containsAny = (s, words) => words.some((w) => s.includes(norm(w)));
 function table(rows, required) {
