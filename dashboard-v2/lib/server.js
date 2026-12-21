@@ -5,7 +5,7 @@ export const BOOKS = {
   employees: { file: "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", sheets: ["Employee Master", "Daily Attendance", "Monthly Report"], title: "Attendance, Leave & Salary" },
   students: { file: "Kallyanpur_Student_History_Tracker.xlsx", sheets: ["Student Profile", "Student Database", "Student History", "Class Schedule", "New Students"], title: "Student History Tracker" },
   fees: { file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx", sheets: ["Fee Tracker", "Report", "Daily Collection"], title: "Monthly Fee Tracking" },
-  finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report"], title: "Financial Management", adminOnly: true }
+  finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report"], title: "Financial Management" }
 };
 const FOLDER = "/Daily Tracker/";
 let tokenMemo = null;
@@ -61,8 +61,7 @@ export async function dropboxAccessToken(){
  try{return await tokenPromise}finally{tokenPromise=null}
 }
 export async function readSheet(req,book,sheet){
- const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
- if(cfg.adminOnly&&getRole(req)!=="admin")throw new Error("এই তথ্য শুধু Admin দেখতে পারবেন।");
+ const cfg=BOOKS[book];if(!cfg||typeof sheet!=="string"||!sheet.trim())throw new Error("Section not available.");
  let cached=workbookMemo.get(book);
  if(!cached||cached.expiresAt<Date.now()){
   let pending=workbookPromises.get(book);
@@ -132,7 +131,7 @@ export async function readSheet(req,book,sheet){
 export async function readAllSheets(req, book) {
   const cfg = BOOKS[book];
   if (!cfg) throw new Error("Workbook not available.");
-  if (cfg.adminOnly && getRole(req) !== "admin") throw new Error("এই তথ্য শুধু Admin দেখতে পারবেন।");
+  
   let cached = workbookMemo.get(book);
   if (!cached || cached.expiresAt < Date.now()) {
     let pending = workbookPromises.get(book);
