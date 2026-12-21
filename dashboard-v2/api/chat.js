@@ -245,7 +245,7 @@ async function answerEmployees(req, namesOnly = false) {
   ).join("\n");
 }
 async function answerFinance(req, message, role) {
-  if (role !== "admin") return "আর্থিক তথ্য দেখতে Admin access প্রয়োজন।";
+  // Instructors may read center information; all write operations remain Admin-only.
   const s = norm(message);
   const asksCurrentMonth = containsAny(s, ["এই মাস", "this month", "চলতি মাস", "বর্তমান মাস"]);
   if (asksCurrentMonth) {
