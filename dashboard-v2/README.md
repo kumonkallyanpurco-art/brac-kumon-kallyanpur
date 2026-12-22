@@ -3,14 +3,13 @@
 This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon Kallyanpur Center.
 
 ## Access and roles
-- The dashboard requires a password sign-in as **Admin** or **Instructor**. There is no guest access and no phone OTP.
+- Temporary access mode is password-free: visitors continue directly into the dashboard with **Instructor (read-only)** permissions. Admin role/password login is intentionally paused until the owner adds passwords later.
 - Admin and Instructor can view all dashboard KPI sections and all four Excel workbooks, including Finance, Fee, Payroll, Leave and Royalty.
 - The **AI Assistant is Admin-only** in both the interface and API. Instructor cannot open or call the Assistant.
 - Instructor is completely read-only: no Edit, change-request, Approval or AI Assistant access.
-- Passwords are server-side Vercel environment variables: `DASHBOARD_ADMIN_PASSWORD` and `DASHBOARD_INSTRUCTOR_PASSWORD`. The browser never receives either password.
-- Signed sessions use `SESSION_SECRET`; the signed token expires after 12 hours and is kept in browser local storage until sign-out or expiry. The password itself is never stored in the browser.
+- Temporary signed read-only sessions use `SESSION_SECRET`, expire after 12 hours, and are stored in browser local storage. Token versioning invalidates sessions created before the temporary-access switch. Restore password-protected Admin/Instructor login before enabling privileged access.
 
-- Dropbox connection management (OAuth connect, code exchange and connection status) is Admin-only and requires a valid signed Admin session. Instructor accounts cannot replace the center's stored Dropbox connection.
+- Dropbox connection management (OAuth connect, code exchange and connection status) remains Admin-only and is unavailable in temporary read-only mode. An already connected Dropbox source can still be read.
 
 ## Android app
 - The Assistant is an installable Progressive Web App (PWA), not a separate native APK.
@@ -37,7 +36,7 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Vercel project: `kallyanpur-center-dashboard`
 - Vercel root directory: `dashboard-v2`
 - Git branch: `kumon-conversational-agent`
-- Keep this pull request in draft until the authenticated Admin/Instructor flow, Android install flow, Dropbox read path, and PC Preview/Approval cycle have been tested.
+- Keep this pull request in draft until temporary read-only access, Android install flow, Dropbox read path, and PC Preview/Approval cycle have been tested. Restore password-protected Admin/Instructor login before production use of privileged features.
 - Do not merge or deploy to the permanent production alias without explicit user approval.
 
 ## Automated checks
