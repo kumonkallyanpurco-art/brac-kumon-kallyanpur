@@ -45,21 +45,28 @@ function rowsOf(key){return cleanRows(state.cache[key]?.rows||[])}
 function labelValue(rows,label){const target=keyOf(label);for(let ri=0;ri<rows.length;ri++){const row=rows[ri];for(let ci=0;ci<row.length;ci++){if(keyOf(row[ci])===target){const same=number(row[ci+1]);if(same!==null)return same;for(let rj=ri+1;rj<Math.min(rows.length,ri+4);rj++){const v=number(rows[rj][ci]);if(v!==null)return v;}}}}return null}
 function tableRecords(rows,required){const i=rows.findIndex(r=>required.every(x=>r.some(v=>keyOf(v)===keyOf(x))));if(i<0)return {headers:[],records:[]};const headers=rows[i].map(v=>String(v||"").trim());const records=[];for(let j=i+1;j<rows.length;j++){const r=rows[j];if(!r.some(Boolean))break;const idCol=headers.findIndex(h=>keyOf(h)==="studentid");if(idCol>=0&&!/^\d{8,}$/.test(String(r[idCol]||"").replace(/\.0$/,"")))continue;records.push(Object.fromEntries(headers.map((h,k)=>[h,r[k]||""]).filter(([h,v])=>h&&v!=="")));}return {headers,records}}
 function dailyCollectionAmount(rows){const data=cleanRows(rows);if(!data.length)return null;const table=tableRecords(data,["Date"]);const headers=table.headers,records=table.records;const dateCol=findColumn(headers,["date"]),amountCol=findColumn(headers,["amount","paid","collection","received"]);if(dateCol&&amountCol&&records.length){const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");const sameDay=v=>{const s=String(v||"").trim();let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};const vals=records.filter(r=>sameDay(r[dateCol])===today).map(r=>number(r[amountCol])).filter(v=>v!==null);if(vals.length)return vals.reduce((a,b)=>a+b,0)}return labelValue(data,"Total Collection")??labelValue(data,"Daily Collection")??labelValue(data,"Total Amount")??null}
-function dailyCollectionLedgerAmount(rows){
- const data=cleanRows(rows);let at=-1,headers=[];
- for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("paymentdate")&&h.some(x=>x==="amount"||x.includes("amountbdt")||x==="paid")){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
- if(at<0)return null;
- const dateCol=headers.findIndex(h=>keyOf(h)==="paymentdate"),amountCol=headers.findIndex(h=>["amount","amountbdt","amountbdtinclvat","paid"].includes(keyOf(h)));
- if(dateCol<0||amountCol<0)return null;
+function dailyCollectionLedgerAmount(rows,noIdRows=[]){
+ const fee=tableRecords(rows,["Payment Date","Student ID","Student Name","Fee Type","Amount (BDT)\nincl. VAT"]);
+ const dateCol=findColumn(fee.headers,["paymentdate"]),amountCol=findColumn(fee.headers,["amountbdtinclvat"]);
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
- const values=data.slice(at+1).filter(row=>dateIso(row[dateCol])===today).map(row=>number(row[amountCol])).filter(v=>v!==null);
- return values.length?values.reduce((a,b)=>a+b,0):0;
+ const feeTotal=dateCol&&amountCol?fee.records.filter(r=>dateIso(r[dateCol])===today).reduce((s,r)=>s+(number(r[amountCol])||0),0):0;
+ const noIdTotal=noIdPaymentRecords(noIdRows).filter(r=>r.date===today).reduce((s,r)=>s+r.amount,0);
+ return fee.headers.length||noIdRows.length?feeTotal+noIdTotal:null;
 }
-function feeLedgerTotals(rows){
+function noIdPaymentRecords(rows){
+ const data=cleanRows(rows);let at=-1,headers=[];
+ for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("studentname")&&h.includes("paymentdate")&&h.includes("amountpaidbdt")){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
+ if(at<0)return [];
+ const idx=(...names)=>headers.findIndex(h=>names.includes(keyOf(h)));
+ const c={name:idx("studentname"),date:idx("paymentdate"),amount:idx("amountpaidbdt"),type:idx("paymenttypeauto"),excl:idx("amountexclvatauto"),vat:idx("vatauto")};
+ return data.slice(at+1).map(row=>({id:"",name:String(row[c.name]||"").trim(),date:dateIso(row[c.date]),amount:number(row[c.amount]),method:"Not recorded",type:String(row[c.type]||"Enrollment Fee").trim(),withoutVat:number(row[c.excl]),vat:number(row[c.vat])})).filter(r=>r.name&&r.date&&r.amount!==null);
+}
+function feeLedgerTotals(rows,noIdRows=[]){
  const table=tableRecords(rows,["Payment Date","Student ID","Student Name","Fee Type","Amount (BDT)\nincl. VAT"]);
  const headers=table.headers,records=table.records;
- const sum=patterns=>{const col=findColumn(headers,patterns);return col?records.reduce((s,r)=>s+(number(r[col])||0),0):null};
- return {withVat:sum(["amountbdtinclvat"]),withoutVat:sum(["amountexclvat"]),vat:sum(["vat"])};
+ const sum=patterns=>{const col=findColumn(headers,patterns);return col?records.reduce((s,r)=>s+(number(r[col])||0),0):0};
+ const noId=noIdPaymentRecords(noIdRows);
+ return {withVat:sum(["amountbdtinclvat"])+noId.reduce((s,r)=>s+r.amount,0),withoutVat:sum(["amountexclvat"])+noId.reduce((s,r)=>s+(r.withoutVat||0),0),vat:sum(["vat"])+noId.reduce((s,r)=>s+(r.vat||0),0)};
 }
 function financialLedgerTotals(incomeRows,expenseRows){
  const income=tableRecords(incomeRows,["Date","Income Type","Amount (BDT)"]);
@@ -113,10 +120,10 @@ function metricsFromCache(){
  const collection=labelValue(feeRows,"Monthly Fee collected (incl. VAT)")??labelValue(trackerRows,"Monthly Fee collected (incl. VAT)");
  const due=labelValue(feeRows,"Balance Due (monthly fee)")??labelValue(trackerRows,"Total Due (monthly fee, with VAT)");
  const collectionRate=labelValue(trackerRows,"Collection Rate")??labelValue(feeRows,"Collection Rate");
- const dailyCollection=dailyCollectionLedgerAmount(rowsOf("fees|Fee Payments"))??dailyCollectionAmount(dailyRows);
+ const dailyCollection=dailyCollectionLedgerAmount(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"))??dailyCollectionAmount(dailyRows);
  const monthFeeTotals=feeTrackerMoneyTotals(trackerRows);
  const allMode=state.periodMode==="all";
- const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments")):{};
+ const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students")):{};
  const allFinance=allMode?financialLedgerTotals(rowsOf("finance|Income"),rowsOf("finance|Expenses")):{};
  const feeWithVat=allMode?allFeeTotals.withVat:(monthFeeTotals.withVat??collection);
  const feeWithoutVat=allMode?allFeeTotals.withoutVat:monthFeeTotals.withoutVat;
@@ -145,7 +152,7 @@ function metricsFromCache(){
   metric("Net Balance",net===null?"—":money(net),allMode?"All-time · Income − Royalty − Expenses":"Financial Management · selected month","＝","blue"),
   metric("Kumon Royalty",royalty===null?"—":money(royalty),"Excel royalty figure · 42% rule","％","orange")
  ];
-}async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["employees","Daily Attendance"]];jobs.push(["finance","Dashboard"]);await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
+}async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["employees","Daily Attendance"]];jobs.push(["finance","Dashboard"]);await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
 function renderKpis(){const grid=$("#kpi-grid");if(!grid)return;grid.innerHTML=metricsFromCache().map(m=>'<article class="kpi-card '+m.accent+'"><div class="kpi-top"><span>'+m.label+'</span><i>'+m.icon+'</i></div><strong>'+m.value+'</strong><small>'+m.sub+'</small></article>').join("")}
 function renderCollectionInsight(){const el=$("#collection-insight");if(!el)return;const f=state.financialSummary||{};const period=state.periodMode==="all"?"All recorded financial ledger entries":"Financial Dashboard · selected month";const parts=[["Kumon Royalty",f.royalty],["Center Revenue",f.revenue],["Total Expenses",f.expense],["Net Profit / Loss",f.net]];if(parts.every(x=>x[1]===null||x[1]===undefined)){el.innerHTML='<p class="muted">Financial summary is not available in the selected Excel view.</p>';return}el.innerHTML='<div class="mini-total"><strong>'+money(f.income)+'</strong><small>Financial income received · '+period+'</small></div><div class="finance-breakdown">'+parts.map(([label,value])=>'<div class="finance-line"><span>'+label+'</span><b>'+money(value)+'</b></div>').join("")+'</div><div class="royalty-note"><span>Royalty rate</span><strong>42%</strong><div class="royalty-track"><i></i></div></div>'}
 function cardRecords(n,book,sheet){const headers=n.headers,records=n.records;const nameCol=findColumn(headers,["studentname","name","employee","instructor","particular","description","item"]);const statusCol=findColumn(headers,["status","attendance"]);const dateCol=findColumn(headers,["date"]);const phoneCol=findColumn(headers,["phone","mobile","contact"]);const amountCols=headers.filter(h=>["amount","fee","paid","due","balance","salary","collection","total"].some(p=>keyOf(h).includes(p)));const useful=headers.filter(h=>h&&records.some(r=>r[h]));if(!records.length)return '<div class="empty-state compact"><div class="empty-symbol">∅</div><h3>No records found</h3><p>This section does not contain any displayable entries.</p></div>';const shown=records.slice(0,250);return '<div class="data-toolbar"><div><b>'+records.length.toLocaleString("en-BD")+' records</b><small>Organized view · '+escapeHtml(sheet)+'</small></div><input class="record-search" id="record-search" placeholder="Search records…" type="search"></div><div class="record-grid" id="record-grid">'+shown.map((r,i)=>{const title=(nameCol&&r[nameCol])||((dateCol&&r[dateCol])||("Record "+(i+1)));const status=statusCol?r[statusCol]:"";return '<article class="record-card"><div class="record-title"><div><span class="record-index">'+String(i+1).padStart(2,"0")+'</span><h4>'+escapeHtml(title)+'</h4></div>'+(status?'<span class="status-pill '+(/active|present|paid|complete/i.test(status)?"positive":/absent|due|inactive|hold/i.test(status)?"warning":"")+'">'+escapeHtml(status)+'</span>':'')+'</div><div class="record-fields">'+useful.filter(h=>h!==nameCol&&h!==statusCol&&r[h]).slice(0,8).map(h=>'<div class="record-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div>'+(phoneCol&&r[phoneCol]?'<div class="record-foot">Contact · '+escapeHtml(r[phoneCol])+'</div>':'')+'</article>'}).join("")+'</div>'+(records.length>250?'<p class="muted">Showing first 250 records. Search is available within the loaded list.</p>':'')}
