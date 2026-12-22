@@ -114,7 +114,6 @@ function metricsFromCache(){
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
  const subjectCount=labelValue(trackerRows,"Total Subject Count");
- const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const activeCol=findColumn(studentTable.headers,["status"]);
  const activeStudents=activeCol?studentTable.records.filter(r=>/^active$/i.test(String(r[activeCol]||"").trim())).length:null;
  const feeTable=tableRecords(trackerRows,["Student ID","Student Name","Subject (this month)","Fee Due (incl. VAT)","Paid","Status"]);
