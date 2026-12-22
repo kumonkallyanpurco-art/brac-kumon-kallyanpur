@@ -15,8 +15,7 @@ const BOOKS = {
   },
   finance: {
     file: "Kumon_Kallyanpur_Financial_Management.xlsx",
-    sheets: ["Dashboard", "Report"],
-    adminOnly: true
+    sheets: ["Dashboard", "Report"]
   }
 };
 const FOLDER = "/Daily Tracker/";
@@ -34,19 +33,12 @@ export default {
  async fetch(request,env){
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
   const url=new URL(request.url);
-  if(url.pathname==="/api/login"&&request.method==="POST"){
-   let body;try{body=await request.json()}catch{return reply({error:"Invalid request."},400)}
-   const role=body.role==="admin"?"admin":"instructor";const expected=role==="admin"?env.DASHBOARD_ADMIN_PASSWORD:env.DASHBOARD_INSTRUCTOR_PASSWORD;
-   if(!expected||typeof body.password!=="string"||body.password.length>200||body.password!==expected)return reply({error:"Incorrect login details."},401);
-   return reply({token:await issueToken(role,env),role,expiresIn:43200});
-  }
   if(url.pathname.startsWith("/api/")){
-   const role=await getRole(request,env);if(!role)return reply({error:"Please sign in again."},401);
-   if(url.pathname==="/api/workbooks")return reply({workbooks:Object.entries(BOOKS).filter(([k,v])=>!v.adminOnly||role==="admin").map(([key,v])=>({key,title:key==="employees"?"Attendance, Leave & Salary":key==="students"?"Student History Tracker":key==="fees"?"Monthly Fee Tracking":"Financial Management",sheets:v.sheets}))});
+   if(request.method!=="GET")return reply({error:"Read-only access. This endpoint accepts GET requests only."},405);
+   if(url.pathname==="/api/workbooks")return reply({workbooks:Object.entries(BOOKS).map(([key,v])=>({key,title:key==="employees"?"Attendance, Leave & Salary":key==="students"?"Student History Tracker":key==="fees"?"Monthly Fee Tracking":"Financial Management",sheets:v.sheets}))});
    if(url.pathname==="/api/sheet"){
     const key=url.searchParams.get("book"),sheet=url.searchParams.get("sheet"),cfg=BOOKS[key];
     if(!cfg||!cfg.sheets.includes(sheet))return reply({error:"Section not available."},404);
-    if(cfg.adminOnly&&role!=="admin")return reply({error:"Admin access required."},403);
     try{const token=await getDropboxToken(env);const {wb}=await readBook(token,key);const data=getSheetData(wb,sheet);if(!data)return reply({error:"The requested sheet was not found in the source workbook."},404);return reply({book:key,sheet:data.name,rows:data.rows,range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"})}catch(e){return reply({error:e.message||"Unable to load Excel data."},502)}
    }
    return reply({error:"Not found."},404)
