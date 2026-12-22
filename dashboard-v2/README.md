@@ -51,7 +51,7 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Class KPIs show unique class day/time slots and student count from **Class Schedule**.
 - Payment KPIs show Paid/Due students, collection rate and the selected-month unpaid/partial student list from **Fee Tracker**.
 - Daily Collection is based on actual **Payment Date** in **Fee Payments**. It includes every payment row (including part-payments), counts each Student ID once, provides a date filter and Cash/Bank/Online breakdown, and does not show an unpaid list.
-- Employee KPIs show Present, Absent, Incomplete and Late, with daily In/Out times. Monthly Report provides salary and leave information.
+- Employee KPIs show Present, Absent, Incomplete and Late, with daily In/Out times. Monthly Report shows employee-wise Present/Absent/Late/Incomplete/Leave days and salary totals; Salary Paid/Due is read from the Financial Management salary ledger using Salary For Month and Paid On.
 - Financial KPIs read Income, Royalty, Expenses and Net Balance from the Financial Management workbook. Fee Collection incl. VAT, excl. VAT and VAT are shown separately from the Financial Income ledger to avoid double-counting manually entered receipts.
 - VAT is taken from the workbook's existing Fee Tracker / Fee Payments formula columns; the dashboard does not invent or apply a new VAT rate. **Office Cash is excluded** from dashboard KPIs.
 - Both Admin and Instructor can view all dashboard sections. Instructor remains view-only.
