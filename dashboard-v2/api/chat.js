@@ -688,6 +688,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
   const role = getRole(req);
   if (!role) return send(res, 401, { error: "Please sign in to use Kumon Assistant." });
+  if (role !== "admin") return send(res, 403, { error: "Kumon AI Assistant is available to Admin only." });
   try {
     if (req.body?.action === "status") {
       if (role !== "admin") return send(res, 403, { error: "Admin access required." });
