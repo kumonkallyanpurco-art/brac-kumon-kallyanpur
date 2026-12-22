@@ -177,7 +177,7 @@ async function setPeriodMode(mode){
 function metricsFromCache(){
  const feeRows=rowsOf("fees|Report"),trackerRows=rowsOf("fees|Fee Tracker"),dailyRows=rowsOf("fees|Daily Collection");
  const period=selectedFeePeriod(trackerRows),allMode=state.periodMode==="all";
- const newSubjects=allMode?null:netNewSubjectCount(feeRows,trackerRows,period);
+ const newSubjects=allMode?null:labelValue(feeRows,"New subjects this month");
  const financial=financialPeriodTotals(rowsOf("finance|Income"),period,allMode);
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
