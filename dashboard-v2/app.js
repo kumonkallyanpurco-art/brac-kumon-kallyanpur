@@ -50,8 +50,10 @@ function metricsFromCache(){
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
  const subjectCount=labelValue(trackerRows,"Total Subject Count");
- const paidStudents=labelValue(trackerRows,"Paid Students");
- const dueStudents=labelValue(trackerRows,"Due Students")??labelValue(trackerRows,"Unpaid Students");
+ const feeTable=tableRecords(trackerRows,["Student ID","Student Name","Subject (this month)","Fee Due (incl. VAT)","Paid","Status"]);
+ const statusCol=findColumn(feeTable.headers,["status"]),balanceCol=findColumn(feeTable.headers,["balance","due"]);
+ const paidStudents=feeTable.records.length?feeTable.records.filter(r=>/^paid$/i.test(String(r[statusCol]||""))).length:labelValue(trackerRows,"Paid Students");
+ const dueStudents=feeTable.records.length?feeTable.records.filter(r=>/partial|unpaid|due/i.test(String(r[statusCol]||""))||(balanceCol&&number(r[balanceCol])>0)).length:(labelValue(trackerRows,"Due Students")??labelValue(trackerRows,"Unpaid Students"));
  const collection=labelValue(feeRows,"Monthly Fee collected (incl. VAT)")??labelValue(trackerRows,"Monthly Fee collected (incl. VAT)");
  const due=labelValue(feeRows,"Balance Due (monthly fee)")??labelValue(trackerRows,"Total Due (monthly fee, with VAT)");
  const collectionRate=labelValue(trackerRows,"Collection Rate")??labelValue(feeRows,"Collection Rate");
