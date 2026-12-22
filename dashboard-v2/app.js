@@ -147,7 +147,7 @@ function metricsFromCache(){
   metric("Daily Collection",dailyCollection===null?"—":money(dailyCollection),"Daily Collection · today","৳","green"),
   metric(allMode?"Fee Collection (excl. VAT)":"Fee Collection (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),allMode?"All recorded Fee Payments":"Fee Tracker · selected month","৳","purple"),
   metric("Total VAT",totalVat===null?"—":money(totalVat),allMode?"Sum of Excel VAT (auto)":"Fee Tracker · Excel VAT value","＋","orange"),
-  metric("Financial Income",allMode?(allFinance.income===null?"—":money(allFinance.income)):(incomeWithVat===null?"—":money(incomeWithVat)),allMode?"Income ledger · all recorded rows":"Financial Dashboard · selected month","↗","blue"),
+  metric("Financial Income Ledger",allMode?(allFinance.income===null?"—":money(allFinance.income)):(incomeWithVat===null?"—":money(incomeWithVat)),allMode?"Income ledger · all recorded rows":"Financial Dashboard · selected month","↗","blue"),
   metric("Total Expenses",expense===null?"—":money(expense),allMode?"Expenses ledger · all recorded rows":"Financial Management · selected month","↘","rose"),
   metric("Net Balance",net===null?"—":money(net),allMode?"All-time · Income − Royalty − Expenses":"Financial Management · selected month","＝","blue"),
   metric("Kumon Royalty",royalty===null?"—":money(royalty),"Excel royalty figure · 42% rule","％","orange")
