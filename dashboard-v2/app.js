@@ -164,7 +164,7 @@ const active=records.filter(r=>statusCol&&/^active$/i.test(String(r[statusCol]||
  const admitted=admissionCol?records.filter(r=>Boolean(String(r[admissionCol]||"").trim())).length:records.length;
  const monthKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit"}).format(new Date());
  const admittedThisMonth=admissionCol?records.filter(r=>dateIso(r[admissionCol]).slice(0,7)===monthKey).length:null;
-const deactivated=records.filter(r=>statusCol&&/(deactivated|discontinued|inactive)/i.test(String(r[statusCol]||""))).length;
+const deactivated=records.filter(r=>statusCol&&/(deactivated|discontinued|inactive|disconnected)/i.test(String(r[statusCol]||""))).length;
  const history=cleanRows(historyRows);let transferIds=new Set();
  for(let i=0;i<Math.min(history.length,40);i++){const h=history[i].map(keyOf);const eventCol=h.findIndex(x=>x.includes("eventtype")||x==="event"||x.includes("changetype"));const idCol=h.findIndex(x=>x==="studentid");if(eventCol>=0&&idCol>=0){for(const row of history.slice(i+1)){const event=String(row[eventCol]||"").toLowerCase(),id=String(row[idCol]||"").trim();if(id&&/transfer\s*out|transfer out|transferred out|transfer/i.test(event))transferIds.add(id)}break}}
  const subjectCount=labelValue(feeTrackerRows,"Total Subject Count");
