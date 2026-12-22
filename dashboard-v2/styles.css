@@ -706,3 +706,7 @@
  .period-switch button{flex:1}
  .assistant-open{margin-left:auto}
 }
+
+.salary-kpi-paid{background:linear-gradient(145deg,#fff,#f1f7fc);border-color:#dfeaf3}
+.salary-kpi-paid strong{color:#00529b}
+.employee-summary-table{min-width:640px}
