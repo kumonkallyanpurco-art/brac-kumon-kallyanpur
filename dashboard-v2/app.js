@@ -141,8 +141,8 @@ function metricsFromCache(){
   metric(allMode?"Fee Collection (excl. VAT)":"Fee Collection (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),allMode?"All recorded Fee Payments":"Fee Tracker · selected month","৳","purple"),
   metric("Total VAT",totalVat===null?"—":money(totalVat),allMode?"Sum of Excel VAT (auto)":"Fee Tracker · Excel VAT value","＋","orange"),
   metric("Financial Income",allMode?(allFinance.income===null?"—":money(allFinance.income)):(incomeWithVat===null?"—":money(incomeWithVat)),allMode?"Income ledger · all recorded rows":"Financial Dashboard · selected month","↗","blue"),
-  metric("Total Expenses",expense===null?"—":money(expense),"Financial Management · selected month","↘","rose"),
-  metric("Net Balance",net===null?"—":money(net),"Financial Management · selected month","＝","blue"),
+  metric("Total Expenses",expense===null?"—":money(expense),allMode?"Expenses ledger · all recorded rows":"Financial Management · selected month","↘","rose"),
+  metric("Net Balance",net===null?"—":money(net),allMode?"All-time · Income − Royalty − Expenses":"Financial Management · selected month","＝","blue"),
   metric("Kumon Royalty",royalty===null?"—":money(royalty),"Excel royalty figure · 42% rule","％","orange")
  ];
 }async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["employees","Daily Attendance"]];jobs.push(["finance","Dashboard"]);await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
