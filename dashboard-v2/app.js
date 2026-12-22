@@ -25,7 +25,7 @@ async function dropboxStatus(){const el=$("#dropbox-state");if(!el)return;try{co
 async function connectDropbox(){const w=window.open("about:blank","_blank");const b=$("#connect-dropbox");if(b){b.disabled=true;b.textContent="Starting…"}try{const d=await api("/api/dropbox/connect");if(w)w.location=d.authorizationUrl;else window.location=d.authorizationUrl;$("#dropbox-connect-panel").hidden=false;$("#dropbox-code").focus()}catch(e){if(w)w.close();alert(e.message)}finally{if(b){b.disabled=false;b.textContent="Connect Dropbox"}}}
 async function exchangeDropboxCode(e){e.preventDefault();const b=$("#dropbox-exchange"),code=$("#dropbox-code").value.trim();if(!code)return;b.disabled=true;b.textContent="Connecting…";try{const r=await fetch("/api/dropbox/exchange",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+state.token},body:JSON.stringify({code})});const d=await r.json();if(!r.ok)throw Error(d.error||"Dropbox connection failed.");$("#dropbox-connect-panel").hidden=true;$("#dropbox-code").value="";await dropboxStatus();alert("Dropbox connected successfully.");loadOverview()}catch(e){alert(e.message)}finally{b.disabled=false;b.textContent="Verify code"}}
 function renderHome(){
-const skeleton=Array.from({length:6},() => '<article class="kpi-card skeleton"><span></span><b></b><small></small></article>').join("");
+const skeleton=Array.from({length:9},() => '<article class="kpi-card skeleton"><span></span><b></b><small></small></article>').join("");
 $("#app").innerHTML='<div class="app-shell"><aside class="side-menu" id="side-menu"><div class="side-brand"><div class="logo-mark">K</div><div><p class="eyebrow">KALLYANPUR CENTER</p><b>Center Workspace</b></div><button class="menu-close" id="menu-close" aria-label="Close menu">×</button></div><p class="menu-caption">MAIN MENU</p><button class="side-link active" data-view="home"><span>⌂</span><b>Home Dashboard</b></button><p class="menu-caption">EXCEL WORKBOOKS</p><div class="menu-group"><button class="side-link" data-book="students" aria-expanded="false"><span>◉</span><b>Student Records</b><i>⌄</i></button><div class="menu-submenu" data-submenu="students"><button class="submenu-link" data-book="students" data-sheet="Student Profile">Student Profile</button><button class="submenu-link" data-book="students" data-sheet="New Students">New Students</button></div></div><div class="menu-group"><button class="side-link" data-book="employees" aria-expanded="false"><span>◷</span><b>Employee Attendance & Leave</b><i>⌄</i></button><div class="menu-submenu" data-submenu="employees"><button class="submenu-link" data-book="employees" data-sheet="Daily Attendance">Daily Attendance</button><button class="submenu-link" data-book="employees" data-sheet="Monthly Report">Monthly Report</button></div></div><div class="menu-group"><button class="side-link" data-book="fees" aria-expanded="false"><span>৳</span><b>Fee Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="fees"><button class="submenu-link" data-book="fees" data-sheet="Fee Tracker">Fee Tracker</button><button class="submenu-link" data-book="fees" data-sheet="Report">Report</button><button class="submenu-link" data-book="fees" data-sheet="Daily Collection">Daily Collection</button></div></div><div class="menu-group"><button class="side-link" data-book="finance" aria-expanded="false"><span>▥</span><b>Financial Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="finance"><button class="submenu-link" data-book="finance" data-sheet="Dashboard">Dashboard</button><button class="submenu-link" data-book="finance" data-sheet="Report">Report</button></div></div><div class="menu-bottom"><span class="live-dot"></span> Dropbox Excel data <small>Read only</small></div></aside><div class="menu-scrim" id="menu-scrim"></div><div class="main-column"><header class="home-header"><div class="header-left"><button class="menu-toggle" id="menu-toggle" aria-label="Open menu">☰</button><div class="brand"><div class="logo-mark">K</div><div><p class="eyebrow">CENTER DASHBOARD</p><h1>Kallyanpur Center</h1></div></div></div><div class="period-switch" id="period-switch"><button type="button" data-period="month" class="'+(state.periodMode==="month"?"active":"")+'">Monthly</button><button type="button" data-period="all" class="'+(state.periodMode==="all"?"active":"")+'">All-time</button></div>'+(state.role==="admin"?'<button class="quiet assistant-open" id="assistant-open">AI Assistant</button>':'')+'<button class="quiet logout" id="logout">Sign out</button></header><main class="home-only" id="home-view"><section class="kpi-grid" id="kpi-grid">'+skeleton+'</section><p class="updated" id="overview-updated">Loading latest data…</p></main><main class="section-view" id="section-view" hidden><div class="workspace-tabs" id="workspace-tabs"></div><section class="workspace panel" id="workspace"><div class="empty-state compact"><h3>Choose a section</h3><p>Excel information will appear here.</p></div></section></main></div></div>';
 const openMenu=()=>{$("#side-menu").classList.add("open");$("#menu-scrim").classList.add("show")};
 const closeMenu=()=>{$("#side-menu").classList.remove("open");$("#menu-scrim").classList.remove("show")};
@@ -91,6 +91,43 @@ function financialLedgerTotals(incomeRows,expenseRows){
  return {income:totalIncome,royalty,revenue,expenses:expenseTotal,net:totalIncome===null||royalty===null?null:totalIncome-royalty-expenseTotal};
 }
 
+function selectedFeePeriod(rows){
+ const data=cleanRows(rows);const row=data.find(r=>r.some(v=>keyOf(v)==="selectmonth")&&r.some(v=>keyOf(v)==="selectyear"));
+ if(!row)return null;
+ const mi=row.findIndex(v=>keyOf(v)==="selectmonth"),yi=row.findIndex(v=>keyOf(v)==="selectyear");
+ const month=String(row[mi+1]||"").trim(),year=String(row[yi+1]||"").trim();
+ const monthNo=month?new Date(month+" 1, 2000").getMonth()+1:0;
+ return monthNo&&/^\\d{4}$/.test(year)?{month:monthNo,year:Number(year)}:null;
+}
+function newEnrollmentSubjectCount(rows,period){
+ const table=tableRecords(rows,["Student ID","Student Name","Subject","Admission Date"]);
+ if(!table.records.length)return null;
+ const dateCol=findColumn(table.headers,["admissiondate"]),subjectCol=findColumn(table.headers,["subject"]),excludeCol=findColumn(table.headers,["notcountedinsubjecttotals"]);
+ if(!dateCol||!subjectCol)return null;
+ let count=0,found=false;
+ for(const r of table.records){
+  const date=dateIso(r[dateCol]);if(!date)continue;
+  const d=new Date(date+"T12:00:00Z");
+  if(period&&(d.getUTCFullYear()!==period.year||d.getUTCMonth()+1!==period.month))continue;
+  if(excludeCol&&/^yes$/i.test(String(r[excludeCol]||"").trim()))continue;
+  const subject=String(r[subjectCol]||"").trim().toLowerCase();
+  if(subject==="both"){count+=2;found=true}else if(subject==="math"||subject==="english"){count+=1;found=true}
+ }
+ return found?count:0;
+}
+function financialPeriodTotals(rows,period,allMode){
+ const table=tableRecords(rows,["Date","Income Type","Amount (BDT)"]);
+ const dateCol=findColumn(table.headers,["date"]),royaltyCol=findColumn(table.headers,["kumonroyalty"]),revenueCol=findColumn(table.headers,["revenue"]);
+ if(!dateCol||!royaltyCol||!revenueCol||!table.records.length)return {royalty:null,revenue:null};
+ let royalty=0,revenue=0,found=false;
+ for(const r of table.records){
+  const date=dateIso(r[dateCol]);if(!date)continue;
+  if(!allMode&&period){const d=new Date(date+"T12:00:00Z");if(d.getUTCFullYear()!==period.year||d.getUTCMonth()+1!==period.month)continue}
+  const rv=number(r[revenueCol]),ry=number(r[royaltyCol]);
+  if(rv!==null||ry!==null){revenue+=rv||0;royalty+=ry||0;found=true}
+ }
+ return found?{royalty,revenue}:{royalty:null,revenue:null};
+}
 function feeTrackerMoneyTotals(rows){
  const data=cleanRows(rows);let at=-1,headers=[];
  for(let i=0;i<Math.min(data.length,40);i++){
@@ -116,6 +153,9 @@ async function setPeriodMode(mode){
 }
 function metricsFromCache(){
  const feeRows=rowsOf("fees|Report"),trackerRows=rowsOf("fees|Fee Tracker"),dailyRows=rowsOf("fees|Daily Collection");
+ const period=selectedFeePeriod(trackerRows),allMode=state.periodMode==="all";
+ const newSubjects=newEnrollmentSubjectCount(rowsOf("students|Student Database"),allMode?null:period);
+ const financial=financialPeriodTotals(rowsOf("finance|Income"),period,allMode);
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
  const subjectCount=labelValue(trackerRows,"Total Subject Count");
@@ -130,19 +170,21 @@ function metricsFromCache(){
  const collectionRate=labelValue(trackerRows,"Collection Rate")??labelValue(feeRows,"Collection Rate");
  const dailyCollection=dailyCollectionLedgerAmount(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"))??dailyCollectionAmount(dailyRows);
  const monthFeeTotals=feeTrackerMoneyTotals(trackerRows);
- const allMode=state.periodMode==="all";
  const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students")):{};
  const totalVat=allMode?allFeeTotals.vat:monthFeeTotals.totalVat;
  const incomeWithoutVat=allMode?allFeeTotals.withoutVat:monthFeeTotals.totalWithoutVat;
  return [
   metric("Active Students This Month",activeStudents===null?"—":activeStudents.toLocaleString("en-BD"),"Student Profile · current Active status","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
+  metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Student Database · all dates":"Student Database · selected month","＋","purple"),
   metric("Enrollment Fee (incl. VAT)",monthFeeTotals.enrollmentWithVat===null?"—":money(monthFeeTotals.enrollmentWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Monthly Fee (incl. VAT)",monthFeeTotals.monthlyWithVat===null?"—":money(monthFeeTotals.monthlyWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Fee Tracker · selected month","↗","blue"),
-  metric("Total VAT",totalVat===null?"—":money(totalVat),"Fee Tracker · selected month","＋","orange")
+  metric("Total VAT",totalVat===null?"—":money(totalVat),"Fee Tracker · selected month","＋","orange"),
+  metric("Center Revenue",financial.revenue===null?"—":money(financial.revenue),allMode?"Financial Management · all income records":"Financial Management · selected month","↗","blue"),
+  metric("Kumon Royalty",financial.royalty===null?"—":money(financial.royalty),allMode?"Financial Management · all income records":"Financial Management · selected month","％","orange")
  ];
-}async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["employees","Daily Attendance"]];await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
+}async function loadOverview(){const jobs=[["students","Student Profile"],["students","Student Database"],["finance","Income"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["employees","Daily Attendance"]];await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
 function renderKpis(){const grid=$("#kpi-grid");if(!grid)return;grid.innerHTML=metricsFromCache().map(m=>'<article class="kpi-card '+m.accent+'"><div class="kpi-top"><span>'+m.label+'</span><i>'+m.icon+'</i></div><strong>'+m.value+'</strong><small>'+m.sub+'</small></article>').join("")}
 function renderCollectionInsight(){}
 function cardRecords(n,book,sheet){const headers=n.headers,records=n.records;const nameCol=findColumn(headers,["studentname","name","employee","instructor","particular","description","item"]);const statusCol=findColumn(headers,["status","attendance"]);const dateCol=findColumn(headers,["date"]);const phoneCol=findColumn(headers,["phone","mobile","contact"]);const amountCols=headers.filter(h=>["amount","fee","paid","due","balance","salary","collection","total"].some(p=>keyOf(h).includes(p)));const useful=headers.filter(h=>h&&records.some(r=>r[h]));if(!records.length)return '<div class="empty-state compact"><div class="empty-symbol">∅</div><h3>No records found</h3><p>This section does not contain any displayable entries.</p></div>';const shown=records.slice(0,250);return '<div class="data-toolbar"><div><b>'+records.length.toLocaleString("en-BD")+' records</b><small>Organized view · '+escapeHtml(sheet)+'</small></div><input class="record-search" id="record-search" placeholder="Search records…" type="search"></div><div class="record-grid" id="record-grid">'+shown.map((r,i)=>{const title=(nameCol&&r[nameCol])||((dateCol&&r[dateCol])||("Record "+(i+1)));const status=statusCol?r[statusCol]:"";return '<article class="record-card"><div class="record-title"><div><span class="record-index">'+String(i+1).padStart(2,"0")+'</span><h4>'+escapeHtml(title)+'</h4></div>'+(status?'<span class="status-pill '+(/active|present|paid|complete/i.test(status)?"positive":/absent|due|inactive|hold/i.test(status)?"warning":"")+'">'+escapeHtml(status)+'</span>':'')+'</div><div class="record-fields">'+useful.filter(h=>h!==nameCol&&h!==statusCol&&r[h]).slice(0,8).map(h=>'<div class="record-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div>'+(phoneCol&&r[phoneCol]?'<div class="record-foot">Contact · '+escapeHtml(r[phoneCol])+'</div>':'')+'</article>'}).join("")+'</div>'+(records.length>250?'<p class="muted">Showing first 250 records. Search is available within the loaded list.</p>':'')}
