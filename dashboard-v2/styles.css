@@ -687,3 +687,8 @@
  .daily-payment-row small{font-size:8px}
  .daily-payment-row>strong{font-size:10px}
 }
+
+.attendance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.attendance-kpi.incomplete{background:linear-gradient(145deg,#fff,#f4f7fb);border-color:#dfe8f0}
+.attendance-kpi.incomplete strong{color:#56758b}
+@media(max-width:650px){.attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
