@@ -3,10 +3,10 @@
 This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon Kallyanpur Center.
 
 ## Access and roles
-- The Assistant requires a password sign-in as **Admin** or **Instructor**. There is no guest access and no phone OTP.
-- Admin and Instructor can read all four Excel workbooks and all worksheets, including Finance, Fee, Payroll, Leave and Royalty.
-- Only Admin can create a supported change request and approve a PC-generated Preview.
-- Instructor is read-only: no Edit, change-request or Approval capability.
+- The dashboard requires a password sign-in as **Admin** or **Instructor**. There is no guest access and no phone OTP.
+- Admin and Instructor can view all dashboard KPI sections and all four Excel workbooks, including Finance, Fee, Payroll, Leave and Royalty.
+- The **AI Assistant is Admin-only** in both the interface and API. Instructor cannot open or call the Assistant.
+- Instructor is completely read-only: no Edit, change-request, Approval or AI Assistant access.
 - Passwords are server-side Vercel environment variables: `DASHBOARD_ADMIN_PASSWORD` and `DASHBOARD_INSTRUCTOR_PASSWORD`. The browser never receives either password.
 - Signed sessions use `SESSION_SECRET`; the signed token expires after 12 hours and is kept in browser local storage until sign-out or expiry. The password itself is never stored in the browser.
 
