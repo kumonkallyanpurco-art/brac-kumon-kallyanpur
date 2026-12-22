@@ -43,6 +43,29 @@ w.innerHTML=(book==="students"||book==="employees"||book==="fees"?"":'<div class
 }
 function rowsOf(key){return cleanRows(state.cache[key]?.rows||[])}
 function labelValue(rows,label){const target=keyOf(label);for(let ri=0;ri<rows.length;ri++){const row=rows[ri];for(let ci=0;ci<row.length;ci++){if(keyOf(row[ci])===target){const same=number(row[ci+1]);if(same!==null)return same;for(let rj=ri+1;rj<Math.min(rows.length,ri+4);rj++){const v=number(rows[rj][ci]);if(v!==null)return v;}}}}return null}
+function netNewSubjectCount(reportRows,trackerRows,period){
+ if(!period)return null;
+ const current=labelValue(trackerRows,"Total Subject Count");
+ if(current===null)return null;
+ const rows=cleanRows(reportRows);
+ const monthNames=["January","February","March","April","May","June","July","August","September","October","November","December"];
+ const previousMonth=period.month===1?12:period.month-1;
+ const previousYear=period.month===1?period.year-1:period.year;
+ const monthColName=keyOf("Month"),subjectColName=keyOf("Total subjects");
+ const headerAt=rows.findIndex(r=>r.some(v=>keyOf(v)===monthColName)&&r.some(v=>keyOf(v)===subjectColName));
+ if(headerAt<0)return null;
+ const header=rows[headerAt];
+ const monthCol=header.findIndex(v=>keyOf(v)===monthColName);
+ const subjectCol=header.findIndex(v=>keyOf(v)===subjectColName);
+ const data=rows.slice(headerAt+1);
+ const valueFor=m=>{
+  const row=data.find(r=>String(r[monthCol]||"").trim().toLowerCase()===monthNames[m-1].toLowerCase());
+  return row?number(row[subjectCol]):null;
+ };
+ const previous=valueFor(previousMonth);
+ if(previous===null)return null;
+ return current-previous;
+}
 function tableRecords(rows,required){const i=rows.findIndex(r=>required.every(x=>r.some(v=>keyOf(v)===keyOf(x))));if(i<0)return {headers:[],records:[]};const headers=rows[i].map(v=>String(v||"").trim());const records=[];for(let j=i+1;j<rows.length;j++){const r=rows[j];if(!r.some(Boolean))break;const idCol=headers.findIndex(h=>keyOf(h)==="studentid");if(idCol>=0&&!/^\d{8,}$/.test(String(r[idCol]||"").replace(/\.0$/,"")))continue;records.push(Object.fromEntries(headers.map((h,k)=>[h,r[k]||""]).filter(([h,v])=>h&&v!=="")));}return {headers,records}}
 function dailyCollectionAmount(rows){const data=cleanRows(rows);if(!data.length)return null;const table=tableRecords(data,["Date"]);const headers=table.headers,records=table.records;const dateCol=findColumn(headers,["date"]),amountCol=findColumn(headers,["amount","paid","collection","received"]);if(dateCol&&amountCol&&records.length){const now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");const sameDay=v=>{const s=String(v||"").trim();let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};const vals=records.filter(r=>sameDay(r[dateCol])===today).map(r=>number(r[amountCol])).filter(v=>v!==null);if(vals.length)return vals.reduce((a,b)=>a+b,0)}return labelValue(data,"Total Collection")??labelValue(data,"Daily Collection")??labelValue(data,"Total Amount")??null}
 function dailyCollectionLedgerAmount(rows,noIdRows=[]){
@@ -154,7 +177,7 @@ async function setPeriodMode(mode){
 function metricsFromCache(){
  const feeRows=rowsOf("fees|Report"),trackerRows=rowsOf("fees|Fee Tracker"),dailyRows=rowsOf("fees|Daily Collection");
  const period=selectedFeePeriod(trackerRows),allMode=state.periodMode==="all";
- const newSubjects=allMode?null:labelValue(feeRows,"New subjects this month");
+ const newSubjects=allMode?null:netNewSubjectCount(feeRows,trackerRows,period);
  const financial=financialPeriodTotals(rowsOf("finance|Income"),period,allMode);
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
@@ -176,7 +199,7 @@ function metricsFromCache(){
  return [
   metric("Active Students This Month",activeStudents===null?"—":activeStudents.toLocaleString("en-BD"),"Student Profile · current Active status","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
-  metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Fee Tracker · monthly figure only":"Fee Tracker · selected month","＋","purple"),
+  metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Fee Tracker · monthly figure only":"Fee Tracker · net increase vs previous month","＋","purple"),
   metric("Enrollment Fee (incl. VAT)",monthFeeTotals.enrollmentWithVat===null?"—":money(monthFeeTotals.enrollmentWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Monthly Fee (incl. VAT)",monthFeeTotals.monthlyWithVat===null?"—":money(monthFeeTotals.monthlyWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Fee Tracker · selected month","↗","blue"),
