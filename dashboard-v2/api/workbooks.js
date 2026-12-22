@@ -1,4 +1,4 @@
-import { BOOKS, getRole, readAllSheets, send } from "../lib/server.js";
+import { BOOKS, getRole, listWorkbookSheets, send } from "../lib/server.js";
 
 export default async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "Method not allowed." });
@@ -11,11 +11,11 @@ export default async function handler(req, res) {
     // to the browser; workbook cell values remain server-side.
     const workbooks = await Promise.all(
       Object.entries(BOOKS).map(async ([key, cfg]) => {
-        const sheets = await readAllSheets(req, key);
+        const sheets = await listWorkbookSheets(req, key);
         return {
           key,
           title: cfg.title,
-          sheets: sheets.map((sheet) => sheet.name)
+          sheets
         };
       })
     );
