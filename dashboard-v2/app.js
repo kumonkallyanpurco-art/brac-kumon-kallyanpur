@@ -218,7 +218,7 @@ function feeStudentRecords(rows){
 function feePaymentPeriodTotals(paymentRows,noIdRows,period,allMode){
  const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT)\nincl. VAT"]);
  const h=table.headers,records=table.records;
- const c={date:findColumn(h,["paymentdate"]),id:findColumn(h,["studentid"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"]),vat:findColumn(h,["vat"]),method:findColumn(h,["method"])};
+ const c={date:findColumn(h,["paymentdate"]),id:findColumn(h,["studentid"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"]),vat:h.find(x=>keyOf(x)==="vatauto"),method:findColumn(h,["method"])};
  const matchDate=v=>{if(allMode)return true;const d=dateIso(v);return d&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
  const matchFee=(m,y)=>allMode?true:(period&&String(m||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&Number(y)===period.year);
  const totals={collected:0,paidForPeriod:0,paidWithoutVat:0,vatPaid:0,cash:0,bank:0,online:0,other:0,receipts:0,paidStudents:0};
