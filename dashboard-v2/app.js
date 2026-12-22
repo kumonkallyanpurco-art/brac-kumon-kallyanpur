@@ -43,6 +43,19 @@ w.innerHTML=(book==="students"||book==="employees"||book==="fees"?"":'<div class
 }
 function rowsOf(key){return cleanRows(state.cache[key]?.rows||[])}
 function labelValue(rows,label){const target=keyOf(label);for(let ri=0;ri<rows.length;ri++){const row=rows[ri];for(let ci=0;ci<row.length;ci++){if(keyOf(row[ci])===target){const same=number(row[ci+1]);if(same!==null)return same;for(let rj=ri+1;rj<Math.min(rows.length,ri+4);rj++){const v=number(rows[rj][ci]);if(v!==null)return v;}}}}return null}
+function exactRowLabelValue(rows,label){
+ const target=keyOf(label);
+ for(const row of cleanRows(rows)){
+  for(let ci=0;ci<row.length;ci++){
+   if(keyOf(row[ci])!==target)continue;
+   for(let vi=ci+1;vi<row.length;vi++){
+    const value=number(row[vi]);
+    if(value!==null)return value;
+   }
+  }
+ }
+ return null;
+}
 function netNewSubjectCount(reportRows,trackerRows,period){
  if(!period)return null;
  const current=labelValue(trackerRows,"Total Subject Count");
@@ -177,7 +190,7 @@ async function setPeriodMode(mode){
 function metricsFromCache(){
  const feeRows=rowsOf("fees|Report"),trackerRows=rowsOf("fees|Fee Tracker"),dailyRows=rowsOf("fees|Daily Collection");
  const period=selectedFeePeriod(trackerRows),allMode=state.periodMode==="all";
- const newSubjects=allMode?null:labelValue(feeRows,"New subjects this month");
+ const newSubjects=allMode?null:exactRowLabelValue(feeRows,"New subjects this month");
  const financial=financialPeriodTotals(rowsOf("finance|Income"),period,allMode);
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
  const totalStudents=studentTable.records.length||null;
