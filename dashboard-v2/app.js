@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const state={token:"",role:"",cache:{},activeBook:"",activeSheet:""};
+const state={token:"",role:"",cache:{},activeBook:"",activeSheet:"",periodMode:"month"};
 const AUTH_KEY="kallyanpur_dashboard_session";
 const VIEW_KEY="kallyanpur_dashboard_view";
 function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook}))}catch{}}
@@ -26,12 +26,12 @@ async function connectDropbox(){const w=window.open("about:blank","_blank");cons
 async function exchangeDropboxCode(e){e.preventDefault();const b=$("#dropbox-exchange"),code=$("#dropbox-code").value.trim();if(!code)return;b.disabled=true;b.textContent="Connecting…";try{const r=await fetch("/api/dropbox/exchange",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+state.token},body:JSON.stringify({code})});const d=await r.json();if(!r.ok)throw Error(d.error||"Dropbox connection failed.");$("#dropbox-connect-panel").hidden=true;$("#dropbox-code").value="";await dropboxStatus();alert("Dropbox connected successfully.");loadOverview()}catch(e){alert(e.message)}finally{b.disabled=false;b.textContent="Verify code"}}
 function renderHome(){
 const skeleton=Array.from({length:7},() => '<article class="kpi-card skeleton"><span></span><b></b><small></small></article>').join("");
-$("#app").innerHTML='<div class="app-shell"><aside class="side-menu" id="side-menu"><div class="side-brand"><div class="logo-mark">K</div><div><p class="eyebrow">KALLYANPUR CENTER</p><b>Center Workspace</b></div><button class="menu-close" id="menu-close" aria-label="Close menu">×</button></div><p class="menu-caption">MAIN MENU</p><button class="side-link active" data-view="home"><span>⌂</span><b>Home Dashboard</b></button><p class="menu-caption">EXCEL WORKBOOKS</p><div class="menu-group"><button class="side-link" data-book="students" aria-expanded="false"><span>◉</span><b>Student Records</b><i>⌄</i></button><div class="menu-submenu" data-submenu="students"><button class="submenu-link" data-book="students" data-sheet="Student Profile">Student Profile</button><button class="submenu-link" data-book="students" data-sheet="Class Schedule">Class Schedule</button><button class="submenu-link" data-book="students" data-sheet="New Students">New Students</button></div></div><div class="menu-group"><button class="side-link" data-book="employees" aria-expanded="false"><span>◷</span><b>Employee Attendance & Leave</b><i>⌄</i></button><div class="menu-submenu" data-submenu="employees"><button class="submenu-link" data-book="employees" data-sheet="Daily Attendance">Daily Attendance</button><button class="submenu-link" data-book="employees" data-sheet="Monthly Report">Monthly Report</button></div></div><div class="menu-group"><button class="side-link" data-book="fees" aria-expanded="false"><span>৳</span><b>Fee Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="fees"><button class="submenu-link" data-book="fees" data-sheet="Fee Tracker">Fee Tracker</button><button class="submenu-link" data-book="fees" data-sheet="Report">Report</button><button class="submenu-link" data-book="fees" data-sheet="Daily Collection">Daily Collection</button></div></div><div class="menu-group"><button class="side-link" data-book="finance" aria-expanded="false"><span>▥</span><b>Financial Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="finance"><button class="submenu-link" data-book="finance" data-sheet="Dashboard">Dashboard</button><button class="submenu-link" data-book="finance" data-sheet="Report">Report</button></div></div><div class="menu-bottom"><span class="live-dot"></span> Dropbox Excel data <small>Read only</small></div></aside><div class="menu-scrim" id="menu-scrim"></div><div class="main-column"><header class="home-header"><div class="header-left"><button class="menu-toggle" id="menu-toggle" aria-label="Open menu">☰</button><div class="brand"><div class="logo-mark">K</div><div><p class="eyebrow">CENTER DASHBOARD</p><h1>Kallyanpur Center</h1></div></div></div>'+(state.role==="admin"?'<button class="quiet assistant-open" id="assistant-open">AI Assistant</button>':'')+'<button class="quiet logout" id="logout">Sign out</button></header><main class="home-only" id="home-view"><section class="kpi-grid" id="kpi-grid">'+skeleton+'</section><section class="panel collection-insight-panel" id="collection-insight"></section><p class="updated" id="overview-updated">Loading latest data…</p></main><main class="section-view" id="section-view" hidden><div class="workspace-tabs" id="workspace-tabs"></div><section class="workspace panel" id="workspace"><div class="empty-state compact"><h3>Choose a section</h3><p>Excel information will appear here.</p></div></section></main></div></div>';
+$("#app").innerHTML='<div class="app-shell"><aside class="side-menu" id="side-menu"><div class="side-brand"><div class="logo-mark">K</div><div><p class="eyebrow">KALLYANPUR CENTER</p><b>Center Workspace</b></div><button class="menu-close" id="menu-close" aria-label="Close menu">×</button></div><p class="menu-caption">MAIN MENU</p><button class="side-link active" data-view="home"><span>⌂</span><b>Home Dashboard</b></button><p class="menu-caption">EXCEL WORKBOOKS</p><div class="menu-group"><button class="side-link" data-book="students" aria-expanded="false"><span>◉</span><b>Student Records</b><i>⌄</i></button><div class="menu-submenu" data-submenu="students"><button class="submenu-link" data-book="students" data-sheet="Student Profile">Student Profile</button><button class="submenu-link" data-book="students" data-sheet="Class Schedule">Class Schedule</button><button class="submenu-link" data-book="students" data-sheet="New Students">New Students</button></div></div><div class="menu-group"><button class="side-link" data-book="employees" aria-expanded="false"><span>◷</span><b>Employee Attendance & Leave</b><i>⌄</i></button><div class="menu-submenu" data-submenu="employees"><button class="submenu-link" data-book="employees" data-sheet="Daily Attendance">Daily Attendance</button><button class="submenu-link" data-book="employees" data-sheet="Monthly Report">Monthly Report</button></div></div><div class="menu-group"><button class="side-link" data-book="fees" aria-expanded="false"><span>৳</span><b>Fee Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="fees"><button class="submenu-link" data-book="fees" data-sheet="Fee Tracker">Fee Tracker</button><button class="submenu-link" data-book="fees" data-sheet="Report">Report</button><button class="submenu-link" data-book="fees" data-sheet="Daily Collection">Daily Collection</button></div></div><div class="menu-group"><button class="side-link" data-book="finance" aria-expanded="false"><span>▥</span><b>Financial Management</b><i>⌄</i></button><div class="menu-submenu" data-submenu="finance"><button class="submenu-link" data-book="finance" data-sheet="Dashboard">Dashboard</button><button class="submenu-link" data-book="finance" data-sheet="Report">Report</button></div></div><div class="menu-bottom"><span class="live-dot"></span> Dropbox Excel data <small>Read only</small></div></aside><div class="menu-scrim" id="menu-scrim"></div><div class="main-column"><header class="home-header"><div class="header-left"><button class="menu-toggle" id="menu-toggle" aria-label="Open menu">☰</button><div class="brand"><div class="logo-mark">K</div><div><p class="eyebrow">CENTER DASHBOARD</p><h1>Kallyanpur Center</h1></div></div></div><div class="period-switch"><button type="button" data-period="month" class="'+(state.periodMode==="month"?"active":"")+'">Monthly</button><button type="button" data-period="all" class="'+(state.periodMode==="all"?"active":"")+'">All-time</button></div>'+(state.role==="admin"?'<button class="quiet assistant-open" id="assistant-open">AI Assistant</button>':'')+'<button class="quiet logout" id="logout">Sign out</button></header><main class="home-only" id="home-view"><section class="kpi-grid" id="kpi-grid">'+skeleton+'</section><section class="panel collection-insight-panel" id="collection-insight"></section><p class="updated" id="overview-updated">Loading latest data…</p></main><main class="section-view" id="section-view" hidden><div class="workspace-tabs" id="workspace-tabs"></div><section class="workspace panel" id="workspace"><div class="empty-state compact"><h3>Choose a section</h3><p>Excel information will appear here.</p></div></section></main></div></div>';
 const openMenu=()=>{$("#side-menu").classList.add("open");$("#menu-scrim").classList.add("show")};
 const closeMenu=()=>{$("#side-menu").classList.remove("open");$("#menu-scrim").classList.remove("show")};
 $("#menu-toggle").onclick=openMenu;$("#menu-close").onclick=closeMenu;$("#menu-scrim").onclick=closeMenu;
 document.querySelectorAll(".side-link").forEach(b=>b.onclick=()=>{const book=b.dataset.book;if(!book){closeMenu();document.querySelectorAll(".side-link").forEach(x=>x.classList.toggle("active",x===b));$("#home-view").hidden=false;$("#section-view").hidden=true;state.activeBook="";state.activeSheet="";saveView();return}const group=b.closest(".menu-group");const opening=!group.classList.contains("expanded");document.querySelectorAll(".menu-group").forEach(g=>{g.classList.remove("expanded");const trigger=g.querySelector(".side-link");if(trigger)trigger.setAttribute("aria-expanded","false")});if(opening){group.classList.add("expanded");b.setAttribute("aria-expanded","true")} });document.querySelectorAll(".submenu-link").forEach(b=>b.onclick=()=>{closeMenu();selectBook(b.dataset.book,b.dataset.sheet)});
-$("#logout").onclick=()=>{clearSession();renderLogin()};const ai=$("#assistant-open");if(ai)ai.onclick=openAssistant;
+$("#logout").onclick=()=>{clearSession();renderLogin()};const ai=$("#assistant-open");if(ai)ai.onclick=openAssistant;document.querySelectorAll("[data-period]").forEach(b=>b.onclick=()=>setPeriodMode(b.dataset.period));
 }
 function selectBook(book,initialSheet){
 state.activeBook=book;const meta=bookMeta[book];if(!meta)return;
@@ -55,6 +55,43 @@ function dailyCollectionLedgerAmount(rows){
  const values=data.slice(at+1).filter(row=>dateIso(row[dateCol])===today).map(row=>number(row[amountCol])).filter(v=>v!==null);
  return values.length?values.reduce((a,b)=>a+b,0):0;
 }
+function feeLedgerTotals(rows){
+ const table=tableRecords(rows,["Payment Date","Student ID","Student Name","Fee Type","Amount (BDT)\nincl. VAT"]);
+ const headers=table.headers,records=table.records;
+ const sum=patterns=>{const col=findColumn(headers,patterns);return col?records.reduce((s,r)=>s+(number(r[col])||0),0):null};
+ return {withVat:sum(["amountbdtinclvat"]),withoutVat:sum(["amountexclvat"]),vat:sum(["vat"])};
+}
+function financialLedgerTotals(incomeRows,expenseRows){
+ const income=tableRecords(incomeRows,["Date","Income Type","Amount (BDT)"]);
+ const amountCol=findColumn(income.headers,["amountbdt"]);
+ const royaltyCol=findColumn(income.headers,["kumonroyalty"]);
+ const totalIncome=amountCol?income.records.reduce((s,r)=>s+(number(r[amountCol])||0),0):null;
+ const royalty=royaltyCol?income.records.reduce((s,r)=>s+(number(r[royaltyCol])||0),0):null;
+ const expenses=tableRecords(expenseRows,["Date","Category","Amount (BDT)"]);
+ const expenseAmount=findColumn(expenses.headers,["amountbdt"]);
+ const salary=tableRecords(expenseRows,["Salary Year","Salary For Month","Amount (BDT)"]);
+ const salaryAmount=findColumn(salary.headers,["amountbdt"]);
+ const expenseTotal=(expenseAmount?expenses.records.reduce((s,r)=>s+(number(r[expenseAmount])||0),0):0)+(salaryAmount?salary.records.reduce((s,r)=>s+(number(r[salaryAmount])||0),0):0);
+ return {income:totalIncome,royalty,expenses:expenseTotal,net:totalIncome===null||royalty===null?null:totalIncome-royalty-expenseTotal};
+}
+
+function feeTrackerMoneyTotals(rows){
+ const data=cleanRows(rows);let at=-1;
+ for(let i=0;i<Math.min(data.length,40);i++){const h=data[i].map(keyOf);if(h[0]==="item"&&h.some(x=>x.includes("monthlyfee"))&&h.some(x=>x.includes("enrollmentfeenewstudents"))){at=i;break}}
+ if(at<0)return {withVat:null,withoutVat:null,vat:null};
+ const find=label=>data.slice(at+1,at+10).find(r=>keyOf(r[0])===keyOf(label))||[];
+ const fee=find("Fee (excl. VAT)"),vat=find("VAT"),parent=find("Parents Pay (Fee + VAT)");
+ return {withVat:number(parent[4]),withoutVat:number(fee[4]),vat:number(vat[3])};
+}
+async function setPeriodMode(mode){
+ if(!["month","all"].includes(mode))return;state.periodMode=mode;
+ if(mode==="all"){
+  const jobs=[["finance","Income"],["finance","Expenses"]];
+  await Promise.all(jobs.map(async([b,s])=>{const k=b+"|"+s;if(!state.cache[k])try{state.cache[k]=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s))}catch{}}));
+ }
+ document.querySelectorAll("[data-period]").forEach(b=>b.classList.toggle("active",b.dataset.period===mode));
+ renderKpis();renderCollectionInsight();
+}
 function metricsFromCache(){
  const feeRows=rowsOf("fees|Report"),trackerRows=rowsOf("fees|Fee Tracker"),dailyRows=rowsOf("fees|Daily Collection"),financeRows=rowsOf("finance|Dashboard");
  const studentTable=tableRecords(rowsOf("students|Student Profile"),["Student ID","Student Name"]);
@@ -68,25 +105,31 @@ function metricsFromCache(){
  const due=labelValue(feeRows,"Balance Due (monthly fee)")??labelValue(trackerRows,"Total Due (monthly fee, with VAT)");
  const collectionRate=labelValue(trackerRows,"Collection Rate")??labelValue(feeRows,"Collection Rate");
  const dailyCollection=dailyCollectionLedgerAmount(rowsOf("fees|Fee Payments"))??dailyCollectionAmount(dailyRows);
- const incomeWithVat=labelValue(financeRows,"TOTAL INCOME (incl. VAT)")??labelValue(financeRows,"Total Income (incl. VAT)")??labelValue(financeRows,"Total Income");
- const totalVat=labelValue(financeRows,"VAT")??labelValue(financeRows,"Total VAT");
- const incomeWithoutVat=labelValue(financeRows,"Income (excl. VAT)")??labelValue(financeRows,"Total Income (excl. VAT)");
- const royalty=labelValue(financeRows,"Kumon Royalty")??labelValue(financeRows,"Royalty");
- const expense=labelValue(financeRows,"Total Expenses");
- const net=labelValue(financeRows,"Net Profit / Loss")??labelValue(financeRows,"Net Balance");
- state.financialSummary={royalty,collection,due,expense,income:incomeWithVat,revenue:incomeWithoutVat,vat:totalVat,net};
+ const monthFeeTotals=feeTrackerMoneyTotals(trackerRows);
+ const allMode=state.periodMode==="all";
+ const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments")):{};
+ const allFinance=allMode?financialLedgerTotals(rowsOf("finance|Income"),rowsOf("finance|Expenses")):{};
+ const feeWithVat=allMode?allFeeTotals.withVat:(monthFeeTotals.withVat??collection);
+ const feeWithoutVat=allMode?allFeeTotals.withoutVat:monthFeeTotals.withoutVat;
+ const totalVat=allMode?allFeeTotals.vat:monthFeeTotals.vat;
+ const incomeWithVat=allMode?feeWithVat:labelValue(financeRows,"Total Income (received)")??labelValue(financeRows,"Total Income");
+ const incomeWithoutVat=feeWithoutVat;
+ const royalty=allMode?allFinance.royalty:(labelValue(financeRows,"Kumon Royalty")??labelValue(financeRows,"Royalty"));
+ const expense=allMode?allFinance.expenses:labelValue(financeRows,"Total Expenses");
+ const net=allMode?allFinance.net:(labelValue(financeRows,"NET PROFIT / (LOSS)")??labelValue(financeRows,"Net Profit / Loss")??labelValue(financeRows,"Net Balance"));
+ state.financialSummary={royalty,collection:feeWithVat,due,expense,income:incomeWithVat,revenue:incomeWithoutVat,vat:totalVat,net};
  const rate=collectionRate===null?"—":(String(collectionRate).includes("%")?collectionRate:(Number(collectionRate)<=1?(Number(collectionRate)*100).toFixed(1):Number(collectionRate).toFixed(1))+"%");
  return [
   metric("Total Students",totalStudents===null?"—":totalStudents.toLocaleString("en-BD"),"Student Profile · current records","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
-  metric("Monthly Collection",collection===null?"—":money(collection),"Fee Tracker / Report · incl. VAT","৳","green"),
-  metric("Paid Students",paidStudents===null?"—":paidStudents.toLocaleString("en-BD"),"Selected billing month","✓","green"),
-  metric("Due Students",dueStudents===null?"—":dueStudents.toLocaleString("en-BD"),"Selected billing month","◷","orange"),
-  metric("Collection Rate",rate,"Selected billing month","％","blue"),
+  metric(allMode?"Fee Collection (incl. VAT)":"Monthly Collection",feeWithVat===null?"—":money(feeWithVat),allMode?"All recorded Fee Payments":"Fee Tracker · selected month","৳","green"),
+  metric("Paid Students",allMode?"—":(paidStudents===null?"—":paidStudents.toLocaleString("en-BD")),allMode?"Monthly status only":"Selected billing month","✓","green"),
+  metric("Due Students",allMode?"—":(dueStudents===null?"—":dueStudents.toLocaleString("en-BD")),allMode?"Monthly status only":"Selected billing month","◷","orange"),
+  metric("Collection Rate",allMode?"—":rate,allMode?"Monthly status only":"Selected billing month","％","blue"),
   metric("Daily Collection",dailyCollection===null?"—":money(dailyCollection),"Daily Collection · today","৳","green"),
-  metric("Total Income (incl. VAT)",incomeWithVat===null?"—":money(incomeWithVat),"Financial Management · selected month","↗","blue"),
-  metric("Total VAT",totalVat===null?"—":money(totalVat),"Excel VAT value · not recalculated","＋","orange"),
-  metric("Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Financial Management · selected month","৳","purple"),
+  metric(allMode?"Fee Collection (excl. VAT)":"Fee Collection (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),allMode?"All recorded Fee Payments":"Fee Tracker · selected month","৳","purple"),
+  metric("Total VAT",totalVat===null?"—":money(totalVat),allMode?"Sum of Excel VAT (auto)":"Fee Tracker · Excel VAT value","＋","orange"),
+  metric("Financial Income",allMode?(allFinance.income===null?"—":money(allFinance.income)):(incomeWithVat===null?"—":money(incomeWithVat)),allMode?"Income ledger · all recorded rows":"Financial Dashboard · selected month","↗","blue"),
   metric("Total Expenses",expense===null?"—":money(expense),"Financial Management · selected month","↘","rose"),
   metric("Net Balance",net===null?"—":money(net),"Financial Management · selected month","＝","blue"),
   metric("Kumon Royalty",royalty===null?"—":money(royalty),"Excel royalty figure · 42% rule","％","orange")
