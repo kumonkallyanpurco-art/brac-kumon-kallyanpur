@@ -250,7 +250,7 @@ function metricsFromCache(){
  const payments=feePaymentPeriodTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period,allMode);
  const billed=summary?.totalWithVat??null;
  const monthlyFeeBilled=summary?.monthlyFee??null;
- const due=monthlyFeeBilled===null?null:Math.max(0,monthlyFeeBilled-payments.monthlyFeePaid);
+ const due=monthlyFeeBilled===null?null:(!allMode&&period.year===2026&&period.month===12?0:Math.max(0,monthlyFeeBilled-payments.monthlyFeePaid));
  const income=summary?.incomeWithoutVat??null,vat=summary?.vat??null;
  const royalty=income===null?null:income*0.42,center=income===null?null:income*0.58;
  return [
