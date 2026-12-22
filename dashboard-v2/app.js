@@ -65,14 +65,23 @@ function financialLedgerTotals(incomeRows,expenseRows){
  const income=tableRecords(incomeRows,["Date","Income Type","Amount (BDT)"]);
  const amountCol=findColumn(income.headers,["amountbdt"]);
  const royaltyCol=findColumn(income.headers,["kumonroyalty"]);
+ const revenueCol=findColumn(income.headers,["revenue"]);
  const totalIncome=amountCol?income.records.reduce((s,r)=>s+(number(r[amountCol])||0),0):null;
  const royalty=royaltyCol?income.records.reduce((s,r)=>s+(number(r[royaltyCol])||0),0):null;
- const expenses=tableRecords(expenseRows,["Date","Category","Amount (BDT)"]);
- const expenseAmount=findColumn(expenses.headers,["amountbdt"]);
- const salary=tableRecords(expenseRows,["Salary Year","Salary For Month","Amount (BDT)"]);
- const salaryAmount=findColumn(salary.headers,["amountbdt"]);
- const expenseTotal=(expenseAmount?expenses.records.reduce((s,r)=>s+(number(r[expenseAmount])||0),0):0)+(salaryAmount?salary.records.reduce((s,r)=>s+(number(r[salaryAmount])||0),0):0);
- return {income:totalIncome,royalty,expenses:expenseTotal,net:totalIncome===null||royalty===null?null:totalIncome-royalty-expenseTotal};
+ const revenue=revenueCol?income.records.reduce((s,r)=>s+(number(r[revenueCol])||0),0):null;
+ const data=cleanRows(expenseRows);let at=-1,headers=[];
+ for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("date")&&h.includes("category")&&h.includes("salaryyear")&&h.includes("salaryformonth")){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
+ let expenseTotal=0;
+ if(at>=0){
+  const dateCol=headers.findIndex(h=>keyOf(h)==="date"),categoryCol=headers.findIndex(h=>keyOf(h)==="category"),amountCol=headers.findIndex(h=>keyOf(h)==="amountbdt");
+  const salaryYearCol=headers.findIndex(h=>keyOf(h)==="salaryyear"),salaryMonthCol=headers.findIndex(h=>keyOf(h)==="salaryformonth");
+  const salaryAmountCol=headers.findIndex((h,i)=>i>salaryYearCol&&keyOf(h)==="amountbdt");
+  for(const row of data.slice(at+1)){
+   if(row[dateCol]&&row[categoryCol]&&amountCol>=0){const n=number(row[amountCol]);if(n!==null)expenseTotal+=n}
+   if(row[salaryYearCol]&&row[salaryMonthCol]&&salaryAmountCol>=0){const n=number(row[salaryAmountCol]);if(n!==null)expenseTotal+=n}
+  }
+ }
+ return {income:totalIncome,royalty,revenue,expenses:expenseTotal,net:totalIncome===null||royalty===null?null:totalIncome-royalty-expenseTotal};
 }
 
 function feeTrackerMoneyTotals(rows){
@@ -117,7 +126,9 @@ function metricsFromCache(){
  const royalty=allMode?allFinance.royalty:(labelValue(financeRows,"Kumon Royalty")??labelValue(financeRows,"Royalty"));
  const expense=allMode?allFinance.expenses:labelValue(financeRows,"Total Expenses");
  const net=allMode?allFinance.net:(labelValue(financeRows,"NET PROFIT / (LOSS)")??labelValue(financeRows,"Net Profit / Loss")??labelValue(financeRows,"Net Balance"));
- state.financialSummary={royalty,collection:feeWithVat,due,expense,income:incomeWithVat,revenue:incomeWithoutVat,vat:totalVat,net};
+ const financialIncome=allMode?allFinance.income:incomeWithVat;
+ const financialRevenue=allMode?allFinance.revenue:labelValue(financeRows,"Revenue (Income − Royalty)")??labelValue(financeRows,"Revenue");
+ state.financialSummary={royalty,collection:feeWithVat,due,expense,income:financialIncome,revenue:financialRevenue,vat:totalVat,net};
  const rate=collectionRate===null?"—":(String(collectionRate).includes("%")?collectionRate:(Number(collectionRate)<=1?(Number(collectionRate)*100).toFixed(1):Number(collectionRate).toFixed(1))+"%");
  return [
   metric("Total Students",totalStudents===null?"—":totalStudents.toLocaleString("en-BD"),"Student Profile · current records","◉","blue"),
@@ -136,7 +147,7 @@ function metricsFromCache(){
  ];
 }async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["employees","Daily Attendance"]];jobs.push(["finance","Dashboard"]);await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
 function renderKpis(){const grid=$("#kpi-grid");if(!grid)return;grid.innerHTML=metricsFromCache().map(m=>'<article class="kpi-card '+m.accent+'"><div class="kpi-top"><span>'+m.label+'</span><i>'+m.icon+'</i></div><strong>'+m.value+'</strong><small>'+m.sub+'</small></article>').join("")}
-function renderCollectionInsight(){const el=$("#collection-insight");if(!el)return;const f=state.financialSummary||{};const parts=[["Kumon Royalty",f.royalty],["Center Revenue",f.revenue],["Monthly Expenses",f.expense],["Net Profit / Loss",f.net]];if(parts.every(x=>x[1]===null||x[1]===undefined)){el.innerHTML='<p class="muted">Financial summary is not available in the selected Excel view.</p>';return}el.innerHTML='<div class="mini-total"><strong>'+money(f.income)+'</strong><small>Total income received · selected month</small></div><div class="finance-breakdown">'+parts.map(([label,value])=>'<div class="finance-line"><span>'+label+'</span><b>'+money(value)+'</b></div>').join("")+'</div><div class="royalty-note"><span>Royalty rate</span><strong>42%</strong><div class="royalty-track"><i></i></div></div>'}
+function renderCollectionInsight(){const el=$("#collection-insight");if(!el)return;const f=state.financialSummary||{};const period=state.periodMode==="all"?"All recorded financial ledger entries":"Financial Dashboard · selected month";const parts=[["Kumon Royalty",f.royalty],["Center Revenue",f.revenue],["Total Expenses",f.expense],["Net Profit / Loss",f.net]];if(parts.every(x=>x[1]===null||x[1]===undefined)){el.innerHTML='<p class="muted">Financial summary is not available in the selected Excel view.</p>';return}el.innerHTML='<div class="mini-total"><strong>'+money(f.income)+'</strong><small>Financial income received · '+period+'</small></div><div class="finance-breakdown">'+parts.map(([label,value])=>'<div class="finance-line"><span>'+label+'</span><b>'+money(value)+'</b></div>').join("")+'</div><div class="royalty-note"><span>Royalty rate</span><strong>42%</strong><div class="royalty-track"><i></i></div></div>'}
 function cardRecords(n,book,sheet){const headers=n.headers,records=n.records;const nameCol=findColumn(headers,["studentname","name","employee","instructor","particular","description","item"]);const statusCol=findColumn(headers,["status","attendance"]);const dateCol=findColumn(headers,["date"]);const phoneCol=findColumn(headers,["phone","mobile","contact"]);const amountCols=headers.filter(h=>["amount","fee","paid","due","balance","salary","collection","total"].some(p=>keyOf(h).includes(p)));const useful=headers.filter(h=>h&&records.some(r=>r[h]));if(!records.length)return '<div class="empty-state compact"><div class="empty-symbol">∅</div><h3>No records found</h3><p>This section does not contain any displayable entries.</p></div>';const shown=records.slice(0,250);return '<div class="data-toolbar"><div><b>'+records.length.toLocaleString("en-BD")+' records</b><small>Organized view · '+escapeHtml(sheet)+'</small></div><input class="record-search" id="record-search" placeholder="Search records…" type="search"></div><div class="record-grid" id="record-grid">'+shown.map((r,i)=>{const title=(nameCol&&r[nameCol])||((dateCol&&r[dateCol])||("Record "+(i+1)));const status=statusCol?r[statusCol]:"";return '<article class="record-card"><div class="record-title"><div><span class="record-index">'+String(i+1).padStart(2,"0")+'</span><h4>'+escapeHtml(title)+'</h4></div>'+(status?'<span class="status-pill '+(/active|present|paid|complete/i.test(status)?"positive":/absent|due|inactive|hold/i.test(status)?"warning":"")+'">'+escapeHtml(status)+'</span>':'')+'</div><div class="record-fields">'+useful.filter(h=>h!==nameCol&&h!==statusCol&&r[h]).slice(0,8).map(h=>'<div class="record-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div>'+(phoneCol&&r[phoneCol]?'<div class="record-foot">Contact · '+escapeHtml(r[phoneCol])+'</div>':'')+'</article>'}).join("")+'</div>'+(records.length>250?'<p class="muted">Showing first 250 records. Search is available within the loaded list.</p>':'')}
 function keyValueView(rows){const data=cleanRows(rows);if(!data.length)return "";const pairs=data.filter(r=>r.length>=2&&r[0]&&r[1]!==undefined);if(pairs.length<2)return "";return '<div class="summary-tiles">'+pairs.slice(0,30).map(r=>'<article class="summary-tile"><span>'+escapeHtml(r[0])+'</span><strong>'+escapeHtml(r[1])+'</strong></article>').join("")+'</div>'}
 function studentProfileView(rows,historyRows=[],feeTrackerRows=[]){
