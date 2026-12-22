@@ -696,3 +696,13 @@
 .student-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:900px){.student-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.student-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.period-switch{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid #dce7ef;border-radius:11px;background:#f5f8fa;flex:none}
+.period-switch button{border:0;background:transparent;color:#708595;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:800;white-space:nowrap}
+.period-switch button.active{background:#00529b;color:#fff;box-shadow:0 3px 8px rgba(0,82,155,.16)}
+@media(max-width:650px){
+ .home-header{flex-wrap:wrap}
+ .period-switch{order:3;width:100%;justify-content:center}
+ .period-switch button{flex:1}
+ .assistant-open{margin-left:auto}
+}
