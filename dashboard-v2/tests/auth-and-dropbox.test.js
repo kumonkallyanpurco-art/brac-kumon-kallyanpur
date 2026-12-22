@@ -36,20 +36,27 @@ function request(method, role, body = {}) {
   };
 }
 
-test("login accepts only Admin and Instructor passwords", async () => {
-  for (const role of ["admin", "instructor"]) {
-    const res = response();
-    login(request("POST", null, { role, password: process.env[role === "admin" ? "DASHBOARD_ADMIN_PASSWORD" : "DASHBOARD_INSTRUCTOR_PASSWORD"] }), res);
-    assert.equal(res.statusCode, 200);
-    assert.equal(res.body.role, role);
-    assert.ok(res.body.token);
-  }
-  const guest = response();
-  login(request("POST", null, { role: "guest", password: "anything" }), guest);
-  assert.equal(guest.statusCode, 400);
-  const wrong = response();
-  login(request("POST", null, { role: "admin", password: "wrong" }), wrong);
-  assert.equal(wrong.statusCode, 401);
+test("temporary login requires no password and always grants read-only Instructor access", async () => {
+  const noPassword = response();
+  login(request("POST", null, {}), noPassword);
+  assert.equal(noPassword.statusCode, 200);
+  assert.equal(noPassword.body.role, "instructor");
+  assert.equal(noPassword.body.accessMode, "temporary-read-only");
+  assert.ok(noPassword.body.token);
+
+  const attemptedAdmin = response();
+  login(request("POST", null, { role: "admin", password: process.env.DASHBOARD_ADMIN_PASSWORD }), attemptedAdmin);
+  assert.equal(attemptedAdmin.statusCode, 200);
+  assert.equal(attemptedAdmin.body.role, "instructor");
+});
+
+test("old saved sessions are invalidated after switching to temporary access", async () => {
+  const { createHmac } = await import("node:crypto");
+  const payload = Buffer.from(JSON.stringify({ role: "admin", exp: Math.floor(Date.now() / 1000) + 3600, iss: "kallyanpur-center" })).toString("base64url");
+  const signature = createHmac("sha256", process.env.SESSION_SECRET).update(payload).digest("base64url");
+  const res = response();
+  await chat({ method: "POST", body: { message: "hello" }, headers: { authorization: "Bearer " + payload + "." + signature } }, res);
+  assert.equal(res.statusCode, 401);
 });
 
 test("all workbook APIs reject requests without a signed session", async () => {
@@ -188,6 +195,13 @@ test("Android PWA manifest and service worker cache only the static app shell", 
   assert.match(sw, /\/index\.html/);
   assert.match(sw, /\/styles\.css/);
   assert.match(sw, /\/app\.js/);
+});
+
+test("temporary login UI has no password or role selector", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /No password is required right now/);
+  assert.doesNotMatch(app, /id="password"/);
+  assert.doesNotMatch(app, /id="role"/);
 });
 
 test("Dropbox UI sends the signed Admin session to protected OAuth endpoints", () => {
