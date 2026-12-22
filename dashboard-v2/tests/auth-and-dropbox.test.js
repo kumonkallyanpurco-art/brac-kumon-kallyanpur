@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import * as XLSX from "xlsx";
 
 process.env.SESSION_SECRET = "test-session-secret-not-for-production";
 process.env.DASHBOARD_ADMIN_PASSWORD = "test-admin-password";
@@ -10,7 +11,7 @@ process.env.SUPABASE_URL = "https://supabase.invalid";
 process.env.SUPABASE_ANON_KEY = "test-publishable-key";
 process.env.DASHBOARD_DATA_SECRET = "test-dashboard-data-secret";
 
-const { issueToken } = await import("../lib/server.js");
+const { issueToken, seal } = await import("../lib/server.js");
 const login = (await import("../api/login.js")).default;
 const chat = (await import("../api/chat.js")).default;
 const sheet = (await import("../api/sheet.js")).default;
@@ -61,6 +62,38 @@ test("all workbook APIs reject requests without a signed session", async () => {
   const booksRes = response();
   workbooks(request("GET", null), booksRes);
   assert.equal(booksRes.statusCode, 401);
+});
+
+test("workbook list discovers every worksheet from the current Dropbox files", async () => {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["Header"], ["Value"]]), "Complete Sheet A");
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["Header"], ["Value"]]), "Complete Sheet B");
+  const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/rest/v1/dashboard_private_config")) {
+      return new Response(JSON.stringify([{
+        dropbox_refresh_token: seal({ value: "test-refresh-token" }),
+        dropbox_access_token: seal({ value: "test-access-token" }),
+        access_expires_at: Date.now() + 3600000
+      }]), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (String(url).includes("content.dropboxapi.com/2/files/download")) {
+      return new Response(bytes, { status: 200 });
+    }
+    throw new Error("Unexpected network request in workbook-list test: " + String(url));
+  };
+  try {
+    const res = response();
+    await workbooks(request("GET", "admin"), res);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.workbooks.length, 4);
+    for (const book of res.body.workbooks) {
+      assert.deepEqual(book.sheets, ["Complete Sheet A", "Complete Sheet B"]);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("Instructor can read but cannot inspect approval queue or request financial edits", async () => {
