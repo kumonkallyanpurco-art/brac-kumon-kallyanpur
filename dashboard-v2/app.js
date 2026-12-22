@@ -221,18 +221,18 @@ function feePaymentPeriodTotals(paymentRows,noIdRows,period,allMode){
  const c={date:findColumn(h,["paymentdate"]),id:findColumn(h,["studentid"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"]),vat:h.find(x=>keyOf(x)==="vatauto"),method:findColumn(h,["method"])};
  const matchDate=v=>{if(allMode)return true;const d=dateIso(v);return d&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
  const matchFee=(m,y)=>allMode?true:(period&&String(m||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&Number(y)===period.year);
- const totals={collected:0,paidForPeriod:0,paidWithoutVat:0,vatPaid:0,cash:0,bank:0,online:0,other:0,receipts:0,paidStudents:0};
+ const totals={collected:0,paidForPeriod:0,monthlyFeePaid:0,paidWithoutVat:0,vatPaid:0,cash:0,bank:0,online:0,other:0,receipts:0,paidStudents:0};
  const paidIds=new Set();
  for(const r of records){
   const amount=number(r[c.amount])||0,excl=number(r[c.excl])||0,vat=number(r[c.vat])||0;
   if(matchDate(r[c.date])){totals.collected+=amount;totals.receipts++;const m=String(r[c.method]||"");if(/cash/i.test(m))totals.cash+=amount;else if(/bank|transfer/i.test(m))totals.bank+=amount;else if(/bkash|nagad|rocket|online|card|mobile/i.test(m))totals.online+=amount;else totals.other+=amount;}
-  if(matchFee(r[c.month],r[c.year])){totals.paidForPeriod+=amount;totals.paidWithoutVat+=excl;totals.vatPaid+=vat;if(r[c.id])paidIds.add(r[c.id]);}
+  if(matchFee(r[c.month],r[c.year])){totals.paidForPeriod+=amount;if(/monthly fee/i.test(String(r[c.type]||"")))totals.monthlyFeePaid+=amount;totals.paidWithoutVat+=excl;totals.vatPaid+=vat;if(r[c.id])paidIds.add(r[c.id]);}
  }
  const noId=noIdPaymentRecords(noIdRows);
  for(const r of noId){
   if(matchDate(r.date)){totals.collected+=r.amount;totals.receipts++;totals.other+=r.amount;}
   const fm=String(r.feeMonth||"").match(/^([A-Za-z]+)\s+(\d{4})$/);
-  if(allMode||(fm&&period&&fm[1].toLowerCase()===monthName(period.month).slice(0,3).toLowerCase()&&Number(fm[2])===period.year)){totals.paidForPeriod+=r.amount;totals.paidWithoutVat+=r.withoutVat||0;totals.vatPaid+=r.vat||0;if(r.id)paidIds.add(r.id);}
+  if(allMode||(fm&&period&&fm[1].toLowerCase()===monthName(period.month).slice(0,3).toLowerCase()&&Number(fm[2])===period.year)){totals.paidForPeriod+=r.amount;if(/monthly fee/i.test(String(r.type||"")))totals.monthlyFeePaid+=r.amount;totals.paidWithoutVat+=r.withoutVat||0;totals.vatPaid+=r.vat||0;if(r.id)paidIds.add(r.id);}
  }
  totals.paidStudents=paidIds.size;
  return totals;
@@ -249,7 +249,8 @@ function metricsFromCache(){
  },0);
  const payments=feePaymentPeriodTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period,allMode);
  const billed=summary?.totalWithVat??null;
- const due=billed===null?null:Math.max(0,billed-payments.paidForPeriod);
+ const monthlyFeeBilled=summary?.monthlyFee??null;
+ const due=monthlyFeeBilled===null?null:Math.max(0,monthlyFeeBilled-payments.monthlyFeePaid);
  const income=summary?.incomeWithoutVat??null,vat=summary?.vat??null;
  const royalty=income===null?null:income*0.42,center=income===null?null:income*0.58;
  return [
@@ -259,7 +260,7 @@ function metricsFromCache(){
   metric("New Enrollment Subject Count",newSubjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Students by Class Start Date","＋","purple"),
   metric(allMode?"All-time Collection":"Monthly Collection",money(payments.collected),"Fee Payments · actual Payment Date","৳","green"),
   metric("Total Fees Billed (incl. VAT)",billed===null?"—":money(billed),"Monthly Fee Tracking · Yearly Summary","৳","green"),
-  metric("Due Amount",billed===null?"—":money(due),"Fees billed minus payments assigned to the fee month","◷","orange"),
+  metric("Monthly Fee Due",due===null?"—":money(due),"Fee Tracker · monthly fee due incl. VAT (enrollment fee excluded)","◷","orange"),
   metric("Total Income (excl. VAT)",income===null?"—":money(income),"Monthly Fee Tracking · Yearly Summary","↗","blue"),
   metric("Total VAT",vat===null?"—":money(vat),"Monthly Fee Tracking · Yearly Summary","＋","orange"),
   metric("Center Revenue (58%)",center===null?"—":money(center),"58% of VAT-exclusive income","↗","blue"),
