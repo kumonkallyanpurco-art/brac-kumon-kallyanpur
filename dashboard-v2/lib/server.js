@@ -104,6 +104,10 @@ export async function readSheet(req,book,sheet){
   for(const employee of activeEmployees){
    const tab=wb.Sheets[employee.id];
    const top=tab?XLSX.utils.sheet_to_json(tab,{header:1,defval:"",raw:false,range:"A1:Z30"}):[];
+   const periodRow=top.find(row=>row.map(norm).includes("registeryear")&&row.map(norm).includes("month"));
+   const periodHeaders=periodRow?periodRow.map(norm):[];
+   const yearIndex=periodHeaders.indexOf("registeryear"),monthIndex=periodHeaders.indexOf("month");
+   const registerPeriod=yearIndex>=0&&monthIndex>=0?String(periodRow[monthIndex+1]||"")+" "+String(periodRow[yearIndex+1]||""):"";
    const h=top.findIndex(row=>row.map(norm).includes("presentdays")&&row.map(norm).includes("absentdays"));
    let present="0",absent="0",late="0",incomplete="0",leave="0";
    if(h>=0){
@@ -119,7 +123,7 @@ export async function readSheet(req,book,sheet){
     const record=summaryRows.find(row=>String(row[idCol]||"").trim().toUpperCase()===employee.id);
     if(record)leave=String(record[leaveCol]??"0").trim()||"0";
    }
-   attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,incomplete,leave});
+   attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,incomplete,leave,period:registerPeriod.trim()});
   }
  }
  return {rows,attendanceSummary,range:ws["!ref"]};
