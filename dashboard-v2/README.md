@@ -44,3 +44,14 @@ This branch contains the Bengali conversational Kumon Assistant for BRAC Kumon K
 - Run `npm run check` from this directory to syntax-check the browser app and service worker.
 - Run `npm test` to execute Admin/Instructor authentication, Dropbox OAuth, private workbook-search, unsupported-edit and PWA tests.
 - GitHub Actions runs both checks for updates to the conversational-assistant branch.
+
+## KPI dashboard
+- The overview has **Monthly** and **All-time** modes. Monthly formula-based figures follow the selected periods in the source Excel sheets; all-time totals are aggregated from the relevant transaction ledgers.
+- Student KPIs include current student count, all-time admissions, current-month admissions, active/deactivated status and transfer events. Total Subject Count is read from **Fee Tracker**, never recalculated from Student Database.
+- Class KPIs show unique class day/time slots and student count from **Class Schedule**.
+- Payment KPIs show Paid/Due students, collection rate and the selected-month unpaid/partial student list from **Fee Tracker**.
+- Daily Collection is based on actual **Payment Date** in **Fee Payments**. It includes every payment row (including part-payments), counts each Student ID once, provides a date filter and Cash/Bank/Online breakdown, and does not show an unpaid list.
+- Employee KPIs show Present, Absent, Incomplete and Late, with daily In/Out times. Monthly Report provides salary and leave information.
+- Financial KPIs read Income, Royalty, Expenses and Net Balance from the Financial Management workbook. Fee Collection incl. VAT, excl. VAT and VAT are shown separately from the Financial Income ledger to avoid double-counting manually entered receipts.
+- VAT is taken from the workbook's existing Fee Tracker / Fee Payments formula columns; the dashboard does not invent or apply a new VAT rate. **Office Cash is excluded** from dashboard KPIs.
+- Both Admin and Instructor can view all dashboard sections. Instructor remains view-only.
