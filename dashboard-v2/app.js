@@ -336,7 +336,7 @@ function openAssistant(){
   panel.querySelector(".assistant-close").onclick=()=>{panel.classList.remove("open");if(assistantPoll)clearInterval(assistantPoll);assistantPoll=null};
   $("#assistant-form").onsubmit=async e=>{e.preventDefault();await sendAssistantMessage($("#assistant-input").value)};
  }
- panel.classList.add("open");$("#assistant-input").focus();
+ panel.classList.add("open");if(assistantPending)pollAssistant(assistantPending);$("#assistant-input").focus();
 }
 function assistantBubble(value,who){
  const box=$("#assistant-messages");if(!box)return;
@@ -355,6 +355,7 @@ async function sendAssistantMessage(value,approveId=""){
   const d=await r.json();if(!r.ok)throw Error(d.error||"Assistant request failed.");
   if(d.answer)assistantBubble(d.answer,"assistant");
   if(d.pending_request_id){assistantPending=d.pending_request_id;$("#assistant-status").textContent="PC Preview তৈরি হচ্ছে…";pollAssistant(assistantPending)}
+  else if(approveId){assistantPending=approveId;$("#assistant-status").textContent="Admin approved · PC worker processing…";pollAssistant(assistantPending)}
   else if(d.mode==="read_only")$("#assistant-status").textContent="Read-only answer · Excel অপরিবর্তিত";
  }catch(e){assistantBubble("তথ্য পাওয়া যায়নি: "+e.message,"assistant");$("#assistant-status").textContent=e.message}
  finally{button.disabled=false;$("#assistant-input").focus()}
