@@ -616,3 +616,99 @@
   .fee-status-kpi strong{font-size:18px}
   .fee-status-kpi small{font-size:7px}
 }
+
+/* Kumon brand refinement */
+:root{
+ --navy:#00529b;
+ --kumon-blue:#00529b;
+ --kumon-red:#e31b34;
+ --kumon-ink:#17324d;
+ --muted:#6f8192;
+ --line:#e3eaf1;
+}
+.logo-mark{background:linear-gradient(145deg,#00529b,#1673bd);box-shadow:0 6px 16px rgba(0,82,155,.18)}
+.primary,.workspace-tab.active{background:#00529b;border-color:#00529b}
+.primary:hover,.workspace-tab.active:hover{background:#00447f}
+.kpi-card.rose .kpi-top i{background:#fff0f1;color:#d91f3b}
+.kpi-card.orange .kpi-top i{background:#fff5e9;color:#b86b1b}
+.home-header{border-color:#e5ebf1}
+.greeting{background:radial-gradient(circle at 85% 20%,#2879bd 0,transparent 32%),linear-gradient(115deg,#00529b,#123b5d)}
+.assistant-open{border:1px solid #d9e5ef!important;border-radius:10px!important;padding:9px 13px!important;color:#00529b!important;font-weight:800!important}
+.assistant-open:before{content:"✦";margin-right:6px;color:#e31b34}
+.collection-insight-panel{margin-top:15px;min-height:105px}
+.collection-insight-panel .mini-total{margin-top:10px}
+.collection-insight-panel .mini-total strong{color:#00529b}
+.assistant-panel{
+ position:fixed;z-index:1000;top:0;right:0;width:min(440px,100vw);height:100dvh;
+ display:flex;flex-direction:column;background:#fff;border-left:1px solid #dce6ef;
+ box-shadow:-18px 0 55px rgba(15,44,68,.18);transform:translateX(105%);transition:transform .24s ease;
+ padding:18px;gap:12px
+}
+.assistant-panel.open{transform:translateX(0)}
+.assistant-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid #e8eef3}
+.assistant-head h2{font-size:19px;color:#00529b;margin:4px 0}
+.assistant-head small{font-size:10px;color:#8193a1}
+.assistant-close{width:36px;height:36px;border:0;border-radius:11px;background:#f1f5f8;color:#33546b;font-size:24px}
+.assistant-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:6px 1px}
+.assistant-welcome,.assistant-bubble{max-width:94%;padding:12px 14px;border-radius:15px;background:#f1f6fa;color:#23445b;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.assistant-bubble.user{align-self:flex-end;background:#00529b;color:#fff;border-bottom-right-radius:5px}
+.assistant-bubble.assistant{align-self:flex-start;background:#f1f6fa;color:#23445b;border-bottom-left-radius:5px}
+.assistant-status{min-height:18px;font-size:10px;color:#8092a0}
+.assistant-composer{display:flex;gap:8px;padding-top:12px;border-top:1px solid #e8eef3}
+.assistant-composer input{min-width:0;flex:1;border:1px solid #d9e4ed;border-radius:12px;padding:12px;font:inherit;font-size:13px}
+.assistant-composer button,.assistant-approval button{border:0;border-radius:11px;background:#00529b;color:#fff;padding:10px 14px;font-size:12px;font-weight:800}
+.assistant-composer button:disabled,.assistant-approval button:disabled{opacity:.55}
+.assistant-approval{display:flex;gap:8px;flex-wrap:wrap}
+.assistant-approval button:last-child{background:#f1f4f6;color:#4c6475}
+@media(max-width:650px){
+ .assistant-panel{padding:14px}
+ .collection-insight-panel{margin-top:10px}
+}
+
+/* KPI section refinements */
+.schedule-kpis,.daily-collection-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:3px 0 18px}
+.daily-collection-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:2px 0 16px}
+.daily-collection-head h2{margin:4px 0;color:#173e56;font-size:21px}
+.daily-collection-head small{font-size:10px;color:#8294a0}
+.daily-date-filter{display:flex;flex-direction:column;gap:5px;font-size:9px;color:#708493;font-weight:800}
+.daily-date-filter input{border:1px solid #dce6ed;border-radius:10px;padding:9px 10px;font:inherit;color:#23475f;background:#fff}
+.daily-payment-list{display:grid;gap:7px}
+.daily-payment-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 12px;border:1px solid #e7edf1;border-radius:12px;background:#fff}
+.daily-payment-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.daily-payment-row b{font-size:11px;color:#244b62}
+.daily-payment-row small{font-size:9px;color:#8b9ba5;overflow-wrap:anywhere}
+.daily-payment-row>strong{font-size:12px;color:#00529b;white-space:nowrap}
+@media(max-width:650px){
+ .schedule-kpis,.daily-collection-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .daily-collection-head{align-items:flex-start;flex-direction:column}
+ .daily-collection-head h2{font-size:18px}
+ .daily-payment-row{grid-template-columns:25px minmax(0,1fr) auto;padding:10px}
+ .daily-payment-row b{font-size:10px}
+ .daily-payment-row small{font-size:8px}
+ .daily-payment-row>strong{font-size:10px}
+}
+
+.attendance-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.attendance-kpi.incomplete{background:linear-gradient(145deg,#fff,#f4f7fb);border-color:#dfe8f0}
+.attendance-kpi.incomplete strong{color:#56758b}
+@media(max-width:650px){.attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.student-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:900px){.student-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.student-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.period-switch{display:inline-flex;align-items:center;gap:3px;padding:3px;border:1px solid #dce7ef;border-radius:11px;background:#f5f8fa;flex:none}
+.period-switch button{border:0;background:transparent;color:#708595;border-radius:8px;padding:7px 10px;font-size:10px;font-weight:800;white-space:nowrap}
+.period-switch button.active{background:#00529b;color:#fff;box-shadow:0 3px 8px rgba(0,82,155,.16)}
+@media(max-width:650px){
+ .home-header{flex-wrap:wrap}
+ .period-switch{order:3;width:100%;justify-content:center}
+ .period-switch button{flex:1}
+ .assistant-open{margin-left:auto}
+}
+
+.salary-kpi-paid{background:linear-gradient(145deg,#fff,#f1f7fc);border-color:#dfeaf3}
+.salary-kpi-paid strong{color:#00529b}
+.employee-summary-table{min-width:640px}
+
+.period-warning{margin:0 0 12px;padding:10px 12px;border:1px solid #f0e0c9;border-radius:10px;background:#fff9f0;color:#8a5a24;font-size:10px;line-height:1.5}
