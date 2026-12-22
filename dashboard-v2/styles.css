@@ -664,3 +664,26 @@
  .assistant-panel{padding:14px}
  .collection-insight-panel{margin-top:10px}
 }
+
+/* KPI section refinements */
+.schedule-kpis,.daily-collection-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:3px 0 18px}
+.daily-collection-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:2px 0 16px}
+.daily-collection-head h2{margin:4px 0;color:#173e56;font-size:21px}
+.daily-collection-head small{font-size:10px;color:#8294a0}
+.daily-date-filter{display:flex;flex-direction:column;gap:5px;font-size:9px;color:#708493;font-weight:800}
+.daily-date-filter input{border:1px solid #dce6ed;border-radius:10px;padding:9px 10px;font:inherit;color:#23475f;background:#fff}
+.daily-payment-list{display:grid;gap:7px}
+.daily-payment-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 12px;border:1px solid #e7edf1;border-radius:12px;background:#fff}
+.daily-payment-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.daily-payment-row b{font-size:11px;color:#244b62}
+.daily-payment-row small{font-size:9px;color:#8b9ba5;overflow-wrap:anywhere}
+.daily-payment-row>strong{font-size:12px;color:#00529b;white-space:nowrap}
+@media(max-width:650px){
+ .schedule-kpis,.daily-collection-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .daily-collection-head{align-items:flex-start;flex-direction:column}
+ .daily-collection-head h2{font-size:18px}
+ .daily-payment-row{grid-template-columns:25px minmax(0,1fr) auto;padding:10px}
+ .daily-payment-row b{font-size:10px}
+ .daily-payment-row small{font-size:8px}
+ .daily-payment-row>strong{font-size:10px}
+}
