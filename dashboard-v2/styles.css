@@ -692,3 +692,7 @@
 .attendance-kpi.incomplete{background:linear-gradient(145deg,#fff,#f4f7fb);border-color:#dfe8f0}
 .attendance-kpi.incomplete strong{color:#56758b}
 @media(max-width:650px){.attendance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.student-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:900px){.student-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.student-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
