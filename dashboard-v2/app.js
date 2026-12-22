@@ -199,7 +199,7 @@ function metricsFromCache(){
  return [
   metric("Active Students This Month",activeStudents===null?"—":activeStudents.toLocaleString("en-BD"),"Student Profile · current Active status","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
-  metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Fee Tracker · monthly figure only":"Fee Tracker · net increase vs previous month","＋","purple"),
+  metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Fee Tracker · monthly figure only":"Fee Report · new subjects this month","＋","purple"),
   metric("Enrollment Fee (incl. VAT)",monthFeeTotals.enrollmentWithVat===null?"—":money(monthFeeTotals.enrollmentWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Monthly Fee (incl. VAT)",monthFeeTotals.monthlyWithVat===null?"—":money(monthFeeTotals.monthlyWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Fee Tracker · selected month","↗","blue"),
