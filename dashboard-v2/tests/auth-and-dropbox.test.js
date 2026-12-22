@@ -186,6 +186,8 @@ test("Android PWA manifest and service worker cache only the static app shell", 
   assert.match(sw, /const CACHE=/);
   assert.match(sw, /pathname\.startsWith\("\/api\/"\)\)return/);
   assert.match(sw, /\/index\.html/);
+  assert.match(sw, /\/styles\.css/);
+  assert.match(sw, /\/app\.js/);
 });
 
 test("Dropbox UI sends the signed Admin session to protected OAuth endpoints", () => {
