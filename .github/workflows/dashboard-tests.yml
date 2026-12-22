@@ -1,0 +1,22 @@
+name: Dashboard security tests
+
+on:
+  push:
+    branches: [kumon-conversational-agent]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dashboard dependencies
+        run: npm install --prefix dashboard-v2 --no-audit --no-fund
+      - name: Check browser script syntax
+        run: npm run check --prefix dashboard-v2
+      - name: Run authentication and access-control tests
+        run: npm test --prefix dashboard-v2
