@@ -97,7 +97,7 @@ function selectedFeePeriod(rows){
  const mi=row.findIndex(v=>keyOf(v)==="selectmonth"),yi=row.findIndex(v=>keyOf(v)==="selectyear");
  const month=String(row[mi+1]||"").trim(),year=String(row[yi+1]||"").trim();
  const monthNo=month?new Date(month+" 1, 2000").getMonth()+1:0;
- return monthNo&&/^\\d{4}$/.test(year)?{month:monthNo,year:Number(year)}:null;
+ return monthNo&&year.length===4&&Number.isInteger(Number(year))?{month:monthNo,year:Number(year)}:null;
 }
 function newEnrollmentSubjectCount(rows,period){
  const table=tableRecords(rows,["Student ID","Student Name","Subject","Admission Date"]);
