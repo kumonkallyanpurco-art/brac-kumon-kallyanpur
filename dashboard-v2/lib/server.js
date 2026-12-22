@@ -126,6 +126,38 @@ export async function readSheet(req,book,sheet){
 }
 
 
+// Return worksheet names without materializing every row into arrays.
+export async function listWorkbookSheets(req, book) {
+  const cfg = BOOKS[book];
+  if (!cfg) throw new Error("Workbook not available.");
+
+  let cached = workbookMemo.get(book);
+  if (!cached || cached.expiresAt < Date.now()) {
+    let pending = workbookPromises.get(book);
+    if (!pending) {
+      pending = (async () => {
+        const access = await dropboxAccessToken();
+        const r = await fetch("https://content.dropboxapi.com/2/files/download", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + access,
+            "Dropbox-API-Arg": JSON.stringify({ path: FOLDER + cfg.file })
+          }
+        });
+        if (!r.ok) throw new Error("Dropbox workbook download failed (" + r.status + ").");
+        const wb = XLSX.read(Buffer.from(await r.arrayBuffer()), { type: "buffer", cellDates: true });
+        const entry = { wb, expiresAt: Date.now() + WORKBOOK_CACHE_MS };
+        workbookMemo.set(book, entry);
+        return entry;
+      })();
+      workbookPromises.set(book, pending);
+    }
+    try { cached = await pending; } finally { workbookPromises.delete(book); }
+  }
+
+  return [...cached.wb.SheetNames];
+}
+
 // Read every worksheet from the selected Dropbox workbook for server-side grounded retrieval.
 // Workbook bytes and row values stay server-side; return matching data only to the authenticated caller.
 // Never send Excel row values or identifiers to Gemini or another external AI service.
