@@ -92,12 +92,22 @@ function financialLedgerTotals(incomeRows,expenseRows){
 }
 
 function feeTrackerMoneyTotals(rows){
- const data=cleanRows(rows);let at=-1;
- for(let i=0;i<Math.min(data.length,40);i++){const h=data[i].map(keyOf);if(h[0]==="item"&&h.some(x=>x.includes("monthlyfee"))&&h.some(x=>x.includes("enrollmentfeenewstudents"))){at=i;break}}
- if(at<0)return {monthlyWithVat:null,enrollmentWithVat:null,totalWithVat:null,monthlyWithoutVat:null,enrollmentWithoutVat:null,totalWithoutVat:null,monthlyVat:null,enrollmentVat:null,totalVat:null};
+ const data=cleanRows(rows);let at=-1,headers=[];
+ for(let i=0;i<Math.min(data.length,40);i++){
+  const h=data[i].map(keyOf);
+  if(h[0]==="item"&&h.includes("monthlyfee")&&h.includes("enrollmentfeenewstudents")&&h.includes("total")){at=i;headers=h;break}
+ }
+ const empty={monthlyWithVat:null,enrollmentWithVat:null,totalWithVat:null,monthlyWithoutVat:null,enrollmentWithoutVat:null,totalWithoutVat:null,monthlyVat:null,enrollmentVat:null,totalVat:null};
+ if(at<0)return empty;
+ const col={monthly:headers.indexOf("monthlyfee"),enrollment:headers.indexOf("enrollmentfeenewstudents"),total:headers.indexOf("total")};
  const find=label=>data.slice(at+1,at+10).find(r=>keyOf(r[0])===keyOf(label))||[];
- const fee=find("Fee (excl. VAT)"),vat=find("VAT"),parent=find("Parents Pay (Fee + VAT)");
- return {monthlyWithVat:number(parent[1]),enrollmentWithVat:number(parent[2]),totalWithVat:number(parent[3]),monthlyWithoutVat:number(fee[1]),enrollmentWithoutVat:number(fee[2]),totalWithoutVat:number(fee[3]),monthlyVat:number(vat[1]),enrollmentVat:number(vat[2]),totalVat:number(vat[3])};
+ const get=(row,index)=>index>=0?number(row[index]):null;
+ const fee=find("Fee (excl. VAT)"),vat=find("VAT"),parent=find("Parents pay (Fee + VAT)");
+ return {
+  monthlyWithVat:get(parent,col.monthly),enrollmentWithVat:get(parent,col.enrollment),totalWithVat:get(parent,col.total),
+  monthlyWithoutVat:get(fee,col.monthly),enrollmentWithoutVat:get(fee,col.enrollment),totalWithoutVat:get(fee,col.total),
+  monthlyVat:get(vat,col.monthly),enrollmentVat:get(vat,col.enrollment),totalVat:get(vat,col.total)
+ };
 }
 async function setPeriodMode(mode){
  if(!["month","all"].includes(mode))return;state.periodMode=mode;
