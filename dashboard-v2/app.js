@@ -122,18 +122,15 @@ function metricsFromCache(){
  const monthFeeTotals=feeTrackerMoneyTotals(trackerRows);
  const allMode=state.periodMode==="all";
  const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students")):{};
- const feeWithVat=allMode?allFeeTotals.withVat:monthFeeTotals.monthlyWithVat;
  const totalVat=allMode?allFeeTotals.vat:monthFeeTotals.totalVat;
  const incomeWithoutVat=allMode?allFeeTotals.withoutVat:monthFeeTotals.totalWithoutVat;
- const rate=collectionRate===null?"—":(String(collectionRate).includes("%")?collectionRate:(Number(collectionRate)<=1?(Number(collectionRate)*100).toFixed(1):Number(collectionRate).toFixed(1))+"%");
  return [
   metric("Active Students This Month",activeStudents===null?"—":activeStudents.toLocaleString("en-BD"),"Student Profile · current Active status","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
   metric("Enrollment Fee (incl. VAT)",monthFeeTotals.enrollmentWithVat===null?"—":money(monthFeeTotals.enrollmentWithVat),"Fee Tracker · selected month","৳","green"),
   metric("Monthly Fee (incl. VAT)",monthFeeTotals.monthlyWithVat===null?"—":money(monthFeeTotals.monthlyWithVat),"Fee Tracker · selected month","৳","green"),
-  metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Financial Management · Excel figure","↗","blue"),
-  metric("Total VAT",totalVat===null?"—":money(totalVat),"Excel VAT figure · selected month","＋","orange"),
-  
+  metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Fee Tracker · selected month","↗","blue"),
+  metric("Total VAT",totalVat===null?"—":money(totalVat),"Fee Tracker · selected month","＋","orange")
  ];
 }async function loadOverview(){const jobs=[["students","Student Profile"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["employees","Daily Attendance"]];await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
 function renderKpis(){const grid=$("#kpi-grid");if(!grid)return;grid.innerHTML=metricsFromCache().map(m=>'<article class="kpi-card '+m.accent+'"><div class="kpi-top"><span>'+m.label+'</span><i>'+m.icon+'</i></div><strong>'+m.value+'</strong><small>'+m.sub+'</small></article>').join("")}
