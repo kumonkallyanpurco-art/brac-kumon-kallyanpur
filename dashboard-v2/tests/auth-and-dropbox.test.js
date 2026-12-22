@@ -96,24 +96,27 @@ test("workbook list discovers every worksheet from the current Dropbox files", a
   }
 });
 
-test("Instructor can read but cannot inspect approval queue or request financial edits", async () => {
+test("Instructor cannot access the AI Assistant API or approval queue", async () => {
   const statusRes = response();
   await chat(request("POST", "instructor", { action: "status" }), statusRes);
   assert.equal(statusRes.statusCode, 403);
+  assert.match(statusRes.body.error, /Admin only/);
+
+  const readRes = response();
+  await chat(request("POST", "instructor", { message: "How many active students?" }), readRes);
+  assert.equal(readRes.statusCode, 403);
+  assert.match(readRes.body.error, /Admin only/);
 
   const editRes = response();
   await chat(request("POST", "instructor", { message: "add expense 1500 Internet" }), editRes);
-  assert.equal(editRes.statusCode, 200);
-  assert.equal(editRes.body.mode, "read_only");
-  assert.match(editRes.body.answer, /শুধু Admin/);
+  assert.equal(editRes.statusCode, 403);
 });
 
-test("Employee In/Out attendance time changes remain Admin-only", async () => {
+test("Employee In/Out attendance changes cannot be sent through Instructor AI access", async () => {
   const res = response();
   await chat(request("POST", "instructor", { message: "Rumpa In 10:00 Out 18:00" }), res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.mode, "read_only");
-  assert.match(res.body.answer, /শুধু Admin/);
+  assert.equal(res.statusCode, 403);
+  assert.match(res.body.error, /Admin only/);
   assert.equal(res.body.pending_request_id, undefined);
 });
 
@@ -127,7 +130,7 @@ test("unsupported Excel edits are rejected before any preview request is created
     "apply leave for Rumpa",
     "mark royalty paid"
   ];
-  for (const role of ["admin", "instructor"]) {
+  for (const role of ["admin"]) {
     for (const message of messages) {
       const res = response();
       await chat(request("POST", role, { message }), res);
