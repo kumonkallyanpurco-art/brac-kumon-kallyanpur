@@ -224,6 +224,8 @@ function salaryPaymentTotals(rows,period){
 function monthlySalaryReportView(rows,attendanceSummary=[],financeExpenseRows=[]){
 const data=cleanRows(rows),norm=v=>keyOf(v);
 const valueBelow=label=>{for(let r=0;r<data.length;r++){const c=data[r].findIndex(v=>norm(v).includes(label));if(c>=0){const v=data[r+1]?.[c];if(v!==undefined&&v!=="")return v;}}return "—"};
+const periodCell=data.flat().find(v=>/salary period/i.test(String(v||"")));
+const period=String(periodCell||"").replace(/^.*Salary Period:\s*/i,"").split("|")[0].trim()||"Selected Month";
 const cards=[
 {label:"Total Active Employees",value:valueBelow("totalactiveemployees"),kind:"people"},
 {label:"Total Monthly Salary",value:money(valueBelow("totalmonthlysalary")),kind:"salary"},
@@ -232,8 +234,7 @@ const cards=[
 {label:"Salary Paid",value:money(salaryPaymentTotals(financeExpenseRows,period).paid),kind:"paid"},
 {label:"Salary Due",value:money(salaryPaymentTotals(financeExpenseRows,period).due),kind:"deduction"}
 ];
-const periodCell=data.flat().find(v=>/salary period/i.test(String(v||"")));
-const period=String(periodCell||"").replace(/^.*Salary Period:\s*/i,"").split("|")[0].trim()||"Selected Month";
+
 const headerAt=data.findIndex(r=>{const h=r.map(norm);return h.some(v=>v.includes("employeeid"))&&h.some(v=>v.includes("employeename"))&&h.some(v=>v.includes("presentdays"))&&h.some(v=>v.includes("absentdays"))});
 const header=headerAt>=0?data[headerAt]:[];
 const idx=(...keys)=>header.findIndex(v=>keys.some(k=>norm(v).includes(k)));
