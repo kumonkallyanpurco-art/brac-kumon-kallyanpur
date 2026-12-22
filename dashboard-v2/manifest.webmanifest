@@ -1,11 +1,11 @@
 {
-  "name": "Kumon AI Assistant · Kallyanpur Center",
-  "short_name": "Kumon AI",
+  "name": "Kallyanpur Center · BRAC Kumon",
+  "short_name": "Kallyanpur",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#edf3f8",
-  "theme_color": "#123b5d",
+  "background_color": "#f4f7fa",
+  "theme_color": "#00529b",
   "icons": [
     {
       "src": "/icon.svg",
@@ -16,5 +16,5 @@
   ],
   "id": "/",
   "orientation": "portrait",
-  "description": "BRAC Kumon Kallyanpur Center secure Admin and Instructor Assistant"
+  "description": "BRAC Kumon Kallyanpur Center dashboard for Admin and Instructor"
 }
