@@ -293,8 +293,8 @@ function feeStudentRecords(rows){
   if(h.some(x=>x==="studentid")&&h.some(x=>x==="studentname")&&h.some(x=>x.startsWith("subject"))&&h.some(x=>x.includes("classstartdate"))){at=i;headers=data[i].map(x=>String(x||"").trim());break}
  }
  if(at<0)return {headers:[],records:[]};
- const idCol=findColumn(headers,["studentid"]),nameCol=findColumn(headers,["studentname"]),subjectCol=findColumn(headers,["subject"]),dateCol=findColumn(headers,["classstartdate"]),statusCol=findColumn(headers,["status"]);
- const records=data.slice(at+1).map(row=>({id:String(row[headers.indexOf(idCol)]||"").trim(),name:String(row[headers.indexOf(nameCol)]||"").trim(),subject:String(row[headers.indexOf(subjectCol)]||"").trim(),date:dateIso(row[headers.indexOf(dateCol)]),status:String(row[headers.indexOf(statusCol)]||"").trim()})).filter(r=>/^\d{8,}$/.test(r.id)&&r.name);
+ const idCol=findColumn(headers,["studentid"]),nameCol=findColumn(headers,["studentname"]),subjectCol=findColumn(headers,["subject"]),dateCol=findColumn(headers,["classstartdate"]),statusCol=findColumn(headers,["status"]),stopCol=findColumn(headers,["stopbillingfrom"]);
+ const records=data.slice(at+1).map(row=>({id:String(row[headers.indexOf(idCol)]||"").trim(),name:String(row[headers.indexOf(nameCol)]||"").trim(),subject:String(row[headers.indexOf(subjectCol)]||"").trim(),date:dateIso(row[headers.indexOf(dateCol)]),status:String(row[headers.indexOf(statusCol)]||"").trim(),stopBilling:dateIso(row[headers.indexOf(stopCol)])})).filter(r=>/^\d{8,}$/.test(r.id)&&r.name);
  return {headers,records};
 }
 function feePaymentPeriodTotals(paymentRows,noIdRows,period){
@@ -366,7 +366,14 @@ function metricsFromCache(){
  const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period)||feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  const students=feeStudentRecords(rowsOf("fees|Students"));
- const activeStudents=students.records.filter(r=>!r.status||/^active$/i.test(r.status)).length;
+ const nextMonthStart=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10);
+ const monthEnd=new Date(Date.UTC(period.year,period.month,0)).toISOString().slice(0,10);
+ const activeStudents=students.records.filter(r=>{
+  if(!r.date||r.date>monthEnd)return false;
+  if(r.stopBilling&&r.stopBilling<nextMonthStart)return false;
+  if(r.status&&!/^active$/i.test(r.status)&&!r.stopBilling)return false;
+  return true;
+ }).length;
  const newSubjects=students.records.reduce((count,r)=>{
   if(!r.date)return count;const d=r.date.slice(0,7),target=String(period.year)+"-"+String(period.month).padStart(2,"0");
   if(d!==target)return count;
