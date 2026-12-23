@@ -208,6 +208,7 @@
 .student-row{width:100%;min-width:0;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid #e9eff2;border-radius:12px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
 .student-row:hover{border-color:#cddfe6;background:#fbfdfe;box-shadow:0 3px 12px rgba(25,67,88,.045)}
 .student-row[hidden]{display:none}
+.student-serial{flex:none;min-width:22px;text-align:right;color:#81939d;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
 .student-avatar{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:#edf4f7;color:#285b75;font-size:10px;font-weight:850}
 .student-row-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
 .student-row-main b{font-size:11px;color:#254b62;overflow-wrap:anywhere}
@@ -751,3 +752,48 @@
 /* Bangladesh date in the dashboard header */
 .bangladesh-clock{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid #e3edf3;border-radius:10px;background:#f7fbfd;color:#31566d;font-size:12px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.home-header{flex-wrap:wrap}.bangladesh-clock{order:3;width:100%;justify-content:center}}
+
+
+/* Focused page header: dashboard controls stay on the dashboard only */
+.section-page-title{display:flex;flex-direction:column;gap:3px;min-width:0}
+.section-page-title[hidden]{display:none}
+.section-page-title h1{margin:0;color:#153b55;font-size:clamp(17px,2vw,21px);font-weight:800;letter-spacing:-.035em}
+.home-header{min-height:76px;padding:13px 18px;border:1px solid #e8eef2;border-radius:17px;background:rgba(255,255,255,.94);box-shadow:0 7px 24px rgba(22,55,75,.045);backdrop-filter:blur(12px)}
+.menu-toggle{box-shadow:0 2px 7px rgba(26,63,84,.06);transition:background .16s,border-color .16s,transform .16s}
+.menu-toggle:hover{background:#f1f7fa;border-color:#cbdde6;transform:translateY(-1px)}
+.side-menu{box-shadow:12px 0 38px rgba(18,50,69,.08)}
+.side-link{transition:background .16s,border-color .16s,color .16s,transform .16s}
+.side-link:hover{transform:translateX(2px)}
+.workspace{border-radius:18px}
+@media(max-width:600px){
+ .home-header{min-height:62px;padding:10px 12px;border-radius:14px}
+ .section-page-title h1{font-size:16px}
+}
+
+/* Keep header elements marked hidden hidden even when component display styles are active. */
+.home-header [hidden]{display:none!important}
+
+
+/* Left-aligned schedule and compact top-right search, matching Student Profile */
+.schedule-list-wrap{width:100%;max-width:none;margin:0;text-align:left}
+.schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 13px;text-align:left}
+.schedule-heading-copy{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+.schedule-heading h2{margin:0;color:#1c465e;font-size:16px;letter-spacing:-.025em;text-align:left}
+.schedule-heading small{color:#91a1aa;font-size:9px;text-align:left}
+.schedule-search{height:37px;width:100%;max-width:245px;min-width:150px;flex:none;display:flex;align-items:center;gap:7px;padding:0 11px;margin:0 0 0 auto;border:1px solid #e1e9ed;border-radius:11px;background:#fff;box-shadow:none;color:#8aa0ac}
+.schedule-search span{font-size:19px;line-height:1}
+.schedule-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#244b62;font:500 10px inherit}
+.schedule-search input::placeholder{color:#a3b0b8}
+.schedule-filters{justify-content:start;text-align:left}
+.schedule-filter{align-items:flex-start;text-align:left}
+.schedule-list,.schedule-item,.schedule-person,.schedule-meta{text-align:left}
+@media(max-width:600px){
+ .schedule-heading{align-items:flex-start;flex-direction:row;gap:8px}
+ .schedule-heading-copy{flex:1}
+ .schedule-search{max-width:190px;min-width:120px;height:36px}
+ .schedule-search input{font-size:10px}
+}
+@media(max-width:420px){
+ .schedule-heading{flex-wrap:wrap}
+ .schedule-search{max-width:none;width:100%;margin:0}
+}
