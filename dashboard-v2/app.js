@@ -659,7 +659,7 @@ function dailyCollectionView(rows,noIdRows=[]){
 function bindDailyCollection(){
  const input=$("#daily-collection-date");if(input)input.addEventListener("change",()=>{state.dailyCollectionDate=input.value;const d=state.cache["fees|Fee Payments"];if(d)$("#sheet-content").innerHTML=dailyCollectionView(d.rows,state.cache["fees|No ID Students"]?.rows||[]),bindDailyCollection()});
 }
-function feeWorkbookReportView(d.rows||[]){
+function feeWorkbookReportView(rows){
  // Preserve the source Report sheet's original rows and columns, including blank cells.
  const data=(rows||[]).map(r=>(Array.isArray(r)?r:[]).map(v=>String(v??"")));
  const maxCols=Math.max(1,...data.map(r=>r.length));
