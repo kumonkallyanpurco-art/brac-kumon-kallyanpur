@@ -584,7 +584,7 @@ const moneyHeader=findRow(h=>h[0]==="item"&&h.includes("monthlyfee")&&h.includes
 const moneyRows={};if(moneyHeader>=0)for(let i=moneyHeader+1;i<data.length&&i<moneyHeader+8;i++){const label=String(data[i][0]||"").trim().toLowerCase();if(label)moneyRows[label]=data[i]}
 const feeRow=moneyRows["fee (excl. vat)"]||[],vatRow=moneyRows["vat"]||[],parentRow=moneyRows["parents pay (fee + vat)"]||[];
 const getMoney=(r,i)=>number(r[i]);
-const monthFee=getMoney(feeRow,1),enrollFee=getMoney(feeRow,2),totalFee=getMoney(feeRow,3),feeVat=getMoney(feeRow,1),enrollVat=getMoney(vatRow,2),totalVat=getMoney(vatRow,3),parentsMonthly=getMoney(parentRow,1),parentsEnroll=getMoney(parentRow,2),parentsPay=getMoney(parentRow,3),collectedWith=getMoney(parentRow,4),collectedWithout=getMoney(feeRow,4);
+const monthFee=getMoney(feeRow,1),enrollFee=getMoney(feeRow,2),totalFee=getMoney(feeRow,3),feeVat=getMoney(vatRow,1),enrollVat=getMoney(vatRow,2),totalVat=getMoney(vatRow,3),parentsMonthly=getMoney(parentRow,1),parentsEnroll=getMoney(parentRow,2),parentsPay=getMoney(parentRow,3),collectedWith=getMoney(parentRow,4),collectedWithout=getMoney(feeRow,4);
 const getSummary=(...parts)=>{const k=Object.keys(summary).find(x=>parts.every(p=>x.includes(p)));return k?summary[k]:null};
 const billed=getSummary("studentsbilled")??records.filter(r=>r.fee!==null&&r.fee>0).length;
 const paid=getSummary("paidstudents")??counts.Paid,partial=getSummary("partialstudents")??counts.Partial,unpaid=getSummary("unpaidstudents")??counts.Unpaid;
