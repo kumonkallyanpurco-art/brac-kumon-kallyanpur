@@ -189,12 +189,13 @@ function feeTrackerPeriodSummary(rows,period){
  const monthIndex=selected.findIndex(v=>keyOf(v)==="selectmonth"),yearIndex=selected.findIndex(v=>keyOf(v)==="selectyear");
  const selectedMonth=String(selected[monthIndex+1]||"").trim(),selectedYear=Number(selected[yearIndex+1]);
  if(selectedMonth.toLowerCase()!==monthName(period?.month).toLowerCase()||selectedYear!==period?.year)return null;
+ const subjectIndex=selected.findIndex(v=>keyOf(v)==="totalsubjectcount"),subjects=number(selected[subjectIndex+1]);
  let headerIndex=-1,headers=[];
- for(let i=0;i<data.length;i++){const h=data[i].map(keyOf);if(h.some(x=>x==="studentsbilled")&&h.some(x=>x==="totalsubjectcount")){headerIndex=i;headers=h;break}}
+ for(let i=0;i<data.length;i++){const h=data[i].map(keyOf);if(h.includes("studentsbilled")){headerIndex=i;headers=h;break}}
  if(headerIndex<0)return null;
- const values=data[headerIndex+1]||[],studentsIndex=headers.indexOf("studentsbilled"),subjectsIndex=headers.indexOf("totalsubjectcount");
+ const values=data[headerIndex+1]||[],studentsIndex=headers.indexOf("studentsbilled");
  const moneyTotals=feeTrackerMoneyTotals(rows);
- return {studentsBilled:number(values[studentsIndex]),subjects:number(values[subjectsIndex]),monthlyFee:moneyTotals.monthlyWithVat,enrollmentFee:moneyTotals.enrollmentWithVat,totalWithVat:moneyTotals.totalWithVat,vat:moneyTotals.totalVat,incomeWithoutVat:moneyTotals.totalWithoutVat,year:selectedYear};
+ return {studentsBilled:number(values[studentsIndex]),subjects,monthlyFee:moneyTotals.monthlyWithVat,enrollmentFee:moneyTotals.enrollmentWithVat,totalWithVat:moneyTotals.totalWithVat,vat:moneyTotals.totalVat,incomeWithoutVat:moneyTotals.totalWithoutVat,year:selectedYear};
 }
 function yearlySummaryTotals(rows,period){
  const data=cleanRows(rows);
