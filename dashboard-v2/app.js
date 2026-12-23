@@ -370,7 +370,7 @@ function transferEventSummary(rows,period,type){
  if(headerAt<0)return {selected:0,allTime:0,previous:0};
  const dateCol=findColumn(headers,["eventdate"]),idCol=findColumn(headers,["studentid"]),eventCol=findColumn(headers,["eventtype"]);
  const target=String(period.year)+"-"+String(period.month).padStart(2,"0");
- const previousDate=new Date(Date.UTC(period.year,period.month-1,1));
+ const previousDate=new Date(Date.UTC(period.year,period.month-2,1));
  const previous=String(previousDate.getUTCFullYear())+"-"+String(previousDate.getUTCMonth()+1).padStart(2,"0");
  let selected=0,allTime=0,previousCount=0;
  for(const row of data.slice(headerAt+1)){
