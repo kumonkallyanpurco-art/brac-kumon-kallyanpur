@@ -797,3 +797,28 @@
  .schedule-heading{flex-wrap:wrap}
  .schedule-search{max-width:none;width:100%;margin:0}
 }
+
+/* Employee attendance date selector and compact KPI cards */
+.attendance-date-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 14px}
+.attendance-date-toolbar>div{display:flex;flex-direction:column;gap:4px}
+.attendance-date-toolbar>div b{font-size:15px;color:#1c465e}
+.attendance-date-toolbar>div small{font-size:9px;color:#8798a3}
+.attendance-date-picker{display:flex;flex-direction:column;gap:5px;color:#708493;font-size:9px;font-weight:800}
+.attendance-date-picker input{min-height:36px;padding:7px 10px;border:1px solid #dce6ed;border-radius:10px;background:#fff;color:#23475f;font:inherit;font-size:11px}
+.attendance-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 15px}
+.attendance-kpi{min-height:82px;padding:12px 14px;border-radius:13px;box-shadow:0 3px 12px rgba(24,59,80,.035)}
+.attendance-kpi span{font-size:9px;letter-spacing:.01em}
+.attendance-kpi strong{font-size:22px;line-height:1.15}
+.attendance-kpi small{font-size:8px;margin-top:4px}
+.salary-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 17px}
+.salary-kpi{min-height:82px;padding:12px 14px;border-radius:13px;box-shadow:0 3px 12px rgba(24,59,80,.035)}
+.salary-kpi span{font-size:9px}
+.salary-kpi strong{font-size:clamp(16px,1.8vw,21px);line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:650px){
+ .attendance-date-toolbar{align-items:flex-start;flex-direction:column}
+ .attendance-date-picker{width:100%}
+ .attendance-date-picker input{width:100%}
+ .attendance-kpis,.salary-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .attendance-kpi,.salary-kpi{min-height:76px;padding:10px 11px}
+ .attendance-kpi strong{font-size:20px}
+}
