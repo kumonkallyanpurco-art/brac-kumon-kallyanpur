@@ -226,8 +226,15 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
  const monthStart=String(period.year)+"-"+String(period.month).padStart(2,"0")+"-01";
  const nextDate=new Date(Date.UTC(period.year,period.month,1));
  const nextMonth=nextDate.getUTCFullYear()+"-"+String(nextDate.getUTCMonth()+1).padStart(2,"0")+"-01";
- const month=monthName(period.month).toLowerCase();
- const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),charged:dateIso(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
+ const month=monthName(period.month).toLowerCase(),periodKey=monthStart.slice(0,7);
+ const monthKey=value=>{
+  const iso=dateIso(value);if(iso)return iso.slice(0,7);
+  const m=String(value||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  if(!m)return "";
+  const index=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
+  return index?m[2]+"-"+String(index).padStart(2,"0"):"";
+ };
+ const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),charged:monthKey(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
  let monthlyExcl=0,monthlyVat=0,monthlyIncl=0,subjects=0,studentsBilled=0;
  for(const student of students.records){
   const id=String(student[sc.id]||"").trim();
@@ -240,7 +247,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const billed=!exempt&&(!classStart||classStart<nextMonth)&&statusEligible;
   if(!billed)continue;
   let subject=String(student[sc.subject]||"").trim();
-  const latest=validChanges.filter(c=>c.id===id&&c.charged<=monthStart).sort((a,b)=>a.charged.localeCompare(b.charged)||a.order-b.order).at(-1);
+  const latest=validChanges.filter(c=>c.id===id&&c.charged<=periodKey).sort((a,b)=>a.charged.localeCompare(b.charged)||a.order-b.order).at(-1);
   if(latest)subject=latest.subject;
   const both=subject.toLowerCase()==="both",subjectCount=both?2:1;
   const half=!!classStart&&classStart.slice(0,7)===monthStart.slice(0,7)&&Number(classStart.slice(8,10))>=cutoff;
@@ -256,7 +263,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   enrollmentVat+=number(payment[pc.vat])||0;
  }
  for(const noId of noIds.records){
-  if(dateIso(noId[nc.month])!==monthStart)continue;
+  if(monthKey(noId[nc.month])!==periodKey)continue;
   enrollmentExcl+=number(noId[nc.excl])||0;
   enrollmentVat+=number(noId[nc.vat])||0;
  }
