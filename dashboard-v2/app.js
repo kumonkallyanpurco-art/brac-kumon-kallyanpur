@@ -583,7 +583,7 @@ function feeTrackerPeriodRecords(period,studentRows,paymentRows,rateRows,subject
   const eligible=!exempt&&(!start||start<next)&&(!stop?(!status||status==="active"):stop.slice(0,7)>key);
   const n=eligible?(subject.toLowerCase()==="both"?2:subject?1:0):0,half=!!start&&start.slice(0,7)===key&&Number(start.slice(8,10))>=cut;
   const rate=n?rateMap.get(keyOf((n===2?"2 Subjects (Both)":"1 Subject")+" – "+(half?"Half month":"Full month"))):null;if(n&&!rate)return null;
-  const fee=rate?.incl||0,own=payments.filter(p=>p.id===id),got=own.filter(p=>p.type==="monthly fee"&&mk(p.month+" "+p.year)===key).reduce((a,p)=>a+p.amount,0),enroll=own.filter(p=>p.type==="enrollment fee").reduce((a,p)=>a+p.amount,0),advance=own.filter(p=>p.type==="monthly fee"&&p.date&&p.date.slice(0,7)===key&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0);
+  const fee=rate?.incl||0;if(rate){monthlyExcl+=rate.excl;monthlyVat+=rate.vat;monthlyIncl+=rate.incl;}const own=payments.filter(p=>p.id===id),got=own.filter(p=>p.type==="monthly fee"&&mk(p.month+" "+p.year)===key).reduce((a,p)=>a+p.amount,0),enroll=own.filter(p=>p.type==="enrollment fee").reduce((a,p)=>a+p.amount,0),advance=own.filter(p=>(p.type==="monthly fee"||p.type==="enrollment fee")&&p.date&&p.date.slice(0,7)===key&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0);
   const balance=Math.max(0,fee-got),ps=!fee?(exempt?"Exempt":"No fee"):got>=fee?"Paid":got>0?"Partial":"Unpaid";
   if(fee){billed++;subjects+=n;dueTotal+=balance;if(ps==="Paid")paid++;else if(ps==="Partial")partial++;else unpaid++}
   records.push({id,name,subject:subject||"—",fee,paid:got,due:balance,status:ps,advance,enrollment:enroll});
@@ -592,7 +592,7 @@ function feeTrackerPeriodRecords(period,studentRows,paymentRows,rateRows,subject
  const noIdForMonth=noId.filter(p=>mk(p.feeMonth)===key),enrollExcl=enrollPayments.reduce((a,p)=>a+p.excl,0)+noIdForMonth.reduce((a,p)=>a+(p.withoutVat||0),0),enrollVat=enrollPayments.reduce((a,p)=>a+p.vat,0)+noIdForMonth.reduce((a,p)=>a+(p.vat||0),0);
  const monthCollected=feePayments.reduce((a,p)=>a+p.amount,0),monthCollectedExcl=feePayments.reduce((a,p)=>a+p.excl,0);
  const cash=payments.filter(p=>p.date&&p.date.slice(0,7)===key).reduce((a,p)=>a+p.amount,0)+noId.filter(p=>p.date&&p.date.slice(0,7)===key).reduce((a,p)=>a+p.amount,0);
- const advanceId=payments.filter(p=>p.date&&p.date.slice(0,7)===key&&p.type==="monthly fee"&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0),advanceNoId=noId.filter(p=>p.date&&p.date.slice(0,7)===key&&mk(p.feeMonth)>key).reduce((a,p)=>a+p.amount,0);
+ const advanceId=payments.filter(p=>p.date&&p.date.slice(0,7)===key&&(p.type==="monthly fee"||p.type==="enrollment fee")&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0),advanceNoId=noId.filter(p=>p.date&&p.date.slice(0,7)===key&&mk(p.feeMonth)>key).reduce((a,p)=>a+p.amount,0);
  return {records,subjects,billed,paid,partial,unpaid,dueTotal,cash,advanceId,advanceNoId,advanceTotal:advanceId+advanceNoId,money:{monthlyWithoutVat:monthlyExcl,enrollmentWithoutVat:enrollExcl,totalWithoutVat:monthlyExcl+enrollExcl,monthlyVat,enrollmentVat:enrollVat,totalVat:monthlyVat+enrollVat,monthlyWithVat:monthlyIncl,enrollmentWithVat:enrollExcl+enrollVat,totalWithVat:monthlyIncl+enrollExcl+enrollVat},collectedWith:monthCollected,collectedWithout:monthCollectedExcl};
 }
 function feeTrackerView(rows){
