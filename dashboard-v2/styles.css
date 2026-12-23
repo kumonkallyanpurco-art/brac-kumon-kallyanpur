@@ -797,3 +797,36 @@
  .schedule-heading{flex-wrap:wrap}
  .schedule-search{max-width:none;width:100%;margin:0}
 }
+
+
+/* Excel-faithful Monthly Fee Tracker layout */
+.fee-excel-layout{display:grid;gap:14px;color:#19344d}
+.fee-excel-topbar{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;background:#203e68;border-radius:13px;padding:10px;color:#fff}
+.fee-excel-title{order:-1;flex:1 0 100%;text-align:center;font-size:17px;font-weight:800;letter-spacing:-.02em;padding:2px 0 8px}
+.fee-period-field{display:flex;align-items:center;gap:10px;background:#e3eef8;color:#173d66;border-radius:8px;overflow:hidden;min-width:170px}
+.fee-period-field span{font-size:11px;font-weight:700;padding:9px 11px}
+.fee-period-field strong{background:#fff;color:#182f48;min-width:76px;text-align:center;padding:9px 14px;font-size:14px}
+.fee-period-field.subject-count strong{background:#fff1cf}
+.fee-excel-kpis{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+.fee-excel-kpi{min-width:0;min-height:84px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:10px 7px;border:1px solid #dbe5ee;border-radius:10px;background:#f4f8fc}
+.fee-excel-kpi span{font-size:10px;line-height:1.35;font-weight:650;color:#36516b}
+.fee-excel-kpi strong{font-size:17px;line-height:1.1;color:#173e6b;font-weight:800;font-variant-numeric:tabular-nums}
+.fee-excel-kpi small{font-size:9px;color:#74889a}
+.fee-excel-kpi.paid{background:#e8f4eb}.fee-excel-kpi.partial{background:#fff5df}.fee-excel-kpi.unpaid{background:#fff0ee}.fee-excel-kpi.due{background:#e6f4e9}.fee-excel-kpi.advance{background:#edf3ff}
+.fee-excel-kpi.due strong{color:#16733e}
+.fee-excel-body{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(220px,1fr);gap:12px}
+.fee-excel-money,.fee-excel-collection{border:1px solid #dce6ef;border-radius:12px;overflow:hidden;background:#fff}
+.fee-excel-money h3,.fee-excel-collection h3{margin:0;padding:10px 13px;background:#203e68;color:#fff;font-size:13px}
+.fee-excel-table-wrap{overflow-x:auto}
+.fee-excel-table{width:100%;border-collapse:collapse;min-width:450px}
+.fee-excel-table th,.fee-excel-table td{border:1px solid #d6e0e8;padding:10px 9px;text-align:center;font-size:12px}
+.fee-excel-table thead th{background:#e3eef8;color:#173d66;font-weight:750}
+.fee-excel-table tbody th{background:#e3eef8;text-align:left;color:#294763;font-weight:650}
+.fee-excel-table td{font-size:15px;font-weight:800;color:#173e6b;font-variant-numeric:tabular-nums}
+.fee-excel-table .parents-pay th,.fee-excel-table .parents-pay td{background:#e8f2e2;color:#315a2b}
+.fee-collection-value{display:flex;flex-direction:column;gap:6px;padding:15px 13px;border-bottom:1px solid #e3eaf0}
+.fee-collection-value span{font-size:11px;color:#526b7f}
+.fee-collection-value strong{font-size:18px;color:#173e6b;font-weight:800;font-variant-numeric:tabular-nums}
+.fee-excel-students{padding-top:2px}
+@media(max-width:1100px){.fee-excel-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.fee-excel-topbar{gap:6px}.fee-excel-title{font-size:14px}.fee-period-field{flex:1;min-width:calc(50% - 4px);gap:0}.fee-period-field span{font-size:10px;padding:8px}.fee-period-field strong{flex:1;min-width:0;padding:8px 7px}.fee-period-field.subject-count{flex:1 0 100%}.fee-excel-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fee-excel-kpi{min-height:76px;padding:9px 6px}.fee-excel-kpi span{font-size:9px}.fee-excel-kpi strong{font-size:16px}.fee-excel-body{grid-template-columns:1fr}.fee-excel-table th,.fee-excel-table td{padding:9px 7px;font-size:10px}.fee-excel-table td{font-size:13px}}
