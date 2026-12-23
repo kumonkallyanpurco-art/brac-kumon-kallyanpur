@@ -830,3 +830,6 @@
 .fee-excel-students{padding-top:2px}
 @media(max-width:1100px){.fee-excel-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.fee-excel-topbar{gap:6px}.fee-excel-title{font-size:14px}.fee-period-field{flex:1;min-width:calc(50% - 4px);gap:0}.fee-period-field span{font-size:10px;padding:8px}.fee-period-field strong{flex:1;min-width:0;padding:8px 7px}.fee-period-field.subject-count{flex:1 0 100%}.fee-excel-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fee-excel-kpi{min-height:76px;padding:9px 6px}.fee-excel-kpi span{font-size:9px}.fee-excel-kpi strong{font-size:16px}.fee-excel-body{grid-template-columns:1fr}.fee-excel-table th,.fee-excel-table td{padding:9px 7px;font-size:10px}.fee-excel-table td{font-size:13px}}
+
+.fee-period-field select{appearance:auto;flex:1;min-width:86px;border:0;border-left:1px solid #d4e0eb;background:#fff;color:#18344e;font:700 14px inherit;padding:8px 10px;cursor:pointer;outline-offset:-2px}
+.fee-period-field select:focus{outline:2px solid #7ba8d6}
