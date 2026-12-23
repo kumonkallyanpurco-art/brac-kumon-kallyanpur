@@ -769,3 +769,6 @@
  .home-header{min-height:62px;padding:10px 12px;border-radius:14px}
  .section-page-title h1{font-size:16px}
 }
+
+/* Keep header elements marked hidden hidden even when component display styles are active. */
+.home-header [hidden]{display:none!important}
