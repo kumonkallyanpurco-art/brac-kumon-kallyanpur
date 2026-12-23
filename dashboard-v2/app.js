@@ -668,7 +668,8 @@ function feeWorkbookReportView(rows){
   const joined=vals.join(" ").toLowerCase();
   const nonempty=vals.filter(v=>String(v).trim()!=="").length;
   const first=vals.find(v=>String(v).trim()!=="");
-  const cls=/brac kumon|monthly fee report/.test(joined)?"report-title":/^(students|money \(bdt\)|advance \(bdt, incl\. vat\))$/.test(String(first||"").trim().toLowerCase())?"report-section":/^(checked by|prepared by|approved by)/.test(joined)?"report-signoff":nonempty===0?"report-blank":"";
+  const firstText=String(first||"").trim().toLowerCase();
+  const cls=/brac kumon|monthly fee report/.test(joined)?"report-title":/^(students|money \(bdt\)|advance \(bdt, incl\. vat\))$/.test(firstText)?"report-section":/^(checked by|prepared by|approved by)/.test(joined)?"report-signoff":/^(what|item)$/.test(firstText)?"report-subheader":/^(grand total|total)$/.test(firstText)?"report-total":/select month/.test(joined)&&/year/.test(joined)?"report-selector":nonempty===0?"report-blank":"";
   return '<tr class="'+cls+'">'+vals.map(v=>'<td class="'+(String(v).trim()===""?'empty-cell':'')+'">'+escapeHtml(v)+'</td>').join("")+'</tr>';
  }).join("");
  return '<section class="workbook-report"><div class="workbook-report-toolbar"><span>Excel Report</span><button type="button" class="report-pdf-button" id="report-download-pdf">Download PDF</button></div><div class="workbook-report-scroll"><table class="workbook-report-table"><tbody>'+rowsHtml+'</tbody></table></div></section>';
