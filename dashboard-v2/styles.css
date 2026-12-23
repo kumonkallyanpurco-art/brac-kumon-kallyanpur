@@ -712,3 +712,5 @@
 .employee-summary-table{min-width:640px}
 
 .period-warning{margin:0 0 12px;padding:10px 12px;border:1px solid #f0e0c9;border-radius:10px;background:#fff9f0;color:#8a5a24;font-size:10px;line-height:1.5}
+
+.period-filters{display:flex;align-items:center;gap:10px;flex:none}.period-filters label{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #dce7ef;border-radius:10px;background:#fff;color:#708595;font-size:10px;font-weight:750}.period-filters label span{white-space:nowrap}.period-filters select{min-width:112px;border:0;outline:0;background:transparent;color:#174c6b;font-size:11px;font-weight:800;cursor:pointer}.period-filters label:last-child select{min-width:66px}@media(max-width:650px){.period-filters{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr}.period-filters label{justify-content:space-between}.period-filters select{min-width:0;max-width:100%}}
