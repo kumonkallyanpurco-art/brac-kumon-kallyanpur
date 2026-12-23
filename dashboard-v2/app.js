@@ -208,10 +208,10 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
  if(!students.records.length||!rates.records.length)return null;
  const col=(headers,patterns)=>findColumn(headers,patterns);
  const sc={id:col(students.headers,["studentid"]),subject:col(students.headers,["subject"]),start:col(students.headers,["classstartdate"]),status:col(students.headers,["status"]),stop:col(students.headers,["stopbillingfrom"]),noFee:col(students.headers,["nofee"])};
- const pc={type:col(payments.headers,["feetype"]),month:col(payments.headers,["feefor"]),year:col(payments.headers,["feeforyear"]),excl:col(payments.headers,["amountexclvatauto"]),vat:col(payments.headers,["vatauto"])};
- const nc={month:col(noIds.headers,["feemonthauto"]),excl:col(noIds.headers,["amountexclvatauto"]),vat:col(noIds.headers,["vatauto"])};
+ const pc={type:col(payments.headers,["feetype"]),month:col(payments.headers,["feefor"]),year:col(payments.headers,["feeforyear"]),excl:col(payments.headers,["amountexclvatauto"]),vat:payments.headers.find(h=>keyOf(h)==="vatauto")};
+ const nc={month:col(noIds.headers,["feemonthauto"]),excl:col(noIds.headers,["amountexclvatauto"]),vat:noIds.headers.find(h=>keyOf(h)==="vatauto")};
  const cc={id:col(changes.headers,["studentid"]),subject:col(changes.headers,["newsubject"]),charged:col(changes.headers,["chargedfrom"])};
- const rc={item:col(rates.headers,["item"]),excl:col(rates.headers,["amountexclvatbdt"]),vat:col(rates.headers,["vatbdt"]),incl:col(rates.headers,["amountinclvatbdt"])};
+ const rc={item:col(rates.headers,["item"]),excl:col(rates.headers,["amountexclvatbdt"]),vat:rates.headers.find(h=>keyOf(h)==="vatbdt"),incl:col(rates.headers,["amountinclvatbdt"])};
  if(Object.values(sc).some(v=>!v)||Object.values(pc).some(v=>!v)||Object.values(nc).some(v=>!v)||Object.values(rc).some(v=>!v))return null;
  const rateMap=new Map(rates.records.map(r=>[keyOf(r[rc.item]),{excl:number(r[rc.excl])||0,vat:number(r[rc.vat])||0,incl:number(r[rc.incl])||0}]));
  const ratesFor={
