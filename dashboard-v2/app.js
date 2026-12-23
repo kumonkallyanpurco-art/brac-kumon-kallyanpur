@@ -1,8 +1,8 @@
 const $=s=>document.querySelector(s);
-const state={token:"",role:"viewer",cache:{},activeBook:"",activeSheet:"",period:currentBangladeshPeriod(),dailyIncomeDate:currentBangladeshDate()};
+const state={token:"",role:"viewer",cache:{},activeBook:"",activeSheet:"",feeStudentTab:"",period:currentBangladeshPeriod(),dailyIncomeDate:currentBangladeshDate()};
 const VIEW_KEY="kallyanpur_dashboard_view";
-function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook}))}catch{}}
-function restoreView(){try{const v=JSON.parse(localStorage.getItem(VIEW_KEY)||"null");if(v&&v.home){state.activeBook="";state.activeSheet="";return}if(v&&bookMeta[v.book]&&bookMeta[v.book].sheets.includes(v.sheet)){state.activeBook=v.book;state.activeSheet=v.sheet}}catch{}}
+function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook,feeStudentTab:state.feeStudentTab||""}))}catch{}}
+function restoreView(){try{const v=JSON.parse(localStorage.getItem(VIEW_KEY)||"null");if(v&&v.home){state.activeBook="";state.activeSheet="";state.feeStudentTab="";return}if(v&&bookMeta[v.book]&&bookMeta[v.book].sheets.includes(v.sheet)){state.activeBook=v.book;state.activeSheet=v.sheet;state.feeStudentTab=["All","Paid","Partial","Unpaid"].includes(v.feeStudentTab)?v.feeStudentTab:""}}catch{}}
 const bookMeta={employees:{title:"People & Attendance",subtitle:"Team attendance and monthly overview",sheets:["Daily Attendance","Monthly Report"],icon:"◷"},students:{title:"Student Hub",subtitle:"Student records, schedules and admissions",sheets:["Student Profile","New Students"],icon:"◉"},fees:{title:"Fee & Collection",subtitle:"Monthly fee tracking and daily collection",sheets:["Fee Tracker","Report","Daily Collection","Yearly Summary"],icon:"৳"},finance:{title:"Financial Overview",subtitle:"Center income, expenses and balance",sheets:["Dashboard","Report"],icon:"▥"}};
 const money=v=>{const n=number(v);return n===null?"—":"৳ "+n.toLocaleString("en-BD",{maximumFractionDigits:0})};
 function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -598,8 +598,8 @@ return '<section class="fee-payment-overview"><div class="fee-overview-heading">
 }
 function bindFeeTracker(){
 const search=$("#fee-search"),list=$("#fee-student-list"),empty=$("#fee-no-results");if(list&&search)search.addEventListener("input",()=>{const q=search.value.trim().toLowerCase();let count=0;list.querySelectorAll(".fee-student-card").forEach(card=>{const show=card.dataset.search.includes(q);card.hidden=!show;if(show)count++});if(empty)empty.hidden=count!==0});
-document.querySelectorAll("[data-fee-status]").forEach(btn=>btn.addEventListener("click",()=>{state.feeStudentTab=btn.dataset.feeStatus;const rows=rowsOf("fees|Fee Tracker");const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)}));
-const back=$("#fee-detail-back");if(back)back.addEventListener("click",()=>{state.feeStudentTab="";const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)});
+document.querySelectorAll("[data-fee-status]").forEach(btn=>btn.addEventListener("click",()=>{state.feeStudentTab=btn.dataset.feeStatus;saveView();const rows=rowsOf("fees|Fee Tracker");const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)}));
+const back=$("#fee-detail-back");if(back)back.addEventListener("click",()=>{state.feeStudentTab="";saveView();const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)});
 const ds=$("#fee-detail-search"),dl=$("#fee-detail-list"),de=$("#fee-detail-empty");if(ds&&dl)ds.addEventListener("input",()=>{const q=ds.value.trim().toLowerCase();let count=0;dl.querySelectorAll(".fee-student-card").forEach(card=>{const show=card.dataset.search.includes(q);card.hidden=!show;if(show)count++});if(de)de.hidden=count!==0});
 }
 function dateIso(value){
