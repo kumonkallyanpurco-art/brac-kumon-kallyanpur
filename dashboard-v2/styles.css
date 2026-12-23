@@ -833,3 +833,6 @@
 
 .fee-period-field select{appearance:auto;flex:1;min-width:86px;border:0;border-left:1px solid #d4e0eb;background:#fff;color:#18344e;font:700 14px inherit;padding:8px 10px;cursor:pointer;outline-offset:-2px}
 .fee-period-field select:focus{outline:2px solid #7ba8d6}
+
+.fee-period-source-note{margin:-6px 2px 0;color:#61778b;font-size:11px;line-height:1.45}
+.fee-period-field strong{display:block}
