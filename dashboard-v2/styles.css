@@ -748,6 +748,6 @@
 }
 
 
-/* Bangladesh live date and time in the dashboard header */
+/* Bangladesh date in the dashboard header */
 .bangladesh-clock{display:inline-flex;align-items:center;justify-content:center;padding:8px 11px;border:1px solid #e3edf3;border-radius:10px;background:#f7fbfd;color:#31566d;font-size:12px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.home-header{flex-wrap:wrap}.bangladesh-clock{order:3;width:100%;justify-content:center}}
