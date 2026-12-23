@@ -339,10 +339,32 @@ function advanceForSelectedMonth(rows,period){
  const row=data.slice(at+1).find(r=>monthKey(r[monthCol])===target);
  return row?number(row[totalCol]):null;
 }
+function selectedMonthCollections(paymentRows,noIdRows,period){
+ const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT)\nincl. VAT"]);
+ const h=table.headers,records=table.records;
+ const c={date:findColumn(h,["paymentdate"]),type:findColumn(h,["feetype"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"])};
+ if(!period||!c.date||!c.type||!c.month||!c.year||!c.amount)return null;
+ const today=currentBangladeshDate(),month=monthName(period.month).toLowerCase();
+ const totals={monthly:0,enrollment:0};
+ for(const r of records){
+  const paidDate=dateIso(r[c.date]);
+  if(!paidDate||paidDate>today)continue;
+  if(String(r[c.month]||"").trim().toLowerCase()!==month||Number(r[c.year])!==period.year)continue;
+  const amount=number(r[c.amount])||0,type=String(r[c.type]||"").trim().toLowerCase();
+  if(type==="monthly fee")totals.monthly+=amount;
+  else if(type==="enrollment fee")totals.enrollment+=amount;
+ }
+ for(const r of noIdPaymentRecords(noIdRows)){
+  if(!r.date||r.date>today||!/^enrollment fee$/i.test(String(r.type||"Enrollment Fee").trim()))continue;
+  const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  if(fm&&fm[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(fm[2])===period.year)totals.enrollment+=r.amount||0;
+ }
+ return totals;
+}
 function metricsFromCache(){
  const period=state.period;
  const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period)||feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
- const students=feeStudentRecords(rowsOf("fees|Students"));
+ const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);\n const students=feeStudentRecords(rowsOf("fees|Students"));
  const activeStudents=students.records.filter(r=>!r.status||/^active$/i.test(r.status)).length;
  const newSubjects=students.records.reduce((count,r)=>{
   if(!r.date)return count;const d=r.date.slice(0,7),target=String(period.year)+"-"+String(period.month).padStart(2,"0");
@@ -353,8 +375,8 @@ function metricsFromCache(){
   metric("Active Students",activeStudents.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Enrollment Subject Count",newSubjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","＋","purple"),
-  metric("Monthly Fee",summary?.monthlyFee===null||summary?.monthlyFee===undefined?"—":money(summary.monthlyFee),"Incl. VAT · Selected month","৳","green"),
-  metric("Enrollment Fee",summary?.enrollmentFee===null||summary?.enrollmentFee===undefined?"—":money(summary.enrollmentFee),"Incl. VAT · Selected month","＋","orange"),
+  metric("Monthly Fee",collections===null?"—":money(collections.monthly),"Collected by today · Selected fee month","৳","green"),
+  metric("Enrollment Fee",collections===null?"—":money(collections.enrollment),"Collected by today · Enrollment month","＋","orange"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose")
  ];
 }
