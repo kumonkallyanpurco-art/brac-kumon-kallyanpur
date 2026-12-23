@@ -11,7 +11,7 @@ const BOOKS = {
   },
   fees: {
     file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx",
-    sheets: ["Fee Tracker", "Report", "Daily Collection"]
+    sheets: ["Fee Tracker", "Report", "Daily Collection", "Students", "Fee Payments", "Yearly Summary", "No ID Students", "Subject Changes", "Fee Rates", "Advance Summary"]
   },
   finance: {
     file: "Kumon_Kallyanpur_Financial_Management.xlsx",
