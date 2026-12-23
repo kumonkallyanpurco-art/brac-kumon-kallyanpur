@@ -221,7 +221,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   "2-half":rateMap.get(keyOf("2 Subjects (Both) – Half month"))
  };
  if(Object.values(ratesFor).some(v=>!v))return null;
- const rateRows=cleanRows(rateRows),cutoffRow=rateRows.find(r=>keyOf(r[0]).startsWith("halfmonthrule"));
+ const rateRowsData=cleanRows(rateRows),cutoffRow=rateRowsData.find(r=>keyOf(r[0]).startsWith("halfmonthrule"));
  const cutoff=number(cutoffRow?.[1])||15;
  const monthStart=String(period.year)+"-"+String(period.month).padStart(2,"0")+"-01";
  const nextDate=new Date(Date.UTC(period.year,period.month,1));
