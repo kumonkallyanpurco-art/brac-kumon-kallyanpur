@@ -383,11 +383,6 @@ function transferEventSummary(rows,period,type){
  }
  return {selected,allTime,previous:previousCount};
 }
-function transferMetricLabel(label,summary){
- const delta=summary.selected-summary.previous;
- const change=delta===0?"No change vs previous month":(delta>0?"+":"")+delta+" vs previous month";
- return "All-Time "+summary.allTime.toLocaleString("en-BD")+" · "+change;
-}
 function metricsFromCache(){
  const period=state.period;
  const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period)||feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
@@ -415,8 +410,8 @@ function metricsFromCache(){
   metric("Monthly Fee",collections===null?"—":money(collections.monthly),"Collected by today · Selected fee month","৳","green"),
   metric("Enrollment Fee",collections===null?"—":money(collections.enrollment),"Collected by today · Enrollment month","＋","orange"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
-  metric("Transfer In",transferIn.selected.toLocaleString("en-BD"),transferMetricLabel("Transfer In",transferIn),"⇥","blue"),
-  metric("Transfer Out",transferOut.selected.toLocaleString("en-BD"),transferMetricLabel("Transfer Out",transferOut),"⇤","rose")
+  metric("Transfer In",transferIn.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇥","blue"),
+  metric("Transfer Out",transferOut.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇤","rose")
  ];
 }
 function dailyIncomeTotalsForDate(date){
