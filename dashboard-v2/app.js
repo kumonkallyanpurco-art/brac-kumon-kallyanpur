@@ -456,7 +456,7 @@ function availableDashboardYears(){
  for(const r of payments.records){const y=Number(r[yearCol]);if(Number.isInteger(y)&&y>=2000&&y<=2100)years.add(y)}
  for(const r of feeStudentRecords(rowsOf("fees|Students")).records){if(r.date){const y=Number(r.date.slice(0,4));if(y>=2000&&y<=2100)years.add(y)}}
  const summary=cleanRows(rowsOf("fees|Yearly Summary")),selected=summary.find(r=>keyOf(r[0])==="selectyear"),sourceYear=Number(selected?.[1]);if(sourceYear>=2000&&sourceYear<=2100)years.add(sourceYear);
- if(!years.size)years.add(currentBangladeshPeriod().year);
+ years.add(currentBangladeshPeriod().year);
  return [...years].sort((a,b)=>b-a);
 }
 function updatePeriodSelectors(){
