@@ -182,6 +182,20 @@ function currentBangladeshPeriod(){
  return {year:Number(parts.find(p=>p.type==="year")?.value),month:Number(parts.find(p=>p.type==="month")?.value)};
 }
 function monthName(n){return ["January","February","March","April","May","June","July","August","September","October","November","December"][n-1]||""}
+function feeTrackerPeriodSummary(rows,period){
+ const data=cleanRows(rows);
+ const selected=data.find(r=>r.some(v=>keyOf(v)==="selectmonth")&&r.some(v=>keyOf(v)==="selectyear"));
+ if(!selected)return null;
+ const monthIndex=selected.findIndex(v=>keyOf(v)==="selectmonth"),yearIndex=selected.findIndex(v=>keyOf(v)==="selectyear");
+ const selectedMonth=String(selected[monthIndex+1]||"").trim(),selectedYear=Number(selected[yearIndex+1]);
+ if(selectedMonth.toLowerCase()!==monthName(period?.month).toLowerCase()||selectedYear!==period?.year)return null;
+ let headerIndex=-1,headers=[];
+ for(let i=0;i<data.length;i++){const h=data[i].map(keyOf);if(h.some(x=>x==="studentsbilled")&&h.some(x=>x==="totalsubjectcount")){headerIndex=i;headers=h;break}}
+ if(headerIndex<0)return null;
+ const values=data[headerIndex+1]||[],studentsIndex=headers.indexOf("studentsbilled"),subjectsIndex=headers.indexOf("totalsubjectcount");
+ const moneyTotals=feeTrackerMoneyTotals(rows);
+ return {studentsBilled:number(values[studentsIndex]),subjects:number(values[subjectsIndex]),monthlyFee:moneyTotals.monthlyWithVat,enrollmentFee:moneyTotals.enrollmentWithVat,totalWithVat:moneyTotals.totalWithVat,vat:moneyTotals.totalVat,incomeWithoutVat:moneyTotals.totalWithoutVat,year:selectedYear};
+}
 function yearlySummaryTotals(rows,period){
  const data=cleanRows(rows);
  const at=data.findIndex(r=>{const h=r.map(keyOf);return h.includes("month")&&h.some(x=>x.startsWith("studentsbilled"))&&h.some(x=>x.startsWith("totalsubjects"))&&h.some(x=>x.includes("totalincome"))&&h.includes("vat")&&h.some(x=>x.includes("incomeexclvat"))});
@@ -233,7 +247,7 @@ function feePaymentPeriodTotals(paymentRows,noIdRows,period){
 }
 function metricsFromCache(){
  const period=state.period;
- const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period);
+ const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period);
  const students=feeStudentRecords(rowsOf("fees|Students"));
  const activeStudents=students.records.filter(r=>!r.status||/^active$/i.test(r.status)).length;
  const newSubjects=students.records.reduce((count,r)=>{
