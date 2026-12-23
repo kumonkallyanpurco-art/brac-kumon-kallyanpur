@@ -851,3 +851,27 @@
 .workbook-report-table td.empty-cell{background:#fafcff}
 .workbook-report-table tr.report-blank td{height:10px;padding:2px;border-left-color:transparent;border-right-color:transparent;border-top-color:transparent;border-bottom-color:transparent}
 @media(max-width:650px){.workbook-report-table td{font-size:11px;padding:7px;min-width:64px}}
+
+
+/* Report export: Excel-style grid and print-to-PDF */
+.workbook-report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;background:#203e68;color:#fff;font-size:12px;font-weight:800}
+.report-pdf-button{border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:8px 13px;background:#fff;color:#17466f;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.report-pdf-button:hover{background:#eaf3fa}
+.workbook-report-table{width:100%;border-collapse:collapse;table-layout:auto}
+.workbook-report-table td{white-space:pre-wrap;overflow-wrap:anywhere}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
+ body *{visibility:hidden!important}
+ #sheet-content,.workbook-report,.workbook-report *{visibility:visible!important}
+ #sheet-content{position:absolute!important;inset:0!important;width:100%!important;margin:0!important;padding:0!important}
+ .workbook-report{position:static!important;width:100%!important;border:0!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important}
+ .workbook-report-toolbar{display:none!important}
+ .workbook-report-scroll{overflow:visible!important}
+ .workbook-report-table{width:100%!important;table-layout:auto!important}
+ .workbook-report-table tr{break-inside:avoid;page-break-inside:avoid}
+ .workbook-report-table td{font-size:8pt!important;padding:4pt 5pt!important;min-width:0!important;color:#17365b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .workbook-report-table tr:first-child td{font-size:12pt!important}
+ .workbook-report-table tr.report-section td{background:#203e68!important;color:#fff!important}
+ .workbook-report-table tr.report-title td{background:#e3eef8!important;color:#173e6b!important}
+}
