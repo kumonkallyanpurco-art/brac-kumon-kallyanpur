@@ -364,7 +364,8 @@ function selectedMonthCollections(paymentRows,noIdRows,period){
 function metricsFromCache(){
  const period=state.period;
  const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period)||feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
- const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);\n const students=feeStudentRecords(rowsOf("fees|Students"));
+ const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const students=feeStudentRecords(rowsOf("fees|Students"));
  const activeStudents=students.records.filter(r=>!r.status||/^active$/i.test(r.status)).length;
  const newSubjects=students.records.reduce((count,r)=>{
   if(!r.date)return count;const d=r.date.slice(0,7),target=String(period.year)+"-"+String(period.month).padStart(2,"0");
