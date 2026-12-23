@@ -405,15 +405,14 @@ function metricsFromCache(){
  }).length;
  const transferIn=transferEventSummary(rowsOf("students|Student History"),period,"transferin");
  const transferOut=transferEventSummary(rowsOf("students|Student History"),period,"transferout");
- const newSubjects=students.records.reduce((count,r)=>{
-  if(!r.date)return count;const d=r.date.slice(0,7),target=String(period.year)+"-"+String(period.month).padStart(2,"0");
-  if(d!==target)return count;
-  const sub=r.subject.toLowerCase();return count+(sub==="both"?2:(sub==="math"||sub==="english"?1:0));
- },0);
+ const newStudents=students.records.filter(r=>{
+  if(!r.date)return false;
+  return r.date.slice(0,7)===String(period.year)+"-"+String(period.month).padStart(2,"0");
+ }).length;
  return [
   metric("Active Students",activeStudents.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
-  metric("New Enrollment Subject Count",newSubjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","＋","purple"),
+  metric("New Students",newStudents.toLocaleString("en-BD"),"Class Start Date · Selected month","＋","purple"),
   metric("Monthly Fee",collections===null?"—":money(collections.monthly),"Collected by today · Selected fee month","৳","green"),
   metric("Enrollment Fee",collections===null?"—":money(collections.enrollment),"Collected by today · Enrollment month","＋","orange"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
