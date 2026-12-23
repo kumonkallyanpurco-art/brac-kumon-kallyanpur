@@ -531,7 +531,7 @@ function salaryPaymentTotals(rows,period){
  const yearCol=headers.findIndex(h=>keyOf(h)==="salaryyear"),monthCol=headers.findIndex(h=>keyOf(h)==="salaryformonth"),amountCol=headers.findIndex((h,i)=>i>yearCol&&keyOf(h)==="amountbdt"),paidCol=headers.findIndex(h=>keyOf(h).includes("paidon"));
  const match=String(period||"").match(/([A-Za-z]+)\\s+(\\d{4})/),wantedMonth=match?keyOf(match[1]):"",wantedYear=match?match[2]:"";
  let paid=0,due=0,has=false;
- for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
+ for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
  return has?{paid,due}:{paid:null,due:null};
 }
 function monthlySalaryReportView(rows,attendanceSummary=[],financeExpenseRows=[]){
@@ -668,7 +668,7 @@ function feeWorkbookReportView(rows){
   const joined=vals.join(" ").toLowerCase();
   const nonempty=vals.filter(v=>String(v).trim()!=="").length;
   const first=vals.find(v=>String(v).trim()!=="");
-  const cls=/brac kumon|monthly fee report/.test(joined)?"report-title":/^(students|money \\(bdt\\)|advance \\(bdt, incl\\. vat\\))$/.test(String(first||"").trim().toLowerCase())?"report-section":/^(checked by|prepared by|approved by)/.test(joined)?"report-signoff":nonempty===0?"report-blank":"";
+  const cls=/brac kumon|monthly fee report/.test(joined)?"report-title":/^(students|money \(bdt\)|advance \(bdt, incl\. vat\))$/.test(String(first||"").trim().toLowerCase())?"report-section":/^(checked by|prepared by|approved by)/.test(joined)?"report-signoff":nonempty===0?"report-blank":"";
   return '<tr class="'+cls+'">'+vals.map(v=>'<td class="'+(String(v).trim()===""?'empty-cell':'')+'">'+escapeHtml(v)+'</td>').join("")+'</tr>';
  }).join("");
  return '<section class="workbook-report"><div class="workbook-report-toolbar"><span>Excel Report</span><button type="button" class="report-pdf-button" id="report-download-pdf">Download PDF</button></div><div class="workbook-report-scroll"><table class="workbook-report-table"><tbody>'+rowsHtml+'</tbody></table></div></section>';
