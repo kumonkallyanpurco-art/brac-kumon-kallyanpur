@@ -229,7 +229,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
  const month=monthName(period.month).toLowerCase(),periodKey=monthStart.slice(0,7);
  const monthKey=value=>{
   const iso=dateIso(value);if(iso)return iso.slice(0,7);
-  const m=String(value||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  const m=String(value||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   if(!m)return "";
   const index=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
   return index?m[2]+"-"+String(index).padStart(2,"0"):"";
