@@ -580,10 +580,10 @@ function feeTrackerPeriodRecords(period,studentRows,paymentRows,rateRows,subject
   const id=String(r[sc.id]||"").trim(),name=String(r[sc.name]||"").trim();if(!id||!name)continue;
   const start=dateIso(r[sc.start]),stop=dateIso(r[sc.stop]),status=String(r[sc.status]||"").trim().toLowerCase(),exempt=String(r[sc.exempt]||"").trim().toLowerCase()==="yes";
   let subject=String(r[sc.subject]||"").trim();const ch=changes.filter(x=>x.id===id&&x.month<=key).sort((a,b)=>a.month.localeCompare(b.month)||a.i-b.i).at(-1);if(ch)subject=ch.subject;
-  const eligible=!exempt&&(!start||start<next)&&(!stop?(!status||status==="active"):stop.slice(0,7)>=key);
+  const eligible=!exempt&&(!start||start<next)&&(!stop?(!status||status==="active"):stop.slice(0,7)>key);
   const n=eligible?(subject.toLowerCase()==="both"?2:subject?1:0):0,half=!!start&&start.slice(0,7)===key&&Number(start.slice(8,10))>=cut;
   const rate=n?rateMap.get(keyOf((n===2?"2 Subjects (Both)":"1 Subject")+" – "+(half?"Half month":"Full month"))):null;if(n&&!rate)return null;
-  const fee=rate?.incl||0,own=payments.filter(p=>p.id===id),got=own.filter(p=>p.type==="monthly fee"&&mk(p.month+" "+p.year)===key).reduce((a,p)=>a+p.amount,0),enroll=own.filter(p=>p.type==="enrollment fee").reduce((a,p)=>a+p.amount,0),advance=own.filter(p=>p.type==="monthly fee"&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0);
+  const fee=rate?.incl||0,own=payments.filter(p=>p.id===id),got=own.filter(p=>p.type==="monthly fee"&&mk(p.month+" "+p.year)===key).reduce((a,p)=>a+p.amount,0),enroll=own.filter(p=>p.type==="enrollment fee").reduce((a,p)=>a+p.amount,0),advance=own.filter(p=>p.type==="monthly fee"&&p.date&&p.date.slice(0,7)===key&&mk(p.month+" "+p.year)>key).reduce((a,p)=>a+p.amount,0);
   const balance=Math.max(0,fee-got),ps=!fee?(exempt?"Exempt":"No fee"):got>=fee?"Paid":got>0?"Partial":"Unpaid";
   if(fee){billed++;subjects+=n;dueTotal+=balance;if(ps==="Paid")paid++;else if(ps==="Partial")partial++;else unpaid++}
   records.push({id,name,subject:subject||"—",fee,paid:got,due:balance,status:ps,advance,enrollment:enroll});
