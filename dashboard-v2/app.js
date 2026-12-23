@@ -261,8 +261,8 @@ function metricsFromCache(){
   metric("Active Students",activeStudents.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Enrollment Subject Count",newSubjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","＋","purple"),
-  metric("Monthly Fee",summary?.monthlyFee===null||summary?.monthlyFee===undefined?"—":money(summary.monthlyFee),"VAT সহ · নির্বাচিত মাস","৳","green"),
-  metric("Enrollment Fee",summary?.enrollmentFee===null||summary?.enrollmentFee===undefined?"—":money(summary.enrollmentFee),"VAT সহ · নির্বাচিত মাস","＋","orange")
+  metric("Monthly Fee",summary?.monthlyFee===null||summary?.monthlyFee===undefined?"—":money(summary.monthlyFee),"Incl. VAT · Selected month","৳","green"),
+  metric("Enrollment Fee",summary?.enrollmentFee===null||summary?.enrollmentFee===undefined?"—":money(summary.enrollmentFee),"Incl. VAT · Selected month","＋","orange")
  ];
 }
 function dailyIncomeTotalsForDate(date){
