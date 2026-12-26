@@ -413,8 +413,7 @@ function metricsFromCache(){
   metric("Active Students",activeStudents.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Students",newStudents.toLocaleString("en-BD"),"Class Start Date · Selected month","＋","purple"),
-  metric("Monthly Fee",collections===null?"—":money(collections.monthly),"Collected by today · Selected fee month","৳","green"),
-  metric("Enrollment Fee",collections===null?"—":money(collections.enrollment),"Collected by today · Enrollment month","＋","orange"),
+  metric("Total Collection",collections===null?"—":money(collections.monthly+collections.enrollment),"Monthly Fee + Enrollment Fee · incl. VAT · received by today","৳","green"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
   metric("Transfer In",transferIn.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇥","blue"),
   metric("Transfer Out",transferOut.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇤","rose")
