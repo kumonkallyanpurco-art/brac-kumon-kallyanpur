@@ -712,3 +712,63 @@
 .employee-summary-table{min-width:640px}
 
 .period-warning{margin:0 0 12px;padding:10px 12px;border:1px solid #f0e0c9;border-radius:10px;background:#fff9f0;color:#8a5a24;font-size:10px;line-height:1.5}
+
+
+/* Excel-faithful, print-ready Fee Report and Daily Collection */
+.excel-report-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 12px;border:1px solid #e0e8ef;border-radius:11px;background:#f8fafc}
+.excel-report-actions span{font-size:10px;font-weight:700;color:#687f90}
+.excel-report-actions button{min-height:36px;padding:8px 14px;font-size:11px}
+.excel-print-root{width:100%;max-width:850px;margin:0 auto;padding:26px 30px;background:#fff;color:#111827;border:1px solid #e0e5e9;box-shadow:0 8px 28px rgba(25,48,66,.06);font-family:Arial,"Noto Sans Bengali",sans-serif}
+.excel-doc-header{text-align:center;margin-bottom:16px}
+.excel-doc-header h1{margin:0 0 5px;color:#111;font-size:19px;font-weight:800;letter-spacing:.01em}
+.excel-doc-header h2{margin:0 0 5px;color:#111;font-size:15px;font-weight:700}
+.excel-doc-header p{margin:0 0 10px;color:#333;text-align:right;font-size:9px}
+.excel-period{display:flex;align-items:center;justify-content:center;gap:26px;flex-wrap:wrap;padding:7px 9px;background:#f4f7fa;border:1px solid #dfe6ec;font-size:10px}
+.excel-period b{color:#1f3864}
+.excel-printed{margin-left:auto;color:#596a78}
+.excel-report-table,.excel-daily-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}
+.excel-report-table td,.excel-report-table th,.excel-daily-table td,.excel-daily-table th{border:1px solid #aeb8c2;padding:7px 8px;vertical-align:middle;line-height:1.35}
+.excel-report-table td:first-child{width:55%}
+.excel-report-table .excel-section-title th{padding:7px 9px;background:#d9d9d9;color:#111;text-align:left;font-size:10px;font-weight:800;letter-spacing:.02em}
+.excel-report-table .excel-column-head th{background:#d9d9d9;color:#111;text-align:center;font-weight:800}
+.excel-report-table .excel-value{text-align:right;font-weight:700;white-space:nowrap}
+.excel-report-table .excel-total-row td{background:#ddebf7;font-weight:800}
+.excel-report-table tr:has(td[colspan="3"]){background:#fff}
+.excel-signatures{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:32px;text-align:center}
+.excel-signatures>div{display:flex;flex-direction:column;align-items:stretch;gap:7px;font-size:10px;color:#111}
+.excel-signatures span{height:1px;border-top:1px solid #555;margin-top:14px}
+.excel-daily-table{font-size:8.6px}
+.excel-daily-table th{background:#d9d9d9;text-align:center;font-size:8.2px;font-weight:800}
+.excel-daily-table td{text-align:center;padding:5px 4px;white-space:nowrap}
+.excel-daily-table td:nth-child(n+3):nth-child(-n+8){text-align:right}
+.excel-daily-table tr.excel-total-row td{background:#ddebf7;font-weight:800}
+.excel-daily-table tr.excel-share-row td{background:#f7f9fb;color:#4b5c68;font-size:8px}
+.excel-footnote{margin:8px 0 0;color:#536575;font-size:8px}
+@media(max-width:700px){
+ .excel-print-root{padding:14px 10px;overflow-x:auto}
+ .excel-doc-header h1{font-size:16px}
+ .excel-doc-header h2{font-size:13px}
+ .excel-report-table{font-size:9px}
+ .excel-report-table td,.excel-report-table th{padding:6px 5px}
+ .excel-daily-table{min-width:700px}
+ .excel-signatures{gap:10px}
+}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
+ body *{visibility:hidden!important}
+ .excel-print-root,.excel-print-root *{visibility:visible!important}
+ .excel-print-root{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+ .excel-report-actions{display:none!important}
+ .excel-doc-header{margin-bottom:10px}
+ .excel-doc-header h1{font-size:15pt}
+ .excel-doc-header h2{font-size:12pt}
+ .excel-period{padding:5px 7px}
+ .excel-report-table{font-size:8.5pt}
+ .excel-report-table td,.excel-report-table th{padding:5px 6px}
+ .excel-daily-table{font-size:7pt}
+ .excel-daily-table th{font-size:6.8pt;padding:4px 2px}
+ .excel-daily-table td{padding:3px 2px}
+ .excel-signatures{margin-top:22px}
+ .excel-report-table tr,.excel-daily-table tr,.excel-signatures{break-inside:avoid}
+}
