@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const state={token:"",role:"",cache:{},activeBook:"",activeSheet:"",periodMode:"month",feePeriods:{}};
+const state={token:"",role:"",cache:{},activeBook:"",activeSheet:"",periodMode:"month"};
 const AUTH_KEY="kallyanpur_dashboard_session_v2";
 const VIEW_KEY="kallyanpur_dashboard_view";
 function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook}))}catch{}}
@@ -381,47 +381,6 @@ function excelPrintActions(){return '<div class="excel-report-actions"><span>Exc
 function bindExcelPrint(){const b=$("#excel-print-button");if(b)b.onclick=()=>window.print()}
 function excelSectionTitle(label){return '<tr class="excel-section-title"><th colspan="4">'+escapeHtml(label)+'</th></tr>'}
 
-const FEE_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
-let feePeriodRequestSeq=0;
-function feePeriodControls(sheet,month,year){
- const currentYear=new Date().getFullYear();
- const years=Array.from({length:Math.max(14,currentYear-2023+4)},(_,i)=>2023+i);
- if(!years.includes(Number(year)))years.push(Number(year));
- years.sort((a,b)=>a-b);
- return '<div class="fee-period-controls"><label><span>Month</span><select id="fee-period-month">'+FEE_MONTHS.map(m=>'<option value="'+m+'" '+(m===month?'selected':'')+'>'+m+'</option>').join('')+'</select></label><label><span>Year</span><select id="fee-period-year">'+years.map(y=>'<option value="'+y+'" '+(y===Number(year)?'selected':'')+'>'+y+'</option>').join('')+'</select></label><span class="fee-period-source">Excel formula · Live PC calculation</span></div>';
-}
-function bindFeePeriodControls(sheet){
- const m=$("#fee-period-month"),y=$("#fee-period-year");if(!m||!y)return;
- const change=()=>requestFeePeriodReport(sheet,m.value,Number(y.value));
- m.onchange=change;y.onchange=change;
-}
-async function requestFeePeriodReport(sheet,month,year){
- const seq=++feePeriodRequestSeq;state.feePeriods[sheet]={month,year};
- const target=$("#sheet-content");if(!target)return;
- target.innerHTML=feePeriodControls(sheet,month,year)+'<div class="fee-period-loading"><span class="spinner"></span><b>Calculating selected period from Excel…</b><small>Master Excel অপরিবর্তিত থাকবে।</small></div>';
- bindFeePeriodControls(sheet);
- try{
-  const start=await fetch("/api/period-report?sheet="+encodeURIComponent(sheet)+"&month="+encodeURIComponent(month)+"&year="+encodeURIComponent(year),{headers:{authorization:"Bearer "+state.token}});
-  const created=await start.json();if(!start.ok)throw Error(created.error||"Could not request Excel calculation.");
-  for(let attempt=0;attempt<48;attempt++){
-   await new Promise(resolve=>setTimeout(resolve,2000));if(seq!==feePeriodRequestSeq)return;
-   const response=await fetch("/api/period-report?requestId="+encodeURIComponent(created.requestId),{headers:{authorization:"Bearer "+state.token}});
-   const status=await response.json();if(!response.ok)throw Error(status.error||"Could not check Excel calculation.");
-   if(status.status==="completed"&&status.result?.rows){
-    if(seq!==feePeriodRequestSeq)return;
-    target.innerHTML=sheet==="Report"?feeReportView(status.result.rows,month,year):dailyCollectionExcelView(status.result.rows,month,year);
-    bindExcelPrint();bindFeePeriodControls(sheet);return;
-   }
-   if(status.status==="failed")throw Error(status.error||"Excel calculation failed.");
-  }
-  throw Error("PC Worker এখনো সাড়া দেয়নি। Worker চালু থাকলে আবার চেষ্টা করুন।");
- }catch(error){
-  if(seq!==feePeriodRequestSeq)return;
-  target.innerHTML=feePeriodControls(sheet,month,year)+'<div class="fee-period-error"><b>এই সময়ের Excel হিসাব পাওয়া যায়নি</b><p>'+escapeHtml(error.message)+'</p><small>পুরোনো cached হিসাব দেখানো হয়নি।</small><button type="button" class="quiet" id="fee-period-retry">Try again</button></div>';
-  bindFeePeriodControls(sheet);const retry=$("#fee-period-retry");if(retry)retry.onclick=()=>requestFeePeriodReport(sheet,month,year);
- }
-}
-
 function feeReportView(sourceRows,selectedMonth,selectedYear){
  const rows=excelSheetRows(sourceRows),cell=(r,c)=>excelCell(rows,r,c),v=(r,c)=>escapeHtml(cell(r,c));
  const pairRows=[6,7,8,9,10,11,12].map(r=>'<tr><td colspan="3">'+v(r,1)+'</td><td class="excel-value">'+v(r,5)+'</td></tr>').join("");
@@ -429,14 +388,14 @@ function feeReportView(sourceRows,selectedMonth,selectedYear){
  const collectionRows=[20,21,22].map(r=>'<tr><td colspan="3">'+v(r,1)+'</td><td class="excel-value">'+v(r,5)+'</td></tr>').join("");
  const advanceRows=[26,27,28,29].map(r=>'<tr class="'+(r===28?"excel-total-row":"")+'"><td colspan="3">'+v(r,1)+'</td><td class="excel-value">'+v(r,5)+'</td></tr>').join("");
  const grandRows=[31,32,33].map(r=>'<tr class="'+(r===33?"excel-total-row":"")+'"><td colspan="3">'+v(r,1)+'</td><td class="excel-value">'+v(r,5)+'</td></tr>').join("");
- return feePeriodControls("Report",selectedMonth||cell(4,2)||"December",selectedYear||cell(4,5)||new Date().getFullYear())+excelPrintActions()+'<article class="excel-print-root excel-fee-report"><header class="excel-doc-header"><h1>'+v(1,1)+'</h1><h2>'+v(2,1)+'</h2><p>'+v(3,1)+'</p><div class="excel-period"><span><b>'+v(4,1)+'</b> '+v(4,2)+'</span><span><b>'+v(4,4)+'</b> '+v(4,5)+'</span></div></header><table class="excel-report-table"><tbody>'+excelSectionTitle(cell(5,1))+pairRows+excelSectionTitle(cell(14,1))+'<tr class="excel-column-head"><th>'+v(15,1)+'</th><th>'+v(15,4)+'</th><th>'+v(15,5)+'</th><th>'+v(15,6)+'</th></tr>'+moneyRows+collectionRows+excelSectionTitle(cell(24,1))+'<tr class="excel-column-head"><th colspan="3">'+v(25,1)+'</th><th>'+v(25,5)+'</th></tr>'+advanceRows+grandRows+'</tbody></table><footer class="excel-signatures"><div><span></span><b>'+v(37,1)+'</b></div><div><span></span><b>'+v(37,3)+'</b></div><div><span></span><b>'+v(37,5)+'</b></div></footer></article>';
+ return excelPrintActions()+'<article class="excel-print-root excel-fee-report"><header class="excel-doc-header"><h1>'+v(1,1)+'</h1><h2>'+v(2,1)+'</h2><p>'+v(3,1)+'</p><div class="excel-period"><span><b>'+v(4,1)+'</b> '+v(4,2)+'</span><span><b>'+v(4,4)+'</b> '+v(4,5)+'</span></div></header><table class="excel-report-table"><tbody>'+excelSectionTitle(cell(5,1))+pairRows+excelSectionTitle(cell(14,1))+'<tr class="excel-column-head"><th>'+v(15,1)+'</th><th>'+v(15,4)+'</th><th>'+v(15,5)+'</th><th>'+v(15,6)+'</th></tr>'+moneyRows+collectionRows+excelSectionTitle(cell(24,1))+'<tr class="excel-column-head"><th colspan="3">'+v(25,1)+'</th><th>'+v(25,5)+'</th></tr>'+advanceRows+grandRows+'</tbody></table><footer class="excel-signatures"><div><span></span><b>'+v(37,1)+'</b></div><div><span></span><b>'+v(37,3)+'</b></div><div><span></span><b>'+v(37,5)+'</b></div></footer></article>';
 }
 function dailyCollectionExcelView(sourceRows,selectedMonth,selectedYear){
  const rows=excelSheetRows(sourceRows),cell=(r,c)=>excelCell(rows,r,c),v=(r,c)=>escapeHtml(cell(r,c));
  const dataRows=Array.from({length:31},(_,i)=>7+i).filter(r=>cell(r,1)).map(r=>'<tr>'+Array.from({length:9},(_,i)=>'<td class="'+(i>=2&&i<=7?"excel-value":"")+'">'+v(r,i+1)+'</td>').join("")+'</tr>').join("");
  const total='<tr class="excel-total-row">'+Array.from({length:9},(_,i)=>'<td>'+v(38,i+1)+'</td>').join("")+'</tr>';
  const shares='<tr class="excel-share-row">'+Array.from({length:9},(_,i)=>'<td>'+v(39,i+1)+'</td>').join("")+'</tr>';
- return feePeriodControls("Daily Collection",selectedMonth||cell(4,2)||"December",selectedYear||cell(4,4)||new Date().getFullYear())+excelPrintActions()+'<article class="excel-print-root excel-daily-collection"><header class="excel-doc-header"><h1>'+v(1,1)+'</h1><h2>'+v(2,1)+'</h2><div class="excel-period"><span><b>'+v(4,1)+'</b> '+v(4,2)+'</span><span><b>'+v(4,3)+'</b> '+v(4,4)+'</span><span class="excel-printed">'+v(4,8)+'</span></div></header><table class="excel-daily-table"><thead><tr>'+Array.from({length:9},(_,i)=>'<th>'+v(6,i+1)+'</th>').join("")+'</tr></thead><tbody>'+dataRows+total+shares+'</tbody></table><p class="excel-footnote">* '+escapeHtml("No-ID student receipts are included in the collection totals.")+'</p><footer class="excel-signatures"><div><span></span><b>'+v(45,1)+'</b></div><div><span></span><b>'+v(45,4)+'</b></div><div><span></span><b>'+v(45,7)+'</b></div></footer></article>';
+ return excelPrintActions()+'<article class="excel-print-root excel-daily-collection"><header class="excel-doc-header"><h1>'+v(1,1)+'</h1><h2>'+v(2,1)+'</h2><div class="excel-period"><span><b>'+v(4,1)+'</b> '+v(4,2)+'</span><span><b>'+v(4,3)+'</b> '+v(4,4)+'</span><span class="excel-printed">'+v(4,8)+'</span></div></header><table class="excel-daily-table"><thead><tr>'+Array.from({length:9},(_,i)=>'<th>'+v(6,i+1)+'</th>').join("")+'</tr></thead><tbody>'+dataRows+total+shares+'</tbody></table><p class="excel-footnote">* '+escapeHtml("No-ID student receipts are included in the collection totals.")+'</p><footer class="excel-signatures"><div><span></span><b>'+v(45,1)+'</b></div><div><span></span><b>'+v(45,4)+'</b></div><div><span></span><b>'+v(45,7)+'</b></div></footer></article>';
 }
 function dailyCollectionView(rows,noIdRows=[]){
  const data=cleanRows(rows);let at=-1,headers=[];
@@ -456,8 +415,8 @@ function dailyCollectionView(rows,noIdRows=[]){
 function bindDailyCollection(){
  const input=$("#daily-collection-date");if(input)input.addEventListener("change",()=>{state.dailyCollectionDate=input.value;const d=state.cache["fees|Fee Payments"];if(d)$("#sheet-content").innerHTML=dailyCollectionView(d.rows,state.cache["fees|No ID Students"]?.rows||[]),bindDailyCollection()});
 }
-function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="fees"&&(d.sheet==="Daily Collection"||d.sheet==="Report")){const isReport=d.sheet==="Report";const monthCell=excelCell(d.rows,4,2)||"December";const yearCell=excelCell(d.rows,4,isReport?5:4)||String(new Date().getFullYear());const period=state.feePeriods[d.sheet]||{month:monthCell,year:Number(yearCell)};requestFeePeriodReport(d.sheet,period.month,period.year);return}else if(d.book==="fees"&&d.sheet==="Fee Tracker"){html=feeTrackerView(rows)}else if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows,d.attendanceSummary||[],state.cache["finance|Expenses"]?.rows||[])}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){html=scheduleListView(rows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows,state.cache["students|Student History"]?.rows||[],state.cache["fees|Fee Tracker"]?.rows||[])||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="fees"&&(d.sheet==="Daily Collection"||d.sheet==="Report")){bindExcelPrint();return}if(d.book==="fees"&&d.sheet==="Fee Tracker"){bindFeeTracker();return}if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
-async function loadSheet(book,sheet){feePeriodRequestSeq++;state.activeSheet=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
+function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="fees"&&d.sheet==="Report"){html=feeReportView(d.rows)}else if(d.book==="fees"&&d.sheet==="Daily Collection"){html=dailyCollectionExcelView(d.rows)}else if(d.book==="fees"&&d.sheet==="Fee Tracker"){html=feeTrackerView(rows)}else if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows,d.attendanceSummary||[],state.cache["finance|Expenses"]?.rows||[])}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){html=scheduleListView(rows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows,state.cache["students|Student History"]?.rows||[],state.cache["fees|Fee Tracker"]?.rows||[])||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="fees"&&(d.sheet==="Daily Collection"||d.sheet==="Report")){bindExcelPrint();return}if(d.book==="fees"&&d.sheet==="Fee Tracker"){bindFeeTracker();return}if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
+async function loadSheet(book,sheet){state.activeSheet=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
 if(restoreSession()){restoreView();renderHome();loadOverview();if(state.activeBook&&state.activeSheet)selectBook(state.activeBook,state.activeSheet)}else{renderLogin()}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
 let assistantPrevious="",assistantPending="",assistantPoll=null;
