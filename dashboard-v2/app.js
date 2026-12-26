@@ -673,7 +673,7 @@ function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
- const fmt=value=>{const n=number(value);return n===null?escapeHtml(value):n.toLocaleString("en-BD",{maximumFractionDigits:0})};
+ const fmt=value=>{if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-BD",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-BD",{maximumFractionDigits:0})}return escapeHtml(s)};
  const title=cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report";
  const printDate=cell(rowFor("Printed on:"),0)||"";
  const monthRow=rowFor("Select Month");
