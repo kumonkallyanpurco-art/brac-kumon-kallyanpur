@@ -42,6 +42,22 @@ const w=$("#workspace");
 w.innerHTML=(book==="students"||book==="employees"||book==="fees"?"":'<div class="section-cards">'+meta.sheets.map((s,i)=>'<button class="section-card '+(i===0?"selected":"")+'" data-sheet="'+escapeHtml(s)+'"><span class="section-card-icon">'+["◫","◷","◉"][i%3]+'</span><span><b>'+escapeHtml(s)+'</b><small>View organized summary</small></span><i>→</i></button>').join("")+'</div>')+'<div id="sheet-content" class="sheet-content"><div class="empty-state compact"><div class="empty-symbol">✦</div><h3>Choose a view</h3><p>Information will appear as easy-to-read cards.</p></div></div>';w.querySelectorAll(".section-card").forEach(b=>b.onclick=()=>{w.querySelectorAll(".section-card").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");document.querySelectorAll(".submenu-link").forEach(x=>x.classList.toggle("active",x.dataset.book===book&&x.dataset.sheet===b.dataset.sheet));loadSheet(book,b.dataset.sheet)});const chosen=initialSheet&&meta.sheets.includes(initialSheet)?initialSheet:meta.sheets[0];state.activeSheet=chosen;saveView();const chosenCard=[...w.querySelectorAll(".section-card")].find(x=>x.dataset.sheet===chosen);if(chosenCard)chosenCard.classList.add("selected");document.querySelectorAll(".submenu-link").forEach(x=>x.classList.toggle("active",x.dataset.book===book&&x.dataset.sheet===chosen));loadSheet(book,chosen);
 }
 function rowsOf(key){return cleanRows(state.cache[key]?.rows||[])}
+function rowLastNumericValue(rows,label){
+ const target=keyOf(label);
+ for(const row of cleanRows(rows)){
+  if(keyOf(row[0])!==target)continue;
+  const values=row.slice(1).map(number).filter(v=>v!==null);
+  return values.length?values[values.length-1]:null;
+ }
+ return null;
+}
+function collectionExpectedByToday(period,totalWithVat){
+ if(!period||totalWithVat===null)return null;
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const dueDate=new Date(Date.UTC(period.year,period.month-2,20));
+ const dueKey=dueDate.getUTCFullYear()+"-"+String(dueDate.getUTCMonth()+1).padStart(2,"0")+"-"+String(dueDate.getUTCDate()).padStart(2,"0");
+ return today>=dueKey?totalWithVat:0;
+}
 function labelValue(rows,label){const target=keyOf(label);for(let ri=0;ri<rows.length;ri++){const row=rows[ri];for(let ci=0;ci<row.length;ci++){if(keyOf(row[ci])===target){const same=number(row[ci+1]);if(same!==null)return same;for(let rj=ri+1;rj<Math.min(rows.length,ri+4);rj++){const v=number(rows[rj][ci]);if(v!==null)return v;}}}}return null}
 function exactRowLabelValue(rows,label){
  const target=keyOf(label);
@@ -207,13 +223,18 @@ function metricsFromCache(){
  const dailyCollection=dailyCollectionLedgerAmount(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"))??dailyCollectionAmount(dailyRows);
  const monthFeeTotals=feeTrackerMoneyTotals(trackerRows);
  const allFeeTotals=allMode?feeLedgerTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students")):{};
+ const monthlyCollected=labelValue(feeRows,"Monthly Fee collected (incl. VAT)");
+ const enrollmentCollected=rowLastNumericValue(feeRows,"Enrollment Fee (received this month)");
+ const actualMonthCollection=monthlyCollected===null&&enrollmentCollected===null?null:(monthlyCollected||0)+(enrollmentCollected||0);
+ const expectedMonthCollection=collectionExpectedByToday(period,monthFeeTotals.totalWithVat);
+ const collectionDifference=actualMonthCollection===null||expectedMonthCollection===null?null:actualMonthCollection-expectedMonthCollection;
  const totalVat=allMode?allFeeTotals.vat:monthFeeTotals.totalVat;
  const incomeWithoutVat=allMode?allFeeTotals.withoutVat:monthFeeTotals.totalWithoutVat;
  return [
   metric("Active Students This Month",activeStudents===null?"—":activeStudents.toLocaleString("en-BD"),"Student Profile · current Active status","◉","blue"),
   metric("Total Subject Count",subjectCount===null?"—":subjectCount.toLocaleString("en-BD"),"Fee Tracker · selected month","▦","purple"),
   metric("New Enrollment Subject Count",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),allMode?"Fee Tracker · monthly figure only":"Fee Report · new subjects this month","＋","purple"),
-  metric("Total Fee Collection (incl. VAT)",(allMode?allFeeTotals.withVat:monthFeeTotals.totalWithVat)===null?"—":money(allMode?allFeeTotals.withVat:monthFeeTotals.totalWithVat),allMode?"Fee Payments ledger · all-time total":"Monthly Fee + Enrollment Fee · selected month","৳","green"),
+  metric("Total Fee Collection (incl. VAT)",(allMode?allFeeTotals.withVat:actualMonthCollection)===null?"—":money(allMode?allFeeTotals.withVat:actualMonthCollection),allMode?"Actual collection · all-time total":(expectedMonthCollection===null?"Expected by today: —":"Expected by today: "+money(expectedMonthCollection))+(collectionDifference===null?"":" · "+(collectionDifference<0?"Short by ":"Above by ")+money(Math.abs(collectionDifference))),"৳","green"),
   metric("Total Income (excl. VAT)",incomeWithoutVat===null?"—":money(incomeWithoutVat),"Fee Tracker · selected month","↗","blue"),
   metric("Total VAT",totalVat===null?"—":money(totalVat),"Fee Tracker · selected month","＋","orange"),
   metric("Center Revenue",financial.revenue===null?"—":money(financial.revenue),allMode?"Financial Management · all income records":"Financial Management · selected month","↗","blue"),
