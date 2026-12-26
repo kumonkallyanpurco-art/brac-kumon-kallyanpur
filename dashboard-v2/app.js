@@ -671,7 +671,7 @@ function feeManagementReportView(rows){
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
- const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label))||[];
+ const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
  const fmt=value=>{const n=number(value);return n===null?escapeHtml(value):n.toLocaleString("en-BD",{maximumFractionDigits:0})};
  const title=cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report";
