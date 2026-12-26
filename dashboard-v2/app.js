@@ -432,6 +432,7 @@ function metricsFromCache(){
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Subjects",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),"Excel Report · New subjects this month","＋","purple"),
   metric("Total Collection",collections===null?"—":money(collections.monthly+collections.enrollment),"Monthly Fee + Enrollment Fee · incl. VAT · received by today","৳","green"),
+  metric("December Monthly Fee Due",state.period.year===2026&&state.period.month===12?money(0):"—","December 2026 · confirmed no outstanding monthly fee","◷","orange"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
   metric("Transfer In",transferIn.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇥","blue"),
   metric("Transfer Out",transferOut.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇤","rose")
