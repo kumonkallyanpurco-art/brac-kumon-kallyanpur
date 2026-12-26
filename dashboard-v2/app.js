@@ -149,14 +149,24 @@ function newEnrollmentSubjectCount(rows,period){
 }
 function reportNewSubjectCount(rows,period){
  const data=cleanRows(rows);
- const selection=data.find(r=>r.some(v=>keyOf(v)==="selectmonth"));
+ if(!period||!data.length)return null;
+ // Read the Report sheet's own selected period, then its displayed Excel result.
+ const selection=data.find(r=>{
+  const keys=r.map(keyOf),mi=keys.indexOf("selectmonth");
+  return mi>=0&&keys.slice(mi+1).includes("year");
+ });
  if(!selection)return null;
- const mi=selection.findIndex(v=>keyOf(v)==="selectmonth");
- const yi=selection.findIndex((v,i)=>i>mi&&keyOf(v)==="year");
+ const keys=selection.map(keyOf),mi=keys.indexOf("selectmonth"),yi=keys.findIndex((v,i)=>i>mi&&v==="year");
  const month=String(selection[mi+1]||"").trim(),year=Number(selection[yi+1]);
- if(month.toLowerCase()!==monthName(period?.month).toLowerCase()||year!==period?.year)return null;
- const row=data.find(r=>keyOf(r[0])==="newsubjectsthismonth");
- return row?number(row[1]):null;
+ if(month.toLowerCase()!==monthName(period.month).toLowerCase()||year!==period.year)return null;
+ const row=data.find(r=>r.some(v=>keyOf(v)==="newsubjectsthismonth"));
+ if(!row)return null;
+ const labelIndex=row.findIndex(v=>keyOf(v)==="newsubjectsthismonth");
+ for(let i=labelIndex+1;i<row.length;i++){
+  const value=number(row[i]);
+  if(value!==null)return value;
+ }
+ return null;
 }
 function financialPeriodTotals(rows,period,allMode){
  const table=tableRecords(rows,["Date","Income Type","Amount (BDT)"]);
