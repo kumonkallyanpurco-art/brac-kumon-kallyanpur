@@ -147,6 +147,17 @@ function newEnrollmentSubjectCount(rows,period){
  }
  return found?count:0;
 }
+function reportNewSubjectCount(rows,period){
+ const data=cleanRows(rows);
+ const selection=data.find(r=>r.some(v=>keyOf(v)==="selectmonth"));
+ if(!selection)return null;
+ const mi=selection.findIndex(v=>keyOf(v)==="selectmonth");
+ const yi=selection.findIndex((v,i)=>i>mi&&keyOf(v)==="year");
+ const month=String(selection[mi+1]||"").trim(),year=Number(selection[yi+1]);
+ if(month.toLowerCase()!==monthName(period?.month).toLowerCase()||year!==period?.year)return null;
+ const row=data.find(r=>keyOf(r[0])==="newsubjectsthismonth");
+ return row?number(row[1]):null;
+}
 function financialPeriodTotals(rows,period,allMode){
  const table=tableRecords(rows,["Date","Income Type","Amount (BDT)"]);
  const dateCol=findColumn(table.headers,["date"]),royaltyCol=findColumn(table.headers,["kumonroyalty"]),revenueCol=findColumn(table.headers,["revenue"]);
@@ -405,14 +416,11 @@ function metricsFromCache(){
  }).length;
  const transferIn=transferEventSummary(rowsOf("students|Student History"),period,"transferin");
  const transferOut=transferEventSummary(rowsOf("students|Student History"),period,"transferout");
- const newStudents=students.records.filter(r=>{
-  if(!r.date)return false;
-  return r.date.slice(0,7)===String(period.year)+"-"+String(period.month).padStart(2,"0");
- }).length;
+ const newSubjects=reportNewSubjectCount(rowsOf("fees|Report"),period);
  return [
   metric("Active Students",activeStudents.toLocaleString("en-BD"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-BD"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
-  metric("New Students",newStudents.toLocaleString("en-BD"),"Class Start Date · Selected month","＋","purple"),
+  metric("New Subjects",newSubjects===null?"—":newSubjects.toLocaleString("en-BD"),"Excel Report · New subjects this month","＋","purple"),
   metric("Total Collection",collections===null?"—":money(collections.monthly+collections.enrollment),"Monthly Fee + Enrollment Fee · incl. VAT · received by today","৳","green"),
   metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
   metric("Transfer In",transferIn.allTime.toLocaleString("en-BD"),"Student History · All-Time","⇥","blue"),
