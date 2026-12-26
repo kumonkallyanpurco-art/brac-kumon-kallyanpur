@@ -25,7 +25,7 @@ function encKey(){const s=process.env.SESSION_SECRET;if(!s)throw new Error("Serv
 export function seal(value){const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",encKey(),iv);const body=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),body]).toString("base64url")}
 export function unseal(value){try{const b=Buffer.from(value,"base64url");if(b.length<29)return null;const d=createDecipheriv("aes-256-gcm",encKey(),b.subarray(0,12));d.setAuthTag(b.subarray(12,28));return JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]).toString("utf8"))}catch{return null}}
 export function oauthRedirectUri(req){const host=req.headers["x-forwarded-host"]||req.headers.host;const proto=req.headers["x-forwarded-proto"]||"https";return proto+"://"+host+"/api/dropbox/callback"}
-async function supabaseRequest(path,options={}){
+export async function supabaseRequest(path,options={}){
  const url=process.env.SUPABASE_URL,anon=process.env.SUPABASE_ANON_KEY,secret=process.env.DASHBOARD_DATA_SECRET;
  if(!url||!anon||!secret)throw new Error("Secure cloud token storage is not configured.");
  const headers={apikey:anon,Authorization:"Bearer "+anon,"x-kallyanpur-dashboard-secret":secret,...(options.headers||{})};
