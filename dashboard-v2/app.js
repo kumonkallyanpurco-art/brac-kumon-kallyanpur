@@ -159,9 +159,10 @@ function reportNewSubjectCount(rows,period){
   if(yi>=0)selectedYear=number(selection.slice(yi+1).find(v=>String(v||"").trim()));
  }
  if(!selectedMonth||selectedYear===null){
-  const title=data.flat().find(v=>/monthly fee report/i.test(String(v||"")));
-  const match=String(title||"").match(/Monthly Fee Report\\s*[–-]\\s*([A-Za-z]+)\\s+(\\d{4})/i);
-  if(match){selectedMonth=match[1];selectedYear=Number(match[2])}
+  const title=String(data.flat().find(v=>String(v||"").toLowerCase().includes("monthly fee report"))||"");
+  const words=title.replace(/[–—]/g,"-").split(/[- ]+/).filter(Boolean);
+  const monthAt=words.findIndex(v=>monthName(period.month).toLowerCase()===v.toLowerCase());
+  if(monthAt>=0){selectedMonth=words[monthAt];selectedYear=number(words[monthAt+1])}
  }
  if(selectedMonth.toLowerCase()!==monthName(period.month).toLowerCase()||selectedYear!==period.year)return null;
  const row=data.find(r=>r.some(v=>keyOf(v)==="newsubjectsthismonth"));
@@ -647,18 +648,18 @@ function dateIso(value){
 function dailyCollectionView(rows){
  return feeWorkbookGridView(rows,"Daily Collection","daily-collection-pdf");
 }
-function bindDailyCollection(){
- const input=$("#daily-collection-date");if(input)input.addEventListener("change",()=>{state.dailyCollectionDate=input.value;const d=state.cache["fees|Fee Payments"];if(d)$("#sheet-content").innerHTML=dailyCollectionView(d.rows,state.cache["fees|No ID Students"]?.rows||[]),bindDailyCollection()});
-}
+function bindDailyCollection(){}
 function feeWorkbookGridView(rows,heading,buttonId){
- const data=cleanRows(rows).filter(r=>!r.some(v=>/helpers \\(not printed\\)/i.test(String(v||""))));
+ const data=cleanRows(rows).filter(r=>!r.some(v=>keyOf(v)==="helpersnotprinted"));
  if(!data.length)return '<div class="empty-state compact"><h3>'+escapeHtml(heading)+' data not available</h3></div>';
- const rowsHtml=data.map((r,i)=>{
+ const rowsHtml=data.map(r=>{
   const filled=r.filter(v=>String(v??"").trim()!=="");
   if(!filled.length)return "";
-  const text=filled.join(" ").toLowerCase();
-  const isSection=filled.length===1||/^(students|money \\(bdt\\)|advance \\(bdt, incl\\. vat\\)|a\\. advance|b\\. advance|checked by|prepared by|approved by)$/i.test(text.trim());
-  const isHeader=filled.length>=3&&filled.every(v=>!/^[-–—]$/.test(String(v).trim()))&&(/what|excl\\. vat|date|day|cash|bank|bkash|card|total|fee type|student id/i.test(text));
+  const text=filled.join(" ").toLowerCase().trim();
+  const sectionLabels=["students","money (bdt)","advance (bdt, incl. vat)","a. advance held, by fee month (bdt)","b. advance payment details","checked by","prepared by","approved by"];
+  const isSection=filled.length===1||sectionLabels.includes(text);
+  const headerWords=["what","excl. vat","date","day","cash","bank","bkash","card","total","fee type","student id"];
+  const isHeader=filled.length>=3&&headerWords.some(word=>text.includes(word));
   return '<tr class="'+(isSection?"fee-workbook-section":isHeader?"fee-workbook-header":"")+'">'+r.map((v,j)=>'<td class="'+(j===0?"fee-workbook-label":"")+'">'+escapeHtml(v||"")+'</td>').join("")+'</tr>';
  }).join("");
  return '<section class="fee-workbook-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>'+escapeHtml(heading)+'</h2><small>Source workbook layout and values · Read only</small></div><button type="button" class="primary-button" id="'+buttonId+'">Download PDF</button></div><div class="fee-workbook-grid-scroll"><table class="fee-workbook-grid"><tbody>'+rowsHtml+'</tbody></table></div></section>';
@@ -669,6 +670,6 @@ function feeManagementReportView(rows){
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="fees"&&d.sheet==="Report"){html=feeManagementReportView(rows)}else if(d.book==="fees"&&d.sheet==="Daily Collection"){html=dailyCollectionView(rows)}else if(d.book==="fees"&&d.sheet==="Fee Tracker"){html=feeTrackerView(rows,state.cache["fees|Fee Payments"]?.rows||[],state.cache["fees|No ID Students"]?.rows||[])}else if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows,d.attendanceSummary||[],state.cache["finance|Expenses"]?.rows||[])}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){const sourceRows=d.sheet==="New Students"?(state.cache["students|Student Profile"]?.rows||rows):rows;html=scheduleListView(sourceRows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows,state.cache["students|Student History"]?.rows||[],state.cache["fees|Fee Tracker"]?.rows||[])||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="fees"&&d.sheet==="Report"){bindFeeManagementReport();return}if(d.book==="fees"&&d.sheet==="Daily Collection"){const b=$("#daily-collection-pdf");if(b)b.addEventListener("click",()=>window.print());return}if(d.book==="fees"&&d.sheet==="Fee Tracker"){bindFeeTracker();return}if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
-async function loadSheet(book,sheet){state.activeSheet=sheet;const pageTitle=$("#section-page-name");if(pageTitle)pageTitle.textContent=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="New Students"&&!state.cache["students|Student Profile"]){state.cache["students|Student Profile"]=await api("/api/sheet?book=students&sheet="+encodeURIComponent("Student Profile"))}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}if(book==="fees"&&sheet==="Fee Tracker"){for(const extra of [["fees","Fee Payments"],["fees","No ID Students"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
+async function loadSheet(book,sheet){state.activeSheet=sheet;const pageTitle=$("#section-page-name");if(pageTitle)pageTitle.textContent=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="New Students"&&!state.cache["students|Student Profile"]){state.cache["students|Student Profile"]=await api("/api/sheet?book=students&sheet="+encodeURIComponent("Student Profile"))}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Fee Tracker"){for(const extra of [["fees","Fee Payments"],["fees","No ID Students"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
 restoreView();renderHome();loadOverview();if(state.activeBook&&state.activeSheet)selectBook(state.activeBook,state.activeSheet)
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
