@@ -646,6 +646,7 @@ function feeTrackerView(rows){
  const totalVat=vatNums[2]??null,monthFee=feeNums[0]??0,enrollFee=feeNums[1]??0;
  const monthVat=vatNums[0]??0,enrollVat=vatNums[1]??0;
  const monthlyIncl=monthFee+monthVat,enrollIncl=enrollFee+enrollVat;
+ const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
  const feeMonthNumber=months.indexOf(selectedMonth.month)+1||state.period.month;
  const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),{month:feeMonthNumber,year:Number(selectedMonth.year)||state.period.year});
  const incomeExVat=(collected?.monthlyExcl||0)+(collected?.enrollmentExcl||0);
@@ -656,7 +657,6 @@ function feeTrackerView(rows){
   const title=status==="All"?"All Students":status+" Students";
   return '<div class="fee-detail-page"><button class="fee-back" id="fee-detail-back">← Back to Fee Tracker</button><div class="fee-detail-heading"><div><p class="eyebrow">FEE & COLLECTION</p><h2>'+escapeHtml(title)+'</h2><small>'+shown.length+' students · '+escapeHtml(selectedMonth.month)+' '+escapeHtml(selectedMonth.year)+'</small></div></div><div class="fee-simple-students"><div class="fee-simple-table-wrap"><table class="fee-simple-table"><thead><tr><th>Name</th><th>Student ID</th><th>Subjects</th><th>Amount Paid</th><th>Due</th></tr></thead><tbody>'+shown.map((r,i)=>'<tr><td><span class="fee-simple-index">'+(i+1)+'</span><b>'+escapeHtml(r.name)+'</b></td><td>'+escapeHtml(r.id)+'</td><td>'+escapeHtml(r.subject||"—")+'</td><td>'+moneyText(r.paid)+'</td><td>'+moneyText(r.due)+'</td></tr>').join("")+'</tbody></table></div></div></div>';
  }
- const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
  const monthOptions=months.map(m=>'<option '+(norm(m)===norm(selectedMonth.month)?"selected":"")+'>'+m+'</option>').join("");
  const year=Number(selectedMonth.year)||new Date().getFullYear();
  const yearOptions=[year-1,year,year+1].map(y=>'<option value="'+y+'" '+(y===year?"selected":"")+'>'+y+'</option>').join("");
