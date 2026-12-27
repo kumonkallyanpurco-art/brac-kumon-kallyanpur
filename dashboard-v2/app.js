@@ -255,10 +255,10 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
  const rates=tableRecords(rateRows,["Item","Amount excl. VAT (BDT)","VAT (BDT)","Amount incl. VAT (BDT) (parent pays)"]);
  if(!students.records.length||!rates.records.length)return null;
  const col=(headers,patterns)=>findColumn(headers,patterns);
- const sc={id:col(students.headers,["studentid"]),subject:col(students.headers,["subject"]),start:col(students.headers,["classstartdate"]),status:col(students.headers,["status"]),stop:col(students.headers,["stopbillingfrom"]),noFee:col(students.headers,["nofee"])};
- const pc={type:col(payments.headers,["feetype"]),month:col(payments.headers,["feefor"]),year:col(payments.headers,["feeforyear"]),excl:col(payments.headers,["amountexclvatauto"]),vat:payments.headers.find(h=>keyOf(h)==="vatauto")};
+ const sc={id:col(students.headers,["studentid"]),name:col(students.headers,["studentname"]),subject:col(students.headers,["subject"]),start:col(students.headers,["classstartdate"]),status:col(students.headers,["status"]),stop:col(students.headers,["stopbillingfrom"]),noFee:col(students.headers,["nofee"])};
+ const pc={date:col(payments.headers,["paymentdate"]),type:col(payments.headers,["feetype"]),month:col(payments.headers,["feefor"]),year:col(payments.headers,["feeforyear"]),amount:col(payments.headers,["amountbdtinclvat"]),excl:col(payments.headers,["amountexclvatauto"]),vat:payments.headers.find(h=>keyOf(h)==="vatauto")};
  const nc={month:col(noIds.headers,["feemonthauto"]),excl:col(noIds.headers,["amountexclvatauto"]),vat:noIds.headers.find(h=>keyOf(h)==="vatauto")};
- const cc={id:col(changes.headers,["studentid"]),subject:col(changes.headers,["newsubject"]),charged:col(changes.headers,["chargedfrom"])};
+ const cc={id:col(changes.headers,["studentid"]),subject:col(changes.headers,["newsubject"]),previous:col(changes.headers,["previoussubject"]),charged:col(changes.headers,["chargedfrom"])};
  const rc={item:col(rates.headers,["item"]),excl:col(rates.headers,["amountexclvatbdt"]),vat:rates.headers.find(h=>keyOf(h)==="vatbdt"),incl:col(rates.headers,["amountinclvatbdt"])};
  if(Object.values(sc).some(v=>!v)||Object.values(pc).some(v=>!v)||Object.values(nc).some(v=>!v)||Object.values(rc).some(v=>!v))return null;
  const rateMap=new Map(rates.records.map(r=>[keyOf(r[rc.item]),{excl:number(r[rc.excl])||0,vat:number(r[rc.vat])||0,incl:number(r[rc.incl])||0}]));
@@ -282,8 +282,8 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const index=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
   return index?m[2]+"-"+String(index).padStart(2,"0"):"";
  };
- const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),charged:monthKey(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
- let monthlyExcl=0,monthlyVat=0,monthlyIncl=0,subjects=0,studentsBilled=0;
+ const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),previous:String(r[cc.previous]||"").trim(),charged:monthKey(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
+ let monthlyExcl=0,monthlyVat=0,monthlyIncl=0,subjects=0,studentsBilled=0,totalStudents=0,newStudents=0,newSubjects=0,halfMonthStudents=0,feeFreeStudents=0,oneSubjectStudents=0,twoSubjectStudents=0;const studentDetailsBase=[],newStudentIds=new Set();
  for(const student of students.records){
   const id=String(student[sc.id]||"").trim();
   if(!id)continue;
@@ -292,8 +292,12 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const exempt=String(student[sc.noFee]||"").trim().toLowerCase()==="yes";
   const stopMonth=stop?stop.slice(0,7)+"-01":"";
   const statusEligible=stop?monthStart<stopMonth:(!status||status==="active");
-  const billed=!exempt&&(!classStart||classStart<nextMonth)&&statusEligible;
-  if(!billed)continue;
+  const active=(!classStart||classStart<nextMonth)&&statusEligible;
+  if(!active)continue;
+  totalStudents++;
+  const isNew=!!classStart&&classStart.slice(0,7)===periodKey;
+  if(isNew){newStudents++;newStudentIds.add(id);}
+  if(exempt){feeFreeStudents++;continue;}
   let subject=String(student[sc.subject]||"").trim();
   const latest=validChanges.filter(c=>c.id===id&&c.charged<=periodKey).sort((a,b)=>a.charged.localeCompare(b.charged)||a.order-b.order).at(-1);
   if(latest)subject=latest.subject;
@@ -301,7 +305,12 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const half=!!classStart&&classStart.slice(0,7)===monthStart.slice(0,7)&&Number(classStart.slice(8,10))>=cutoff;
   const rate=ratesFor[subjectCount+"-"+(half?"half":"full")];
   monthlyExcl+=rate.excl;monthlyVat+=rate.vat;monthlyIncl+=rate.incl;
-  subjects+=subjectCount;studentsBilled++;
+  subjects+=subjectCount;studentsBilled++;if(isNew)newSubjects+=subjectCount;if(half)halfMonthStudents++;if(subjectCount===1)oneSubjectStudents++;else twoSubjectStudents++;studentDetailsBase.push({id,name:String(student[sc.name]||""),subject,fee:rate.incl});
+ }
+ for(const change of validChanges.filter(c=>c.charged===periodKey&&!newStudentIds.has(c.id))){
+  const oldCount=change.previous.toLowerCase()==="both"?2:change.previous?1:0;
+  const newCount=change.subject.toLowerCase()==="both"?2:1;
+  newSubjects+=newCount-oldCount;
  }
  let enrollmentExcl=0,enrollmentVat=0;
  for(const payment of payments.records){
@@ -315,7 +324,12 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   enrollmentExcl+=number(noId[nc.excl])||0;
   enrollmentVat+=number(noId[nc.vat])||0;
  }
- return {studentsBilled,subjects,monthlyFee:monthlyIncl,enrollmentFee:enrollmentExcl+enrollmentVat,totalWithVat:monthlyIncl+enrollmentExcl+enrollmentVat,vat:monthlyVat+enrollmentVat,incomeWithoutVat:monthlyExcl+enrollmentExcl,year:period.year};
+ const subjectCountFor=value=>String(value||"").trim().toLowerCase()==="both"?2:1;
+ for(const change of changes.records){if(monthKey(change[cc.charged])!==periodKey)continue;newSubjects+=Math.max(0,subjectCountFor(change[cc.subject])-subjectCountFor(change[cc.previous]));}
+ const paidById=new Map(),enrollmentPaidById=new Map();
+ for(const payment of payments.records){const paidDate=dateIso(payment[pc.date]);if(!paidDate||paidDate>currentBangladeshDate()||String(payment[pc.month]||"").trim().toLowerCase()!==month||Number(payment[pc.year])!==period.year)continue;const id=String(payment[findColumn(payments.headers,["studentid"])]||"").trim();if(!id)continue;const amount=number(payment[pc.amount])||0,type=String(payment[pc.type]||"").trim().toLowerCase();if(type==="monthly fee")paidById.set(id,(paidById.get(id)||0)+amount);else if(type==="enrollment fee")enrollmentPaidById.set(id,(enrollmentPaidById.get(id)||0)+amount);}
+ const studentDetails=studentDetailsBase.map(s=>{const paid=paidById.get(s.id)||0;const due=Math.max(0,s.fee-paid);return {...s,paid,due,enrollmentPaid:enrollmentPaidById.get(s.id)||0,status:paid>=s.fee?"Paid":paid>0?"Partial":"Unpaid"};});
+ return {studentsBilled,totalStudents,newStudents,newSubjects,halfMonthStudents,feeFreeStudents,oneSubjectStudents,twoSubjectStudents,studentDetails,subjects,monthlyFee:monthlyIncl,enrollmentExcl,enrollmentVat,enrollmentFee:enrollmentExcl+enrollmentVat,totalWithVat:monthlyIncl+enrollmentExcl+enrollmentVat,monthlyExcl,monthlyVat,vat:monthlyVat+enrollmentVat,incomeWithoutVat:monthlyExcl+enrollmentExcl,year:period.year};
 }
 
 function yearlySummaryTotals(rows,period){
@@ -349,7 +363,7 @@ function feePaymentPeriodTotals(paymentRows,noIdRows,period){
  const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT)\nincl. VAT"]);
  const h=table.headers,records=table.records;
  const c={date:findColumn(h,["paymentdate"]),id:findColumn(h,["studentid"]),type:findColumn(h,["feetype"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"]),vat:h.find(x=>keyOf(x)==="vatauto"),method:findColumn(h,["method"])};
- const matchDate=v=>{const d=dateIso(v);return d&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
+ const matchDate=v=>{const d=dateIso(v);return d&&d<=currentBangladeshDate()&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
  const matchFee=(m,y)=>period&&String(m||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&Number(y)===period.year;
  const totals={collected:0,paidForPeriod:0,monthlyFeePaid:0,paidWithoutVat:0,vatPaid:0,cash:0,bank:0,online:0,other:0,receipts:0,paidStudents:0};
  const paidIds=new Set();
@@ -378,7 +392,7 @@ function advanceForSelectedMonth(rows,period){
  const monthKey=value=>{
   const iso=dateIso(value);
   if(iso)return iso.slice(0,7);
-  const m=String(value||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  const m=String(value||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   if(!m)return "";
   const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
   return month?m[2]+"-"+String(month).padStart(2,"0"):"";
@@ -404,7 +418,7 @@ function selectedMonthCollections(paymentRows,noIdRows,period){
  }
  for(const r of noIdPaymentRecords(noIdRows)){
   if(!r.date||r.date>today||!/^enrollment fee$/i.test(String(r.type||"Enrollment Fee").trim()))continue;
-  const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   if(fm&&fm[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(fm[2])===period.year){totals.enrollment+=r.amount||0;totals.enrollmentExcl+=r.withoutVat||0;}
  }
  return totals;
@@ -431,9 +445,29 @@ function transferEventSummary(rows,period,type){
  }
  return {selected,allTime,previous:previousCount};
 }
+function advanceAdjustedForPeriod(paymentRows,noIdRows,period){
+ if(!period)return null;
+ const payments=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT) incl. VAT"]);
+ const monthCol=findColumn(payments.headers,["feefor"]),yearCol=findColumn(payments.headers,["feeforyear"]),typeCol=findColumn(payments.headers,["feetype"]),amountCol=findColumn(payments.headers,["amountbdtinclvat"]),timingCol=findColumn(payments.headers,["paymenttimingauto"]);
+ if(!monthCol||!yearCol||!typeCol||!amountCol||!timingCol)return null;
+ const month=monthName(period.month).toLowerCase();let total=0;
+ for(const p of payments.records)if(String(p[monthCol]||"").trim().toLowerCase()===month&&Number(p[yearCol])===period.year&&String(p[timingCol]||"").trim().toLowerCase()==="advance")total+=number(p[amountCol])||0;
+ for(const p of noIdPaymentRecords(noIdRows)){const m=String(p.feeMonth||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);if(m&&m[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(m[2])===period.year&&String(p.timing||"").trim().toLowerCase()==="advance")total+=p.amount||0;}
+ return total;
+}
+function advanceReceivedThisMonth(paymentRows,noIdRows,period){
+ if(!period)return {total:0,enrollment:0};
+ const payments=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT) incl. VAT"]);
+ const dateCol=findColumn(payments.headers,["paymentdate"]),typeCol=findColumn(payments.headers,["feetype"]),amountCol=findColumn(payments.headers,["amountbdtinclvat"]),timingCol=findColumn(payments.headers,["paymenttimingauto"]);
+ let total=0,enrollment=0;const start=String(period.year)+"-"+String(period.month).padStart(2,"0")+"-01",next=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10),today=currentBangladeshDate();
+ for(const p of payments.records){const d=dateIso(p[dateCol]);if(!d||d<start||d>=next||d>today||String(p[timingCol]||"").trim().toLowerCase()!=="advance")continue;const amount=number(p[amountCol])||0;total+=amount;if(String(p[typeCol]||"").trim().toLowerCase()==="enrollment fee")enrollment+=amount;}
+ for(const p of noIdPaymentRecords(noIdRows)){if(!p.date||p.date<start||p.date>=next||p.date>today||String(p.timing||"").trim().toLowerCase()!=="advance")continue;total+=p.amount||0;enrollment+=p.amount||0;}
+ return {total,enrollment};
+}
 function metricsFromCache(){
  const period=state.period;
- const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period); // Use Excel summary values only; never recalculate fees in dashboard code.
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
+ const summary=calculated||yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period);
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  const students=feeStudentRecords(rowsOf("fees|Students"));
  const nextMonthStart=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10);
@@ -446,16 +480,17 @@ function metricsFromCache(){
  }).length;
  const transferIn=transferEventSummary(rowsOf("students|Student History"),period,"transferin");
  const transferOut=transferEventSummary(rowsOf("students|Student History"),period,"transferout");
- const newSubjects=reportNewSubjectCount(rowsOf("fees|Report"),period);
- const monthlyDue=reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)");
- const dueDisplay=monthlyDue!==null?money(monthlyDue):(period.year===2026&&period.month===12?money(0):"—");
+ const newSubjects=calculated?.newSubjects??reportNewSubjectCount(rowsOf("fees|Report"),period);
+ const monthlyDue=calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)");
+ const dueDisplay=monthlyDue!==null?money(monthlyDue):"—";
+ const advanceAdjusted=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  return [
-  metric("Active Students",activeStudents.toLocaleString("en-US"),"Monthly Fee Tracking · Students sheet","◉","blue"),
+  metric("Active Students",(calculated?.totalStudents??activeStudents).toLocaleString("en-US"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-US"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Subjects",newSubjects===null?"—":newSubjects.toLocaleString("en-US"),"Excel Report · New subjects this month","＋","purple"),
   metric("Total Collection",collections===null?"—":money(collections.monthly+collections.enrollment),"Monthly Fee + Enrollment Fee · incl. VAT · received by today","৳","green"),
   metric("Monthly Fee Due",dueDisplay,"Excel Report · Balance Due (monthly fee)","◷","orange"),
-  metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
+  metric("Advance for Selected Month",advanceAdjusted===null?"—":money(advanceAdjusted),"Fee Payments · Advance adjusted · incl. VAT","↗","rose"),
   metric("Transfer In",transferIn.allTime.toLocaleString("en-US"),"Student History · All-Time","⇥","blue"),
   metric("Transfer Out",transferOut.allTime.toLocaleString("en-US"),"Student History · All-Time","⇤","rose")
  ];
@@ -499,7 +534,7 @@ function updatePeriodSelectors(){
  const month=$("#period-month"),year=$("#period-year");if(month)month.value=String(state.period.month);
  if(year){const years=availableDashboardYears();if(!years.includes(state.period.year))state.period.year=years[0];year.innerHTML=years.map(y=>'<option value="'+y+'">'+y+'</option>').join("");year.value=String(state.period.year)}
 }
-async function loadOverview(){const jobs=[["students","Student History"],["fees","Students"],["fees","Yearly Summary"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["fees","Advance Summary"],["fees","Subject Changes"],["fees","Fee Rates"]];await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));updatePeriodSelectors();renderKpis();renderCollectionInsight();const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
+async function loadOverview(){const jobs=[["students","Student History"],["fees","Students"],["fees","Yearly Summary"],["fees","Fee Tracker"],["fees","Report"],["fees","Daily Collection"],["fees","Fee Payments"],["fees","No ID Students"],["fees","Advance Summary"],["fees","Subject Changes"],["fees","Fee Rates"]];await Promise.all(jobs.map(async([b,s])=>{try{const d=await api("/api/sheet?book="+b+"&sheet="+encodeURIComponent(s));state.cache[b+"|"+s]=d;renderKpis();renderCollectionInsight()}catch{}}));updatePeriodSelectors();renderKpis();renderCollectionInsight();if(state.activeBook==="fees"&&(state.activeSheet==="Fee Tracker"||state.activeSheet==="Report")){const active=state.cache["fees|"+state.activeSheet];if(active)renderSheet(active)}const u=$("#overview-updated");if(u)u.textContent="Updated "+new Date().toLocaleTimeString("en-BD",{hour:"numeric",minute:"2-digit"})}
 function renderKpis(){const grid=$("#kpi-grid");if(!grid)return;grid.innerHTML=metricsFromCache().map(m=>'<article class="kpi-card '+m.accent+'"><div class="kpi-top"><span>'+escapeHtml(m.label)+'</span><i>'+m.icon+'</i></div><strong>'+m.value+'</strong><small>'+escapeHtml(m.sub)+'</small></article>').join("");renderDailyIncome()}
 function renderCollectionInsight(){}
 function cardRecords(n,book,sheet){const headers=n.headers,records=n.records;const nameCol=findColumn(headers,["studentname","name","employee","instructor","particular","description","item"]);const statusCol=findColumn(headers,["status","attendance"]);const dateCol=findColumn(headers,["date"]);const phoneCol=findColumn(headers,["phone","mobile","contact"]);const amountCols=headers.filter(h=>["amount","fee","paid","due","balance","salary","collection","total"].some(p=>keyOf(h).includes(p)));const useful=headers.filter(h=>h&&records.some(r=>r[h]));if(!records.length)return '<div class="empty-state compact"><div class="empty-symbol">∅</div><h3>No records found</h3><p>This section does not contain any displayable entries.</p></div>';const shown=records.slice(0,250);return '<div class="data-toolbar"><div><b>'+records.length.toLocaleString("en-US")+' records</b><small>Organized view · '+escapeHtml(sheet)+'</small></div><input class="record-search" id="record-search" placeholder="Search records…" type="search"></div><div class="record-grid" id="record-grid">'+shown.map((r,i)=>{const title=(nameCol&&r[nameCol])||((dateCol&&r[dateCol])||("Record "+(i+1)));const status=statusCol?r[statusCol]:"";return '<article class="record-card"><div class="record-title"><div><span class="record-index">'+String(i+1).padStart(2,"0")+'</span><h4>'+escapeHtml(title)+'</h4></div>'+(status?'<span class="status-pill '+(/active|present|paid|complete/i.test(status)?"positive":/absent|due|inactive|hold/i.test(status)?"warning":"")+'">'+escapeHtml(status)+'</span>':'')+'</div><div class="record-fields">'+useful.filter(h=>h!==nameCol&&h!==statusCol&&r[h]).slice(0,8).map(h=>'<div class="record-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div>'+(phoneCol&&r[phoneCol]?'<div class="record-foot">Contact · '+escapeHtml(r[phoneCol])+'</div>':'')+'</article>'}).join("")+'</div>'+(records.length>250?'<p class="muted">Showing first 250 records. Search is available within the loaded list.</p>':'')}
@@ -513,7 +548,7 @@ const idCol=headers.find(h=>["studentid","id"].includes(keyOf(h)));
 const statusCol=findColumn(headers,["status"]);
 const records=data.slice(headerAt+1).map(row=>Object.fromEntries(headers.map((h,i)=>[h,String(row[i]||"").trim()]).filter(([h,v])=>h&&v))).filter(r=>r[nameCol]&&!/^(total|grand total|active students|student name)$/i.test(r[nameCol]));
 if(!records.length)return '<div class="empty-state compact"><h3>No student records found</h3><p>Check the Student Profile sheet data.</p></div>';
-return '<div class="student-directory-head"><div><b>Student Directory</b><small>'+records.length.toLocaleString("en-US")+' students</small></div><label class="student-search-wrap"><span>⌕</span><input id="student-search" type="search" placeholder="Search student name…" autocomplete="off"></label></div><div class="student-list" id="student-list">'+records.map((r,i)=>{const status=statusCol?r[statusCol]:"";return '<button type="button" class="student-row" data-student-index="'+i+'"><span class="student-serial">'+(i+1).toLocaleString("en-US")+'.</span><span class="student-avatar">'+escapeHtml(String(r[nameCol]).trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())+'</span><span class="student-row-main"><b>'+escapeHtml(r[nameCol])+'</b><small>'+(idCol&&r[idCol]?'ID · '+escapeHtml(r[idCol]):'Student record')+'</small></span>'+(status?'<span class="student-status '+(/^active$/i.test(status)?"is-active":"")+'">'+escapeHtml(status)+'</span>':'')+'<span class="student-chevron">›</span></button><section class="student-detail" data-student-detail="'+i+'" hidden><div class="student-detail-grid">'+headers.filter(h=>r[h]).map(h=>'<div class="student-detail-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div></section>'}).join("")+'</div><p class="student-no-results" id="student-no-results" hidden>No matching student found.</p>';
+return '<div class="student-directory-head"><div><b>Student Directory</b><small>'+records.length.toLocaleString("en-US")+' students</small></div><label class="student-search-wrap"><span>⌕</span><input id="student-search" type="search" placeholder="Search student name…" autocomplete="off"></label></div><div class="student-list" id="student-list">'+records.map((r,i)=>{const status=statusCol?r[statusCol]:"";return '<button type="button" class="student-row" data-student-index="'+i+'"><span class="student-serial">'+(i+1).toLocaleString("en-US")+'.</span><span class="student-avatar">'+escapeHtml(String(r[nameCol]).trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())+'</span><span class="student-row-main"><b>'+escapeHtml(r[nameCol])+'</b><small>'+(idCol&&r[idCol]?'ID · '+escapeHtml(r[idCol]):'Student record')+'</small></span>'+(status?'<span class="student-status '+(/^active$/i.test(status)?"is-active":"")+'">'+escapeHtml(status)+'</span>':'')+'<span class="student-chevron">›</span></button><section class="student-detail" data-student-detail="'+i+'" hidden><div class="student-detail-grid">'+headers.filter(h=>r[h]).map(h=>'<div class="student-detail-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div></section>'}).join("")+'</div><p class="student-no-results" id="student-no-results" hidden>No matching student found.</p>';
 }
 function bindStudentDirectory(){
 const search=$("#student-search"),list=$("#student-list"),empty=$("#student-no-results");if(!search||!list)return;
@@ -569,9 +604,9 @@ function salaryPaymentTotals(rows,period){
  for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("salaryyear")&&h.includes("salaryformonth")&&h.includes("amountbdt")&&h.some(x=>x.includes("paidon"))){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
  if(at<0)return {paid:null,due:null};
  const yearCol=headers.findIndex(h=>keyOf(h)==="salaryyear"),monthCol=headers.findIndex(h=>keyOf(h)==="salaryformonth"),amountCol=headers.findIndex((h,i)=>i>yearCol&&keyOf(h)==="amountbdt"),paidCol=headers.findIndex(h=>keyOf(h).includes("paidon"));
- const match=String(period||"").match(/([A-Za-z]+)\\s+(\\d{4})/),wantedMonth=match?keyOf(match[1]):"",wantedYear=match?match[2]:"";
+ const match=String(period||"").match(/([A-Za-z]+)\s+(\d{4})/),wantedMonth=match?keyOf(match[1]):"",wantedYear=match?match[2]:"";
  let paid=0,due=0,has=false;
- for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
+ for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
  return has?{paid,due}:{paid:null,due:null};
 }
 function monthlySalaryReportView(rows,attendanceSummary=[],financeExpenseRows=[]){
@@ -634,12 +669,13 @@ function feeTrackerView(rows){
  const headers=data[headerAt].map(x=>String(x||"").trim());
  const col=(...names)=>{const wanted=names.map(norm);return headers.findIndex(h=>wanted.includes(norm(h)))};
  const c={id:col("Student ID"),name:col("Student Name"),subject:col("Subject (this month)"),fee:col("Fee Due (incl. VAT)"),paid:col("Paid"),due:col("Balance"),status:col("Status"),advance:col("Advance Paid (this month, for later months)"),enrollment:col("Enrollment Fee Paid (this month / Paid)")};
- const records=data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),state.period);
+ const records=calculated?.studentDetails||data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
  const paymentStatus=r=>{const st=r.status.toLowerCase();if(/^paid$/.test(st))return "Paid";if(/partial/.test(st))return "Partial";if(/unpaid|due/.test(st))return "Unpaid";if(r.paid!==null&&r.fee!==null&&r.paid>=r.fee)return "Paid";if(r.paid!==null&&r.paid>0&&r.due!==null&&r.due>0)return "Partial";if(r.fee!==null&&r.paid!==null&&r.paid<=0&&r.fee>0)return "Unpaid";return "Other"};
  const status=state.feeStudentTab||"";
  const sourceMonth=(()=>{for(let i=0;i<Math.min(12,data.length);i++){const j=data[i].findIndex(v=>norm(v)==="selectmonth");if(j>=0)return {month:String(data[i][j+1]||""),year:Number(data[i][j+3])}}return {month:"",year:0}})();
  const selectedMonth={month:monthName(state.period.month),year:String(state.period.year)};
- const sourcePeriodMatches=norm(sourceMonth.month)===norm(selectedMonth.month)&&sourceMonth.year===state.period.year;
+ const sourcePeriodMatches=!!calculated||(norm(sourceMonth.month)===norm(selectedMonth.month)&&sourceMonth.year===state.period.year);
  const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),state.period);
  const monthlyIncl=collected?collected.monthly:null;
  const enrollIncl=collected?collected.enrollment:null;
@@ -648,7 +684,7 @@ function feeTrackerView(rows){
  const totalIncomeIncl=collected?collected.monthly+collected.enrollment:null;
  const totalIncomeExVat=collected?collected.monthlyExcl+collected.enrollmentExcl:null;
  const totalVat=collected?(collected.monthly-collected.monthlyExcl)+(collected.enrollment-collected.enrollmentExcl):null;
- const advAll=advanceForSelectedMonth(rowsOf("fees|Advance Summary"),state.period);
+ const advAll=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),state.period);
  const counts={Paid:0,Partial:0,Unpaid:0};records.forEach(r=>{const st=paymentStatus(r);if(counts[st]!==undefined)counts[st]++});
  if(status){
   const shown=records.filter(r=>status==="All"?true:paymentStatus(r)===status);
@@ -660,7 +696,7 @@ function feeTrackerView(rows){
  const years=availableDashboardYears();
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===state.period.year?"selected":"")+'>'+y+'</option>').join("");
  const selectedPeriodLabel=selectedMonth.month+" "+selectedMonth.year;
- return '<section class="fee-simple-page fee-redesign"><header class="fee-simple-header"><div><p class="eyebrow">MONTHLY COLLECTION</p><h2>Fee Tracker</h2><small>Selected period: '+escapeHtml(selectedPeriodLabel)+'</small></div><div class="fee-period-pickers"><label>Month<select id="fee-period-month">'+monthOptions+'</select></label><label>Year<select id="fee-period-year">'+yearOptions+'</select></label></div></header><p class="fee-kpi-group-title">VAT Included</p><section class="fee-redesign-kpis"><article class="fee-redesign-kpi fee-kpi-month"><span>Monthly Fee</span><strong>'+moneyText(monthlyIncl)+'</strong><small>Monthly Fee · VAT included</small></article><article class="fee-redesign-kpi fee-kpi-enroll"><span>Enrollment Fee</span><strong>'+moneyText(enrollIncl)+'</strong><small>Enrollment Fee · VAT included</small></article><article class="fee-redesign-kpi fee-kpi-income"><span>Total Income</span><strong>'+moneyText(totalIncomeIncl)+'</strong><small>Monthly + Enrollment · actually collected through today</small></article><article class="fee-redesign-kpi fee-kpi-vat"><span>Total VAT</span><strong>'+moneyText(totalVat)+'</strong><small>VAT included in collected income</small></article></section><p class="fee-kpi-group-title">VAT Excluded</p><section class="fee-redesign-kpis"><article class="fee-redesign-kpi fee-kpi-month"><span>Monthly Fee</span><strong>'+moneyText(monthlyExcl)+'</strong><small>Monthly Fee · VAT excluded</small></article><article class="fee-redesign-kpi fee-kpi-enroll"><span>Enrollment Fee</span><strong>'+moneyText(enrollExcl)+'</strong><small>Enrollment Fee · VAT excluded</small></article><article class="fee-redesign-kpi fee-kpi-income"><span>Total Income</span><strong>'+moneyText(totalIncomeExVat)+'</strong><small>Monthly + Enrollment · actually collected through today</small></article><article class="fee-redesign-kpi fee-kpi-advance"><span>Advance Adjusted</span><strong>'+moneyText(advAll)+'</strong><small>Previously received advance applied to this month · incl. VAT</small></article></section>'+(sourcePeriodMatches?'<section class="fee-redesign-status"><button type="button" data-fee-status="Paid" class="fee-status-card paid"><span>Paid</span><strong>'+counts.Paid+'</strong><small>View students →</small></button><button type="button" data-fee-status="Unpaid" class="fee-status-card unpaid"><span>Unpaid</span><strong>'+counts.Unpaid+'</strong><small>View students →</small></button></section>':'<p class="fee-simple-footnote">Student-level Paid/Unpaid details are not available for this selected month in the cached Fee Tracker sheet.</p>')+'<p class="fee-simple-footnote">Income shows actual monthly and enrollment payments received up to today for the selected month and year. Amounts are shown VAT-inclusive and VAT-exclusive as labelled. Paid/Unpaid student details are shown only when the selected period matches the source Fee Tracker sheet.</p></section>';
+ return '<section class="fee-simple-page fee-redesign"><header class="fee-simple-header"><div><p class="eyebrow">MONTHLY COLLECTION</p><h2>Fee Tracker</h2><small>Selected period: '+escapeHtml(selectedPeriodLabel)+'</small></div><div class="fee-period-pickers"><label>Month<select id="fee-period-month">'+monthOptions+'</select></label><label>Year<select id="fee-period-year">'+yearOptions+'</select></label></div></header><p class="fee-kpi-group-title">VAT Included</p><section class="fee-redesign-kpis"><article class="fee-redesign-kpi fee-kpi-month"><span>Monthly Fee</span><strong>'+moneyText(monthlyIncl)+'</strong><small>Monthly Fee · VAT included</small></article><article class="fee-redesign-kpi fee-kpi-enroll"><span>Enrollment Fee</span><strong>'+moneyText(enrollIncl)+'</strong><small>Enrollment Fee · VAT included</small></article><article class="fee-redesign-kpi fee-kpi-income"><span>Total Income</span><strong>'+moneyText(totalIncomeIncl)+'</strong><small>Monthly + Enrollment · actually collected through today</small></article><article class="fee-redesign-kpi fee-kpi-vat"><span>Total VAT</span><strong>'+moneyText(totalVat)+'</strong><small>VAT included in collected income</small></article></section><p class="fee-kpi-group-title">VAT Excluded</p><section class="fee-redesign-kpis"><article class="fee-redesign-kpi fee-kpi-month"><span>Monthly Fee</span><strong>'+moneyText(monthlyExcl)+'</strong><small>Monthly Fee · VAT excluded</small></article><article class="fee-redesign-kpi fee-kpi-enroll"><span>Enrollment Fee</span><strong>'+moneyText(enrollExcl)+'</strong><small>Enrollment Fee · VAT excluded</small></article><article class="fee-redesign-kpi fee-kpi-income"><span>Total Income</span><strong>'+moneyText(totalIncomeExVat)+'</strong><small>Monthly + Enrollment · actually collected through today</small></article><article class="fee-redesign-kpi fee-kpi-advance"><span>Advance Adjusted</span><strong>'+moneyText(advAll)+'</strong><small>Previously received advance applied to this month · incl. VAT</small></article></section>'+(sourcePeriodMatches?'<section class="fee-redesign-status"><button type="button" data-fee-status="Paid" class="fee-status-card paid"><span>Paid</span><strong>'+counts.Paid+'</strong><small>View students →</small></button><button type="button" data-fee-status="Unpaid" class="fee-status-card unpaid"><span>Unpaid</span><strong>'+counts.Unpaid+'</strong><small>View students →</small></button></section>':'<p class="fee-simple-footnote">Student-level Paid/Unpaid details are not available for this selected month in the cached Fee Tracker sheet.</p>')+'<p class="fee-simple-footnote">Income shows actual monthly and enrollment payments received up to today for the selected month and year. Amounts are shown VAT-inclusive and VAT-exclusive as labelled. Paid/Unpaid student details are calculated from the source student and payment records for the selected month and year.</p></section>';
 }
 function bindFeeTracker(){
 const paymentSearch=$("#fee-payment-search"),paymentRows=$("#fee-payment-rows"),paymentEmpty=$("#fee-payment-empty");if(paymentSearch&&paymentRows)paymentSearch.addEventListener("input",()=>{const q=paymentSearch.value.trim().toLowerCase();let count=0;paymentRows.querySelectorAll("tr").forEach(row=>{const show=row.dataset.search.includes(q);row.hidden=!show;if(show)count++});if(paymentEmpty)paymentEmpty.hidden=count!==0});
@@ -675,9 +711,9 @@ const ds=$("#fee-detail-search"),dl=$("#fee-detail-list"),de=$("#fee-detail-empt
 }
 function dateIso(value){
  const s=String(value??"").trim();if(!s)return "";
- let m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
- m=s.match(/^(\\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\\d{4})$/);if(m){const mo=new Date(m[2]+" 1, 2000").getMonth()+1;return mo?m[3]+"-"+String(mo).padStart(2,"0")+"-"+m[1].padStart(2,"0"):""}
- m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+ let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ m=s.match(/^(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\d{4})$/);if(m){const mo=new Date(m[2]+" 1, 2000").getMonth()+1;return mo?m[3]+"-"+String(mo).padStart(2,"0")+"-"+m[1].padStart(2,"0"):""}
+ m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
  const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function dailyCollectionView(rows,noIdRows=[]){
@@ -713,21 +749,57 @@ function feeManagementReportView(rows){
  const body=data.map((r,i)=>'<tr>'+r.map((cell,j)=>'<td class="'+(j===0?"report-label":"")+'">'+escapeHtml(cell)+'</td>').join("")+'</tr>').join("");
  return '<section class="fee-excel-report" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>'+escapeHtml(title)+'</h2><small>Excel Report · VAT included as shown in source workbook</small></div><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div><div class="fee-report-sheet-wrap"><table class="fee-report-sheet"><tbody>'+body+'</tbody></table></div><p class="fee-report-note">To save as PDF, choose “Save as PDF” in the print dialog.</p></section>';
 }
-function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
+function bindFeeManagementReport(){
+ const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print());
+ const month=$("#fee-report-month"),year=$("#fee-report-year");
+ const change=()=>{if(month)state.period.month=Number(month.value)||state.period.month;if(year)state.period.year=Number(year.value)||state.period.year;state.feeStudentTab="";updatePeriodSelectors();renderKpis();renderCollectionInsight();const d=state.cache["fees|Report"];if(d)renderSheet(d)};
+ if(month)month.addEventListener("change",change);if(year)year.addEventListener("change",change);
+}
 function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
- const fmt=value=>{if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
- const title=cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report";
- const printDate=cell(rowFor("Printed on:"),0)||"";
- const monthRow=rowFor("Select Month");
- const month=cell(monthRow,1),year=cell(monthRow,4);
- const val=(label,index)=>fmt(cell(rowFor(label),index));
+ const fmt=value=>{if(value===null||value===undefined||value==="")return "—";if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
+ const period=state.period;
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
+ const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const advanceReceived=advanceReceivedThisMonth(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const advanceAdjusted=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const cashReceived=feePaymentPeriodTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const dynamic=!!(calculated&&collections);
+ const title=dynamic?"Monthly Fee Report – "+monthName(period.month)+" "+period.year:(cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report");
+ const printDate=dynamic?"Printed on: "+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric"}).format(new Date()).replace(/ /g,"-"):(cell(rowFor("Printed on:"),0)||"");
+ const month=dynamic?monthName(period.month):cell(rowFor("Select Month"),1),year=dynamic?String(period.year):cell(rowFor("Select Month"),4);
+ const dynamicValues={
+  "Total students":[undefined,undefined,undefined,undefined,calculated?.totalStudents],
+  "New students this month":[undefined,undefined,undefined,undefined,calculated?.newStudents],
+  "New subjects this month":[undefined,undefined,undefined,undefined,calculated?.newSubjects],
+  "Total subjects (Math + English)":[undefined,undefined,undefined,undefined,calculated?.subjects],
+  "Students with 1 subject / 2 subjects":[undefined,undefined,undefined,undefined,calculated?calculated.oneSubjectStudents+" / "+calculated.twoSubjectStudents:undefined],
+  "Half-month students":[undefined,undefined,undefined,undefined,calculated?.halfMonthStudents],
+  "Fee-free students":[undefined,undefined,undefined,undefined,calculated?.feeFreeStudents],
+  "Monthly Fee (due this month)":[calculated?.monthlyExcl,calculated?.monthlyVat,calculated?.monthlyFee],
+  "Enrollment Fee (received this month)":[calculated?.enrollmentExcl,calculated?.enrollmentVat,calculated?.enrollmentFee],
+  "TOTAL":[calculated?.incomeWithoutVat,calculated?.vat,calculated?.totalWithVat],
+  "Monthly Fee collected (incl. VAT)":[undefined,undefined,undefined,undefined,collections?.monthly],
+  "Balance Due (monthly fee)":[undefined,undefined,undefined,undefined,calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):undefined],
+  "Total Cash Received in the month (by payment date)":[undefined,undefined,undefined,undefined,cashReceived?.collected],
+  "Received this month – Monthly + Enrollment Fee":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "Received this month – Only Enrollment Fee":[undefined,undefined,undefined,undefined,advanceReceived?.enrollment],
+  "Total advance received this month":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "Advance adjusted against this month's fee (for information – already inside this month's fee)":[undefined,undefined,undefined,undefined,advanceAdjusted],
+  "This month's TOTAL (monthly fee + enrollment, incl. VAT)":[undefined,undefined,undefined,undefined,calculated?.totalWithVat],
+  "+ Advance received this month":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "GRAND TOTAL incl. advance received (incl. VAT)":[undefined,undefined,undefined,undefined,(calculated?calculated.totalWithVat+(advanceReceived?.total||0):undefined)]
+ };
+ const val=(label,index)=>{const values=dynamicValues[label];if(dynamic&&values)return fmt(values[index]);return fmt(cell(rowFor(label),index))};
  const labelCell=(label,cls="")=>'<td colspan="4" class="fr-label '+cls+'">'+escapeHtml(label)+'</td>';
  const valueCell=(value,cls="")=>'<td colspan="2" class="fr-value '+cls+'">'+value+'</td>';
  const line=(label,value,cls="")=>'<tr class="fr-line '+cls+'">'+labelCell(label)+valueCell(value)+'</tr>';
  const moneyLine=(label,d,e,f,cls="")=>'<tr class="fr-line '+cls+'"><td colspan="3" class="fr-label">'+escapeHtml(label)+'</td><td class="fr-number">'+d+'</td><td class="fr-number">'+e+'</td><td class="fr-number">'+f+'</td></tr>';
+ const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+ const monthOptions=months.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+m+'</option>').join("");
+ const years=availableDashboardYears(),yearOptions=years.map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
  const html=[];
  html.push('<tr class="fr-title"><td colspan="6">BRAC Kumon Kallyanpur Center</td></tr>');
  html.push('<tr class="fr-subtitle"><td colspan="6">'+escapeHtml(title)+'</td></tr>');
@@ -751,10 +823,11 @@ function feeReportExcelView(rows){
  html.push(line("GRAND TOTAL incl. advance received (incl. VAT)",val("GRAND TOTAL incl. advance received (incl. VAT)",4),"fr-total"));
  html.push('<tr class="fr-signature-lines"><td colspan="2">_________________________</td><td colspan="2">_________________________</td><td colspan="2">_________________________</td></tr>');
  html.push('<tr class="fr-signature-labels"><td colspan="2">Checked by</td><td colspan="2">Prepared by</td><td colspan="2">Approved by</td></tr>');
- return '<section class="fee-report-excel" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>Monthly Fee Report</h2><small>Source: Excel Report sheet · original workbook layout</small></div><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div><div class="fee-report-page"><table class="fee-report-sheet"><colgroup><col><col><col><col><col><col></colgroup><tbody>'+html.join("")+'</tbody></table></div><p class="fee-report-note">Choose “Save as PDF” in the print dialog.</p></section>';
+ return '<section class="fee-report-excel" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>Monthly Fee Report</h2><small>Source: Excel Report layout · calculated from original fee records</small></div><div class="fee-period-pickers"><label>Month<select id="fee-report-month">'+monthOptions+'</select></label><label>Year<select id="fee-report-year">'+yearOptions+'</select></label><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div></div><div class="fee-report-page"><table class="fee-report-sheet"><colgroup><col><col><col><col><col><col></colgroup><tbody>'+html.join("")+'</tbody></table></div><p class="fee-report-note">Choose “Save as PDF” in the print dialog.</p></section>';
 }
+
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="fees"&&d.sheet==="Daily Collection"){html=dailyCollectionView(state.cache["fees|Fee Payments"]?.rows||rows,state.cache["fees|No ID Students"]?.rows||[])}else if(d.book==="fees"&&d.sheet==="Report"){html=feeReportExcelView(d.rows)}else if(d.book==="fees"&&d.sheet==="Fee Tracker"){html=feeTrackerView(rows)}else if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows,d.attendanceSummary||[],state.cache["finance|Expenses"]?.rows||[])}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){const sourceRows=d.sheet==="New Students"?(state.cache["students|Student Profile"]?.rows||rows):rows;html=scheduleListView(sourceRows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows,state.cache["students|Student History"]?.rows||[],state.cache["fees|Fee Tracker"]?.rows||[])||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="fees"&&d.sheet==="Daily Collection"){bindDailyCollection();return}if(d.book==="fees"&&d.sheet==="Report"){bindFeeManagementReport();return}if(d.book==="fees"&&d.sheet==="Fee Tracker"){bindFeeTracker();return}if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
-async function loadSheet(book,sheet){state.activeSheet=sheet;const pageTitle=$("#section-page-name");if(pageTitle)pageTitle.textContent=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="New Students"&&!state.cache["students|Student Profile"]){state.cache["students|Student Profile"]=await api("/api/sheet?book=students&sheet="+encodeURIComponent("Student Profile"))}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}if(book==="fees"&&sheet==="Fee Tracker"){for(const extra of [["fees","Fee Payments"],["fees","No ID Students"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
+async function loadSheet(book,sheet){state.activeSheet=sheet;const pageTitle=$("#section-page-name");if(pageTitle)pageTitle.textContent=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="New Students"&&!state.cache["students|Student Profile"]){state.cache["students|Student Profile"]=await api("/api/sheet?book=students&sheet="+encodeURIComponent("Student Profile"))}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}if(book==="fees"&&(sheet==="Fee Tracker"||sheet==="Report")){for(const extra of [["fees","Students"],["fees","Fee Payments"],["fees","No ID Students"],["fees","Subject Changes"],["fees","Fee Rates"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
 restoreView();renderHome();loadOverview();if(state.activeBook&&state.activeSheet)selectBook(state.activeBook,state.activeSheet)
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
