@@ -392,7 +392,7 @@ function advanceForSelectedMonth(rows,period){
  const monthKey=value=>{
   const iso=dateIso(value);
   if(iso)return iso.slice(0,7);
-  const m=String(value||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  const m=String(value||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   if(!m)return "";
   const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
   return month?m[2]+"-"+String(month).padStart(2,"0"):"";
