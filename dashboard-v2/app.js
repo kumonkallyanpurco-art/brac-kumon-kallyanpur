@@ -625,9 +625,6 @@ function feeTrackerView(rows){
  const findRow=(test,limit=data.length)=>{for(let i=0;i<Math.min(limit,data.length);i++)if(test(data[i].map(norm),data[i]))return i;return -1};
  const numCells=row=>(row||[]).map(number).filter(v=>v!==null);
  const moneyText=v=>v===null||v===undefined?"—":money(v);
- const summaryHeader=findRow(h=>h.includes("studentsbilled")&&(h.includes("paidstudents")||h.some(x=>x.includes("totalcashreceived"))));
- const summaryValues=summaryHeader>=0?data[summaryHeader+1]||[]:[];
- const summary={}; if(summaryHeader>=0)data[summaryHeader].forEach((h,i)=>summary[h]=number(summaryValues[i]));
  const headerAt=findRow(h=>h.includes("studentid")&&h.includes("studentname")&&h.includes("subjectthismonth")&&h.includes("feedueinclvat")&&h.includes("paid")&&h.includes("status"));
  if(headerAt<0)return cardRecords(normalize(data),"fees","Fee Tracker");
  const headers=data[headerAt].map(x=>String(x||"").trim());
@@ -636,16 +633,6 @@ function feeTrackerView(rows){
  const records=data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
  const paymentStatus=r=>{const st=r.status.toLowerCase();if(/^paid$/.test(st))return "Paid";if(/partial/.test(st))return "Partial";if(/unpaid|due/.test(st))return "Unpaid";if(r.paid!==null&&r.fee!==null&&r.paid>=r.fee)return "Paid";if(r.paid!==null&&r.paid>0&&r.due!==null&&r.due>0)return "Partial";if(r.fee!==null&&r.paid!==null&&r.paid<=0&&r.fee>0)return "Unpaid";return "Other"};
  const status=state.feeStudentTab||"";
- const moneyHeader=findRow(h=>h[0]==="item"&&h.includes("monthlyfee")&&h.includes("enrollmentfeenewstudents"));
- const moneyRows={}; if(moneyHeader>=0){for(let i=moneyHeader+1;i<data.length&&i<moneyHeader+8;i++){const label=String(data[i][0]||"").trim().toLowerCase();if(label)moneyRows[norm(label)]=data[i]}}
- const feeRow=moneyRows[norm("Fee (excl. VAT)")]||[],vatRow=moneyRows[norm("VAT")]||[];
- const feeNums=numCells(feeRow.slice(1)),vatNums=numCells(vatRow.slice(1));
- const selectedMonth=(()=>{for(let i=0;i<Math.min(12,data.length);i++){const j=data[i].findIndex(v=>norm(v)==="selectmonth");if(j>=0)return {month:String(data[i][j+1]||""),year:String(data[i][j+3]||"")}}return {month:"",year:""}})();
- const summaryValue=patterns=>{const k=Object.keys(summary).find(key=>patterns.some(p=>key.includes(p)));return k?summary[k]:null};
- const advAll=summaryValue(["totaladvancereceived"]);
- const totalVat=vatNums[2]??null,monthFee=feeNums[0]??0,enrollFee=feeNums[1]??0;
- const monthVat=vatNums[0]??0,enrollVat=vatNums[1]??0;
- const monthlyIncl=monthFee+monthVat,enrollIncl=enrollFee+enrollVat;
  const sourceMonth=(()=>{for(let i=0;i<Math.min(12,data.length);i++){const j=data[i].findIndex(v=>norm(v)==="selectmonth");if(j>=0)return {month:String(data[i][j+1]||""),year:Number(data[i][j+3])}}return {month:"",year:0}})();
  const selectedMonth={month:monthName(state.period.month),year:String(state.period.year)};
  const sourcePeriodMatches=norm(sourceMonth.month)===norm(selectedMonth.month)&&sourceMonth.year===state.period.year;
