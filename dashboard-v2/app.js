@@ -747,21 +747,52 @@ function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
- const fmt=value=>{if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
- const title=cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report";
+ const fmt=value=>{if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\\d[\\d,]*(\\.\\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
+ const period=state.period;
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
+ const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const advanceReceived=advanceReceivedThisMonth(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const advanceAdjusted=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const cashReceived=feePaymentPeriodTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
+ const dynamic=!!(calculated&&collections);
+ const title=dynamic?"Monthly Fee Report – "+monthName(period.month)+" "+period.year:(cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report");
  const printDate=cell(rowFor("Printed on:"),0)||"";
- const monthRow=rowFor("Select Month");
- const month=cell(monthRow,1),year=cell(monthRow,4);
- const val=(label,index)=>fmt(cell(rowFor(label),index));
+ const month=dynamic?monthName(period.month):cell(rowFor("Select Month"),1),year=dynamic?String(period.year):cell(rowFor("Select Month"),4);
+ const dynamicValues={
+  "Total students":[calculated?.totalStudents],
+  "New students this month":[calculated?.newStudents],
+  "New subjects this month":[calculated?.newSubjects],
+  "Total subjects (Math + English)":[calculated?.subjects],
+  "Students with 1 subject / 2 subjects":[calculated?calculated.oneSubjectStudents+" / "+calculated.twoSubjectStudents:undefined],
+  "Half-month students":[calculated?.halfMonthStudents],
+  "Fee-free students":[calculated?.feeFreeStudents],
+  "Monthly Fee (due this month)":[calculated?.monthlyExcl,calculated?.monthlyVat,calculated?.monthlyFee],
+  "Enrollment Fee (received this month)":[calculated?.enrollmentExcl,calculated?.enrollmentVat,calculated?.enrollmentFee],
+  "TOTAL":[calculated?.incomeWithoutVat,calculated?.vat,calculated?.totalWithVat],
+  "Monthly Fee collected (incl. VAT)":[undefined,undefined,undefined,undefined,collections?.monthly],
+  "Balance Due (monthly fee)":[undefined,undefined,undefined,undefined,calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):undefined],
+  "Total Cash Received in the month (by payment date)":[undefined,undefined,undefined,undefined,cashReceived?.collected],
+  "Received this month – Monthly + Enrollment Fee":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "Received this month – Only Enrollment Fee":[undefined,undefined,undefined,undefined,advanceReceived?.enrollment],
+  "Total advance received this month":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "Advance adjusted against this month's fee (for information – already inside this month's fee)":[undefined,undefined,undefined,undefined,advanceAdjusted],
+  "This month's TOTAL (monthly fee + enrollment, incl. VAT)":[undefined,undefined,undefined,undefined,calculated?.totalWithVat],
+  "+ Advance received this month":[undefined,undefined,undefined,undefined,advanceReceived?.total],
+  "GRAND TOTAL incl. advance received (incl. VAT)":[undefined,undefined,undefined,undefined,(calculated?calculated.totalWithVat+(advanceReceived?.total||0):undefined)]
+ };
+ const val=(label,index)=>{const values=dynamicValues[label];if(dynamic&&values&&values[index]!==undefined)return fmt(values[index]);return fmt(cell(rowFor(label),index))};
  const labelCell=(label,cls="")=>'<td colspan="4" class="fr-label '+cls+'">'+escapeHtml(label)+'</td>';
  const valueCell=(value,cls="")=>'<td colspan="2" class="fr-value '+cls+'">'+value+'</td>';
  const line=(label,value,cls="")=>'<tr class="fr-line '+cls+'">'+labelCell(label)+valueCell(value)+'</tr>';
  const moneyLine=(label,d,e,f,cls="")=>'<tr class="fr-line '+cls+'"><td colspan="3" class="fr-label">'+escapeHtml(label)+'</td><td class="fr-number">'+d+'</td><td class="fr-number">'+e+'</td><td class="fr-number">'+f+'</td></tr>';
+ const months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+ const monthOptions=months.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+m+'</option>').join("");
+ const years=availableDashboardYears(),yearOptions=years.map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
  const html=[];
  html.push('<tr class="fr-title"><td colspan="6">BRAC Kumon Kallyanpur Center</td></tr>');
  html.push('<tr class="fr-subtitle"><td colspan="6">'+escapeHtml(title)+'</td></tr>');
  html.push('<tr class="fr-printed"><td colspan="6">'+escapeHtml(printDate)+'</td></tr>');
- html.push('<tr class="fr-period"><td class="fr-period-label">Select Month</td><td colspan="2" class="fr-period-value">'+escapeHtml(month)+'</td><td class="fr-period-label">Year</td><td colspan="2" class="fr-period-value">'+escapeHtml(year)+'</td></tr>');
+ html.push('<tr class="fr-period"><td class="fr-period-label">Select Month</td><td colspan="2" class="fr-period-value"><select id="fee-report-month">'+monthOptions+'</select></td><td class="fr-period-label">Year</td><td colspan="2" class="fr-period-value"><select id="fee-report-year">'+yearOptions+'</select></td></tr>');
  html.push('<tr class="fr-section"><td colspan="6">STUDENTS</td></tr>');
  for(const label of ["Total students","New students this month","New subjects this month","Total subjects (Math + English)","Students with 1 subject / 2 subjects","Half-month students","Fee-free students"]) html.push(line(label,val(label,4)));
  html.push('<tr class="fr-section"><td colspan="6">MONEY (BDT)</td></tr>');
@@ -780,8 +811,9 @@ function feeReportExcelView(rows){
  html.push(line("GRAND TOTAL incl. advance received (incl. VAT)",val("GRAND TOTAL incl. advance received (incl. VAT)",4),"fr-total"));
  html.push('<tr class="fr-signature-lines"><td colspan="2">_________________________</td><td colspan="2">_________________________</td><td colspan="2">_________________________</td></tr>');
  html.push('<tr class="fr-signature-labels"><td colspan="2">Checked by</td><td colspan="2">Prepared by</td><td colspan="2">Approved by</td></tr>');
- return '<section class="fee-report-excel" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>Monthly Fee Report</h2><small>Source: Excel Report sheet · original workbook layout</small></div><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div><div class="fee-report-page"><table class="fee-report-sheet"><colgroup><col><col><col><col><col><col></colgroup><tbody>'+html.join("")+'</tbody></table></div><p class="fee-report-note">Choose “Save as PDF” in the print dialog.</p></section>';
+ return '<section class="fee-report-excel" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>Monthly Fee Report</h2><small>Source: Excel Report layout · calculated from original fee records</small></div><div class="fee-period-pickers"><label>Month<select id="fee-report-month">'+monthOptions+'</select></label><label>Year<select id="fee-report-year">'+yearOptions+'</select></label><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div></div><div class="fee-report-page"><table class="fee-report-sheet"><colgroup><col><col><col><col><col><col></colgroup><tbody>'+html.join("")+'</tbody></table></div><p class="fee-report-note">Choose “Save as PDF” in the print dialog.</p></section>';
 }
+
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 function renderSheet(d){const target=$("#sheet-content");if(!target)return;const rows=cleanRows(d.rows);const n=normalize(rows);const kv=keyValueView(rows);let html="";if(d.book==="fees"&&d.sheet==="Daily Collection"){html=dailyCollectionView(state.cache["fees|Fee Payments"]?.rows||rows,state.cache["fees|No ID Students"]?.rows||[])}else if(d.book==="fees"&&d.sheet==="Report"){html=feeReportExcelView(d.rows)}else if(d.book==="fees"&&d.sheet==="Fee Tracker"){html=feeTrackerView(rows)}else if(d.book==="employees"&&d.sheet==="Daily Attendance"){html=dailyAttendanceView(rows)}else if(d.book==="employees"&&d.sheet==="Monthly Report"){html=monthlySalaryReportView(rows,d.attendanceSummary||[],state.cache["finance|Expenses"]?.rows||[])}else if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){const sourceRows=d.sheet==="New Students"?(state.cache["students|Student Profile"]?.rows||rows):rows;html=scheduleListView(sourceRows,d.sheet)}else if(d.book==="students"&&d.sheet==="Student Profile"){html=studentProfileView(rows,state.cache["students|Student History"]?.rows||[],state.cache["fees|Fee Tracker"]?.rows||[])||cardRecords(n,d.book,d.sheet)}else if(d.sheet==="Dashboard"||d.sheet==="Report"||n.records.length===0){html=kv||cardRecords(n,d.book,d.sheet)}else{html=cardRecords(n,d.book,d.sheet)}target.innerHTML=html;if(d.book==="fees"&&d.sheet==="Daily Collection"){bindDailyCollection();return}if(d.book==="fees"&&d.sheet==="Report"){bindFeeManagementReport();return}if(d.book==="fees"&&d.sheet==="Fee Tracker"){bindFeeTracker();return}if(d.book==="students"&&(d.sheet==="Class Schedule"||d.sheet==="New Students")){bindScheduleSearch();return}if(d.book==="students"&&d.sheet==="Student Profile"){bindStudentDirectory();return}const search=$("#record-search");if(search)search.addEventListener("input",()=>{const q=search.value.toLowerCase();document.querySelectorAll(".record-card").forEach(card=>card.hidden=!card.textContent.toLowerCase().includes(q))})}
 async function loadSheet(book,sheet){state.activeSheet=sheet;const pageTitle=$("#section-page-name");if(pageTitle)pageTitle.textContent=sheet;saveView();const target=$("#sheet-content");if(!target)return;target.innerHTML='<div class="loading-state"><div class="spinner"></div><p>Loading '+escapeHtml(sheet)+'…</p></div>';try{let d=state.cache[book+"|"+sheet];if(!d){d=await api("/api/sheet?book="+encodeURIComponent(book)+"&sheet="+encodeURIComponent(sheet));state.cache[book+"|"+sheet]=d}if(book==="students"&&sheet==="New Students"&&!state.cache["students|Student Profile"]){state.cache["students|Student Profile"]=await api("/api/sheet?book=students&sheet="+encodeURIComponent("Student Profile"))}if(book==="students"&&sheet==="Student Profile"){for(const extra of [["students","Student History"],["fees","Fee Tracker"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}if(book==="employees"&&sheet==="Monthly Report"&&!state.cache["finance|Expenses"])state.cache["finance|Expenses"]=await api("/api/sheet?book=finance&sheet=Expenses");if(book==="fees"&&sheet==="Daily Collection"){if(!state.cache["fees|Fee Payments"])state.cache["fees|Fee Payments"]=await api("/api/sheet?book=fees&sheet=Fee%20Payments");if(!state.cache["fees|No ID Students"])state.cache["fees|No ID Students"]=await api("/api/sheet?book=fees&sheet=No%20ID%20Students");}if(book==="fees"&&sheet==="Fee Tracker"){for(const extra of [["fees","Fee Payments"],["fees","No ID Students"]]){const key=extra[0]+"|"+extra[1];if(!state.cache[key])try{state.cache[key]=await api("/api/sheet?book="+extra[0]+"&sheet="+encodeURIComponent(extra[1]))}catch{}}}d.book=book;renderSheet(d)}catch(e){target.innerHTML='<div class="empty-state compact"><h3>Could not load this section</h3><p>'+escapeHtml(e.message)+'</p></div>'}}
