@@ -7,7 +7,7 @@ const BOOKS = {
   },
   students: {
     file: "Kallyanpur_Student_History_Tracker.xlsx",
-    sheets: ["Student Profile", "Class Schedule", "New Students"]
+    sheets: ["Student Profile", "Class Schedule", "New Students", "Achievements Test"]
   },
   fees: {
     file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx",
