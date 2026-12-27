@@ -574,7 +574,7 @@ const data=cleanRows(rows);let at=-1,headers=[];
 for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("studentname")&&h.includes("classtime")&&(h.includes("classdays")||h.includes("startday"))){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
 if(at<0)return '<div class="schedule-empty">No student list is available.</div>';
 const col=(...names)=>headers.find(h=>names.includes(keyOf(h)));
-const nameCol=col("studentname"),dayCol=col("classdays","startday"),timeCol=col("classtime"),dateCol=col("classstartdate"),subjectCol=col("subject","subjects","subjectname","subjectenrolled");
+const nameCol=col("studentname"),dayCol=col("classdays","startday"),timeCol=col("classtime"),dateCol=col("classstartdate"),subjectCol=findColumn(headers,["subject"]);
 const today=currentBangladeshDate(),parts=today.split("-").map(Number);
 const cycleDate=new Date(Date.UTC(parts[0],parts[1]-1+(parts[2]>20?1:0),1));
 const targetMonth=cycleDate.getUTCMonth()+1,targetYear=cycleDate.getUTCFullYear();
