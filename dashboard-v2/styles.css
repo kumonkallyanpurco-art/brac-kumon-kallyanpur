@@ -918,3 +918,19 @@
 
 /* Achievements test history and New Students subject */
 .schedule-subject{display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;background:#edf4f7;color:#285b73;font-size:10px;font-weight:750}.achievement-wrap{background:#fff;border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:var(--shadow)}.achievement-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.achievement-head b{display:block;color:#173d55;font-size:14px}.achievement-head small{display:block;color:#8294a0;font-size:10px;margin-top:4px}.achievement-search{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;color:#78909e;min-width:210px}.achievement-search input{border:0;outline:0;width:100%;min-width:0;font-size:11px;color:#23465b}.achievement-table-scroll{overflow-x:auto}.achievement-table{width:100%;border-collapse:collapse;min-width:690px;font-size:11px}.achievement-table th{text-align:left;color:#718596;background:#f5f8fa;font-size:10px;font-weight:750;white-space:nowrap;padding:11px 10px}.achievement-table td{padding:11px 10px;border-top:1px solid var(--line);color:#35566a;white-space:nowrap}.achievement-table td b{color:#173d55}.achievement-empty{min-height:230px;display:grid;align-content:center;justify-items:center;text-align:center;padding:24px;background:#fff;border:1px dashed #d9e5eb;border-radius:15px}.achievement-empty-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#edf4f7;color:#32637b;font-size:20px}.achievement-empty h3{margin:12px 0 5px;color:#244b63;font-size:15px}.achievement-empty p{margin:0;max-width:330px;color:#8294a0;font-size:11px;line-height:1.6}.achievement-empty-result{font-size:11px;color:#8294a0}@media(max-width:600px){.achievement-wrap{padding:12px}.achievement-head{align-items:stretch;flex-direction:column}.achievement-search{min-width:0;width:100%}.achievement-table{min-width:650px}}
+
+/* Achievement test student directory with expandable per-student history */
+.achievement-student-list{display:grid;gap:8px}
+.achievement-student{border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}
+.achievement-student-trigger{width:100%;display:flex;align-items:center;gap:12px;padding:13px 14px;border:0;background:#fff;text-align:left;cursor:pointer;color:#244b63}
+.achievement-student-trigger:hover{background:#f8fbfc}
+.achievement-student-main{display:grid;gap:4px;min-width:0;flex:1}
+.achievement-student-main b{font-size:12px;color:#173d55}
+.achievement-student-main small,.achievement-history-title span{font-size:10px;color:#8294a0}
+.achievement-student-count{font-size:10px;font-weight:700;color:#32637b;background:#edf4f7;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.achievement-student-chevron{font-size:17px;color:#8294a0;transition:transform .15s}
+.achievement-student-trigger[aria-expanded="true"] .achievement-student-chevron{transform:rotate(180deg)}
+.achievement-student-history{padding:12px 14px 14px;border-top:1px solid var(--line);background:#fbfdfe}
+.achievement-history-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.achievement-history-title b{font-size:11px;color:#173d55}
+@media(max-width:600px){.achievement-student-trigger{padding:12px 10px;gap:8px}.achievement-student-history{padding:10px}.achievement-history-title{align-items:flex-start;flex-direction:column;gap:3px}.achievement-table{min-width:510px}}
