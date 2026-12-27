@@ -759,7 +759,7 @@ function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
- const fmt=value=>{if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\\d[\\d,]*(\\.\\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
+ const fmt=value=>{if(value===null||value===undefined||value==="")return "—";if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\\d[\\d,]*(\\.\\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
  const period=state.period;
  const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
@@ -768,7 +768,7 @@ function feeReportExcelView(rows){
  const cashReceived=feePaymentPeriodTotals(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  const dynamic=!!(calculated&&collections);
  const title=dynamic?"Monthly Fee Report – "+monthName(period.month)+" "+period.year:(cell(rowFor("Monthly Fee Report"),0)||"Monthly Fee Report");
- const printDate=cell(rowFor("Printed on:"),0)||"";
+ const printDate=dynamic?"Printed on: "+new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"short",year:"numeric"}).format(new Date()).replace(/ /g,"-"):(cell(rowFor("Printed on:"),0)||"");
  const month=dynamic?monthName(period.month):cell(rowFor("Select Month"),1),year=dynamic?String(period.year):cell(rowFor("Select Month"),4);
  const dynamicValues={
   "Total students":[undefined,undefined,undefined,undefined,calculated?.totalStudents],
@@ -792,7 +792,7 @@ function feeReportExcelView(rows){
   "+ Advance received this month":[undefined,undefined,undefined,undefined,advanceReceived?.total],
   "GRAND TOTAL incl. advance received (incl. VAT)":[undefined,undefined,undefined,undefined,(calculated?calculated.totalWithVat+(advanceReceived?.total||0):undefined)]
  };
- const val=(label,index)=>{const values=dynamicValues[label];if(dynamic&&values&&values[index]!==undefined)return fmt(values[index]);return fmt(cell(rowFor(label),index))};
+ const val=(label,index)=>{const values=dynamicValues[label];if(dynamic&&values)return fmt(values[index]);return fmt(cell(rowFor(label),index))};
  const labelCell=(label,cls="")=>'<td colspan="4" class="fr-label '+cls+'">'+escapeHtml(label)+'</td>';
  const valueCell=(value,cls="")=>'<td colspan="2" class="fr-value '+cls+'">'+value+'</td>';
  const line=(label,value,cls="")=>'<tr class="fr-line '+cls+'">'+labelCell(label)+valueCell(value)+'</tr>';
