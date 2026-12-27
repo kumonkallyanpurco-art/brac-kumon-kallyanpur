@@ -888,3 +888,30 @@
 .fee-status-card.paid{border-left:4px solid #32866e}.fee-status-card.unpaid{border-left:4px solid #c47a57}
 .fee-status-card:hover{background:#f8fbfc;box-shadow:0 4px 16px rgba(37,74,94,.07)}
 @media(max-width:700px){.fee-redesign .fee-period-pickers{width:100%}.fee-period-pickers label{flex:1}.fee-period-pickers select{width:100%;min-width:0}.fee-redesign-kpis{grid-template-columns:1fr;gap:9px}.fee-redesign-kpi{min-height:0;padding:15px}.fee-redesign-kpi strong{font-size:23px}.fee-redesign-secondary,.fee-redesign-status{grid-template-columns:1fr;gap:9px}}
+
+
+/* Fee KPI mobile layout refinement */
+.fee-redesign .fee-kpi-group-title{display:flex;align-items:center;gap:10px;margin:22px 0 8px;color:#234b62;font-size:12px;font-weight:850;letter-spacing:.02em}
+.fee-redesign .fee-kpi-group-title:after{content:"";height:1px;flex:1;background:#e5edf1}
+.fee-redesign-kpis{align-items:stretch}
+.fee-redesign-kpi{min-width:0;justify-content:center;overflow:hidden}
+.fee-redesign-kpi strong{max-width:100%;overflow-wrap:anywhere;line-height:1.15}
+@media(max-width:700px){
+ .fee-redesign .fee-simple-header{align-items:flex-start;flex-direction:column;gap:12px}
+ .fee-redesign .fee-period-pickers{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px}
+ .fee-redesign .fee-period-pickers label{min-width:0}
+ .fee-redesign .fee-period-pickers select{width:100%;min-width:0;height:42px}
+ .fee-redesign .fee-kpi-group-title{margin:18px 0 8px;font-size:11px}
+ .fee-redesign-kpis{grid-template-columns:minmax(0,1fr);gap:8px;margin:9px 0 14px}
+ .fee-redesign-kpi{min-height:94px;padding:14px 15px;gap:6px;border-radius:12px}
+ .fee-redesign-kpi span{font-size:11px}
+ .fee-redesign-kpi strong{font-size:21px;letter-spacing:-.35px}
+ .fee-redesign-kpi small{font-size:9px;line-height:1.4}
+ .fee-redesign-secondary{grid-template-columns:minmax(0,1fr);gap:8px}
+ .fee-redesign-info{padding:13px 14px}
+ .fee-redesign-info strong{font-size:16px}
+ .fee-redesign-status{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .fee-status-card{padding:13px;min-width:0}
+ .fee-status-card strong{font-size:24px}
+ .fee-simple-footnote{font-size:9px;line-height:1.55}
+}
