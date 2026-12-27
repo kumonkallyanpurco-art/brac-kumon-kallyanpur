@@ -837,3 +837,32 @@
  .fee-report-sheet td{padding:4px 6px!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .fee-report-sheet .fr-signature-lines td{height:48px!important}
 }
+/* Simple Fee Tracker demo: three clear totals, one student list, optional details */
+.fee-simple-page{width:100%;max-width:1180px;margin:0 auto;color:#234b62}
+.fee-simple-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:2px 0 18px}
+.fee-simple-header .eyebrow{margin:0 0 5px;color:#e31b34;font-size:9px;font-weight:850;letter-spacing:.12em}
+.fee-simple-header h2{margin:0 0 4px;color:#173e56;font-size:22px;letter-spacing:-.035em}
+.fee-simple-header small{color:#8798a3;font-size:10px}
+.fee-simple-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.fee-simple-card{display:flex;min-width:0;flex-direction:column;gap:8px;padding:19px;border:1px solid #e3ebef;border-radius:15px;background:#fff;box-shadow:0 4px 16px rgba(24,59,80,.035)}
+.fee-simple-card span{color:#647f8e;font-size:11px;font-weight:800}
+.fee-simple-card strong{color:#1d4c65;font-size:clamp(22px,2.6vw,29px);font-weight:850;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fee-simple-card small{color:#91a1aa;font-size:9px;line-height:1.5}
+.fee-simple-card.collected{border-top:3px solid #27876b}.fee-simple-card.due{border-top:3px solid #d69a38}.fee-simple-card.billed{border-top:3px solid #17649a}
+.fee-simple-students{padding:18px;border:1px solid #e4ebef;border-radius:15px;background:#fff;box-shadow:0 4px 16px rgba(24,59,80,.025)}
+.fee-simple-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
+.fee-simple-section-head h3{margin:0 0 4px;color:#244b62;font-size:15px}.fee-simple-section-head small{color:#91a1aa;font-size:9px}
+.fee-simple-section-head input{width:min(100%,250px);height:37px;padding:0 11px;border:1px solid #dce6eb;border-radius:9px;background:#fff;color:#284c60;font:inherit;font-size:10px;outline:none}
+.fee-simple-section-head input:focus{border-color:#7aa8bc;box-shadow:0 0 0 3px rgba(71,135,163,.1)}
+.fee-simple-table-wrap{width:100%;overflow:auto;border:1px solid #e7edf0;border-radius:10px}
+.fee-simple-table{width:100%;min-width:740px;border-collapse:collapse;text-align:left;font-size:10px}
+.fee-simple-table th{padding:12px 11px;background:#f5f8fa;color:#6b8492;font-size:9px;font-weight:800;white-space:nowrap;border-bottom:1px solid #e7edf0}
+.fee-simple-table td{padding:11px;border-bottom:1px solid #edf1f3;color:#526d7c;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fee-simple-table tbody tr:last-child td{border-bottom:0}.fee-simple-table tbody tr:hover{background:#f8fbfc}.fee-simple-table tbody tr[hidden]{display:none}
+.fee-simple-table td b{color:#294f64;font-weight:750}.fee-simple-index{display:inline-block;width:25px;color:#9aabb4;font-size:9px}
+.fee-simple-paid{color:#24765e!important;font-weight:750}.fee-simple-due{color:#a86e24!important;font-weight:750}
+.fee-simple-details{margin-top:14px;padding:14px 16px;border:1px solid #e5ebef;border-radius:12px;background:#fbfcfd}
+.fee-simple-details summary{color:#31596e;font-size:11px;font-weight:800;cursor:pointer}.fee-simple-details-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.fee-simple-details-grid>div{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #e9eef1;border-radius:9px;background:#fff}.fee-simple-details-grid span{color:#8798a3;font-size:9px}.fee-simple-details-grid b{color:#31566d;font-size:13px;font-variant-numeric:tabular-nums}
+.fee-simple-footnote{margin:10px 2px;color:#91a1aa;font-size:9px;line-height:1.5}
+@media(max-width:700px){.fee-simple-summary{grid-template-columns:1fr;gap:9px}.fee-simple-card{padding:15px}.fee-simple-card strong{font-size:24px}.fee-simple-section-head{align-items:stretch;flex-direction:column}.fee-simple-section-head input{width:100%;box-sizing:border-box}.fee-simple-students{padding:12px}.fee-simple-details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fee-simple-header h2{font-size:19px}}
