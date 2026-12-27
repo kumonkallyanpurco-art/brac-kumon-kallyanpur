@@ -661,7 +661,7 @@ function feeTrackerView(rows){
 function bindFeeTracker(){
 const paymentSearch=$("#fee-payment-search"),paymentRows=$("#fee-payment-rows"),paymentEmpty=$("#fee-payment-empty");if(paymentSearch&&paymentRows)paymentSearch.addEventListener("input",()=>{const q=paymentSearch.value.trim().toLowerCase();let count=0;paymentRows.querySelectorAll("tr").forEach(row=>{const show=row.dataset.search.includes(q);row.hidden=!show;if(show)count++});if(paymentEmpty)paymentEmpty.hidden=count!==0});
 const monthPicker=$("#fee-period-month"),yearPicker=$("#fee-period-year");
-const changePeriod=()=>{state.period.month=Number(monthPicker?.value)||state.period.month;state.period.year=Number(yearPicker?.value)||state.period.year;state.feeStudentTab="";const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)};
+const changePeriod=()=>{state.period.month=Number(monthPicker?.value)||state.period.month;state.period.year=Number(yearPicker?.value)||state.period.year;state.feeStudentTab="";updatePeriodSelectors();renderKpis();const d=state.cache["fees|Fee Tracker"];if(d)renderSheet(d)};
 if(monthPicker)monthPicker.addEventListener("change",changePeriod);
 if(yearPicker)yearPicker.addEventListener("change",changePeriod);
 const search=$("#fee-search"),list=$("#fee-student-list"),empty=$("#fee-no-results");if(list&&search)search.addEventListener("input",()=>{const q=search.value.trim().toLowerCase();let count=0;list.querySelectorAll(".fee-student-card").forEach(card=>{const show=card.dataset.search.includes(q);card.hidden=!show;if(show)count++});if(empty)empty.hidden=count!==0});
