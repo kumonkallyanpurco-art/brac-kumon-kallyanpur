@@ -866,3 +866,25 @@
 .fee-simple-details-grid>div{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid #e9eef1;border-radius:9px;background:#fff}.fee-simple-details-grid span{color:#8798a3;font-size:9px}.fee-simple-details-grid b{color:#31566d;font-size:13px;font-variant-numeric:tabular-nums}
 .fee-simple-footnote{margin:10px 2px;color:#91a1aa;font-size:9px;line-height:1.5}
 @media(max-width:700px){.fee-simple-summary{grid-template-columns:1fr;gap:9px}.fee-simple-card{padding:15px}.fee-simple-card strong{font-size:24px}.fee-simple-section-head{align-items:stretch;flex-direction:column}.fee-simple-section-head input{width:100%;box-sizing:border-box}.fee-simple-students{padding:12px}.fee-simple-details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fee-simple-header h2{font-size:19px}}
+
+
+/* Fee Tracker simplified KPI redesign */
+.fee-redesign .fee-period-pickers{display:flex;gap:10px;align-items:center}
+.fee-period-pickers label{display:flex;flex-direction:column;gap:5px;color:#718692;font-size:10px;font-weight:700}
+.fee-period-pickers select{min-width:118px;height:38px;padding:0 10px;border:1px solid #dce6eb;border-radius:9px;background:#fff;color:#294f64;font:inherit;font-size:11px}
+.fee-redesign-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+.fee-redesign-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:130px;padding:19px;border:1px solid #e5edf1;border-radius:14px;background:#fff;text-align:left;cursor:default}
+.fee-redesign-kpi span,.fee-redesign-info span,.fee-status-card span{color:#627d8c;font-size:12px;font-weight:750}
+.fee-redesign-kpi strong{color:#244b62;font-size:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.fee-redesign-kpi small,.fee-status-card small{color:#8b9ca6;font-size:10px}
+.fee-kpi-month{border-top:3px solid #397da0}.fee-kpi-enroll{border-top:3px solid #c58b3d}.fee-kpi-income{border-top:3px solid #32866e}
+.fee-redesign-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:14px}
+.fee-redesign-info{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 17px;border:1px solid #e6edf0;border-radius:12px;background:#f9fbfc}
+.fee-redesign-info strong{color:#31596e;font-size:18px;font-variant-numeric:tabular-nums}
+.fee-redesign-info.advance{background:#fffaf2;border-color:#f0e5d2}
+.fee-redesign-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.fee-status-card{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:17px;border:1px solid #e4ecef;border-radius:13px;background:#fff;text-align:left;cursor:pointer}
+.fee-status-card strong{font-size:28px;color:#31596e;font-variant-numeric:tabular-nums}
+.fee-status-card.paid{border-left:4px solid #32866e}.fee-status-card.unpaid{border-left:4px solid #c47a57}
+.fee-status-card:hover{background:#f8fbfc;box-shadow:0 4px 16px rgba(37,74,94,.07)}
+@media(max-width:700px){.fee-redesign .fee-period-pickers{width:100%}.fee-period-pickers label{flex:1}.fee-period-pickers select{width:100%;min-width:0}.fee-redesign-kpis{grid-template-columns:1fr;gap:9px}.fee-redesign-kpi{min-height:0;padding:15px}.fee-redesign-kpi strong{font-size:23px}.fee-redesign-secondary,.fee-redesign-status{grid-template-columns:1fr;gap:9px}}
