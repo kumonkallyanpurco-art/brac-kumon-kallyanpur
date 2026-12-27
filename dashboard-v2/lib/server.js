@@ -124,18 +124,3 @@ export async function readSheet(req,book,sheet){
  }
  return {rows,attendanceSummary,range:ws["!ref"]};
 }
-
-export async function readFormulaAudit(book,sheet,maxRow=100){
- await readSheet({},book,sheet);
- const wb=workbookMemo.get(book)?.wb;
- if(!wb)throw new Error("Workbook cache unavailable.");
- const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===sheet.trim().toLowerCase());
- const ws=actual?wb.Sheets[actual]:null;
- if(!ws)throw new Error("Sheet not found.");
- const cells=[];
- for(const [address,cell] of Object.entries(ws)){
-  if(address.startsWith("!"))continue;
-  if(cell&&cell.f&&Number(address.match(/\\d+$/)?.[0]||999999)<=maxRow)cells.push({address,formula:cell.f,value:cell.v??null,type:cell.t??null});
- }
- return {sheet,range:ws["!ref"]||"",formulaCount:cells.length,cells:cells.slice(0,600)};
-}
