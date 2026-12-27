@@ -662,12 +662,13 @@ function feeTrackerView(rows){
  const headers=data[headerAt].map(x=>String(x||"").trim());
  const col=(...names)=>{const wanted=names.map(norm);return headers.findIndex(h=>wanted.includes(norm(h)))};
  const c={id:col("Student ID"),name:col("Student Name"),subject:col("Subject (this month)"),fee:col("Fee Due (incl. VAT)"),paid:col("Paid"),due:col("Balance"),status:col("Status"),advance:col("Advance Paid (this month, for later months)"),enrollment:col("Enrollment Fee Paid (this month / Paid)")};
- const records=data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),state.period);
+ const records=calculated?.studentDetails||data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\\d{8,}$/.test(r.id.replace(/\\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
  const paymentStatus=r=>{const st=r.status.toLowerCase();if(/^paid$/.test(st))return "Paid";if(/partial/.test(st))return "Partial";if(/unpaid|due/.test(st))return "Unpaid";if(r.paid!==null&&r.fee!==null&&r.paid>=r.fee)return "Paid";if(r.paid!==null&&r.paid>0&&r.due!==null&&r.due>0)return "Partial";if(r.fee!==null&&r.paid!==null&&r.paid<=0&&r.fee>0)return "Unpaid";return "Other"};
  const status=state.feeStudentTab||"";
  const sourceMonth=(()=>{for(let i=0;i<Math.min(12,data.length);i++){const j=data[i].findIndex(v=>norm(v)==="selectmonth");if(j>=0)return {month:String(data[i][j+1]||""),year:Number(data[i][j+3])}}return {month:"",year:0}})();
  const selectedMonth={month:monthName(state.period.month),year:String(state.period.year)};
- const sourcePeriodMatches=norm(sourceMonth.month)===norm(selectedMonth.month)&&sourceMonth.year===state.period.year;
+ const sourcePeriodMatches=!!calculated||(norm(sourceMonth.month)===norm(selectedMonth.month)&&sourceMonth.year===state.period.year);
  const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),state.period);
  const monthlyIncl=collected?collected.monthly:null;
  const enrollIncl=collected?collected.enrollment:null;
@@ -676,7 +677,7 @@ function feeTrackerView(rows){
  const totalIncomeIncl=collected?collected.monthly+collected.enrollment:null;
  const totalIncomeExVat=collected?collected.monthlyExcl+collected.enrollmentExcl:null;
  const totalVat=collected?(collected.monthly-collected.monthlyExcl)+(collected.enrollment-collected.enrollmentExcl):null;
- const advAll=advanceForSelectedMonth(rowsOf("fees|Advance Summary"),state.period);
+ const advAll=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),state.period);
  const counts={Paid:0,Partial:0,Unpaid:0};records.forEach(r=>{const st=paymentStatus(r);if(counts[st]!==undefined)counts[st]++});
  if(status){
   const shown=records.filter(r=>status==="All"?true:paymentStatus(r)===status);
