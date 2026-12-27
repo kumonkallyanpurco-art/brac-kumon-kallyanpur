@@ -39,7 +39,7 @@ export default {
    if(url.pathname==="/api/sheet"){
     const key=url.searchParams.get("book"),sheet=url.searchParams.get("sheet"),cfg=BOOKS[key];
     if(!cfg||!cfg.sheets.includes(sheet))return reply({error:"Section not available."},404);
-    try{const token=await getDropboxToken(env);const {wb}=await readBook(token,key);const data=getSheetData(wb,sheet);if(!data)return reply({error:"The requested sheet was not found in the source workbook."},404);return reply({book:key,sheet:data.name,rows:data.rows,range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"})}catch(e){return reply({error:e.message||"Unable to load Excel data."},502)}
+    try{const token=await getDropboxToken(env);const {wb}=await readBook(token,key);const data=getSheetData(wb,sheet);if(!data&&key==="students"&&sheet==="Achievements Test")return reply({book:key,sheet,rows:[["Date","Student Name","Student ID","Subject","Test Level","Achieve Level"]],range:"",updatedAt:new Date().toISOString(),source:"Admin-maintained achievement test history"});if(!data)return reply({error:"The requested sheet was not found in the source workbook."},404);return reply({book:key,sheet:data.name,rows:data.rows,range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"})}catch(e){return reply({error:e.message||"Unable to load Excel data."},502)}
    }
    return reply({error:"Not found."},404)
   }
