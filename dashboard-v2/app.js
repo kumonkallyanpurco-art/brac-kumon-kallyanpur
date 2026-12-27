@@ -282,7 +282,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const index=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;
   return index?m[2]+"-"+String(index).padStart(2,"0"):"";
  };
- const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),charged:monthKey(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
+ const validChanges=changes.records.map((r,i)=>({id:String(r[cc.id]||"").trim(),subject:String(r[cc.subject]||"").trim(),previous:String(r[cc.previous]||"").trim(),charged:monthKey(r[cc.charged]),order:i})).filter(r=>r.id&&r.subject&&r.charged);
  let monthlyExcl=0,monthlyVat=0,monthlyIncl=0,subjects=0,studentsBilled=0,totalStudents=0,newStudents=0,newSubjects=0,halfMonthStudents=0,feeFreeStudents=0,oneSubjectStudents=0,twoSubjectStudents=0;const studentDetailsBase=[];
  for(const student of students.records){
   const id=String(student[sc.id]||"").trim();
@@ -306,6 +306,11 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   const rate=ratesFor[subjectCount+"-"+(half?"half":"full")];
   monthlyExcl+=rate.excl;monthlyVat+=rate.vat;monthlyIncl+=rate.incl;
   subjects+=subjectCount;studentsBilled++;if(isNew)newSubjects+=subjectCount;if(half)halfMonthStudents++;if(subjectCount===1)oneSubjectStudents++;else twoSubjectStudents++;studentDetailsBase.push({id,name:String(student[sc.name]||""),subject,fee:rate.incl});
+ }
+ for(const change of validChanges.filter(c=>c.charged===periodKey)){
+  const oldCount=change.previous.toLowerCase()==="both"?2:change.previous?1:0;
+  const newCount=change.subject.toLowerCase()==="both"?2:1;
+  newSubjects+=newCount-oldCount;
  }
  let enrollmentExcl=0,enrollmentVat=0;
  for(const payment of payments.records){
