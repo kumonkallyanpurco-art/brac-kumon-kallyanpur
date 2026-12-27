@@ -452,7 +452,7 @@ function advanceAdjustedForPeriod(paymentRows,noIdRows,period){
  if(!monthCol||!yearCol||!typeCol||!amountCol||!timingCol)return null;
  const month=monthName(period.month).toLowerCase();let total=0;
  for(const p of payments.records)if(String(p[monthCol]||"").trim().toLowerCase()===month&&Number(p[yearCol])===period.year&&String(p[timingCol]||"").trim().toLowerCase()==="advance")total+=number(p[amountCol])||0;
- for(const p of noIdPaymentRecords(noIdRows)){const m=String(p.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);if(m&&m[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(m[2])===period.year&&String(p.timing||"").trim().toLowerCase()==="advance")total+=p.amount||0;}
+ for(const p of noIdPaymentRecords(noIdRows)){const m=String(p.feeMonth||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);if(m&&m[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(m[2])===period.year&&String(p.timing||"").trim().toLowerCase()==="advance")total+=p.amount||0;}
  return total;
 }
 function advanceReceivedThisMonth(paymentRows,noIdRows,period){
