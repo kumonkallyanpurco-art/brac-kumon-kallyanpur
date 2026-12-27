@@ -356,7 +356,7 @@ function feePaymentPeriodTotals(paymentRows,noIdRows,period){
  const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT)\nincl. VAT"]);
  const h=table.headers,records=table.records;
  const c={date:findColumn(h,["paymentdate"]),id:findColumn(h,["studentid"]),type:findColumn(h,["feetype"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"]),vat:h.find(x=>keyOf(x)==="vatauto"),method:findColumn(h,["method"])};
- const matchDate=v=>{const d=dateIso(v);return d&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
+ const matchDate=v=>{const d=dateIso(v);return d&&d<=currentBangladeshDate()&&period&&Number(d.slice(0,4))===period.year&&Number(d.slice(5,7))===period.month};
  const matchFee=(m,y)=>period&&String(m||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&Number(y)===period.year;
  const totals={collected:0,paidForPeriod:0,monthlyFeePaid:0,paidWithoutVat:0,vatPaid:0,cash:0,bank:0,online:0,other:0,receipts:0,paidStudents:0};
  const paidIds=new Set();
@@ -742,7 +742,12 @@ function feeManagementReportView(rows){
  const body=data.map((r,i)=>'<tr>'+r.map((cell,j)=>'<td class="'+(j===0?"report-label":"")+'">'+escapeHtml(cell)+'</td>').join("")+'</tr>').join("");
  return '<section class="fee-excel-report" id="fee-excel-report"><div class="fee-report-toolbar"><div><p class="eyebrow">FEE MANAGEMENT</p><h2>'+escapeHtml(title)+'</h2><small>Excel Report · VAT included as shown in source workbook</small></div><button type="button" class="primary-button" id="fee-report-pdf">Download PDF</button></div><div class="fee-report-sheet-wrap"><table class="fee-report-sheet"><tbody>'+body+'</tbody></table></div><p class="fee-report-note">To save as PDF, choose “Save as PDF” in the print dialog.</p></section>';
 }
-function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
+function bindFeeManagementReport(){
+ const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print());
+ const month=$("#fee-report-month"),year=$("#fee-report-year");
+ const change=()=>{if(month)state.period.month=Number(month.value)||state.period.month;if(year)state.period.year=Number(year.value)||state.period.year;state.feeStudentTab="";updatePeriodSelectors();renderKpis();renderCollectionInsight();const d=state.cache["fees|Report"];if(d)renderSheet(d)};
+ if(month)month.addEventListener("change",change);if(year)year.addEventListener("change",change);
+}
 function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
@@ -759,13 +764,13 @@ function feeReportExcelView(rows){
  const printDate=cell(rowFor("Printed on:"),0)||"";
  const month=dynamic?monthName(period.month):cell(rowFor("Select Month"),1),year=dynamic?String(period.year):cell(rowFor("Select Month"),4);
  const dynamicValues={
-  "Total students":[calculated?.totalStudents],
-  "New students this month":[calculated?.newStudents],
-  "New subjects this month":[calculated?.newSubjects],
-  "Total subjects (Math + English)":[calculated?.subjects],
-  "Students with 1 subject / 2 subjects":[calculated?calculated.oneSubjectStudents+" / "+calculated.twoSubjectStudents:undefined],
-  "Half-month students":[calculated?.halfMonthStudents],
-  "Fee-free students":[calculated?.feeFreeStudents],
+  "Total students":[undefined,undefined,undefined,undefined,calculated?.totalStudents],
+  "New students this month":[undefined,undefined,undefined,undefined,calculated?.newStudents],
+  "New subjects this month":[undefined,undefined,undefined,undefined,calculated?.newSubjects],
+  "Total subjects (Math + English)":[undefined,undefined,undefined,undefined,calculated?.subjects],
+  "Students with 1 subject / 2 subjects":[undefined,undefined,undefined,undefined,calculated?calculated.oneSubjectStudents+" / "+calculated.twoSubjectStudents:undefined],
+  "Half-month students":[undefined,undefined,undefined,undefined,calculated?.halfMonthStudents],
+  "Fee-free students":[undefined,undefined,undefined,undefined,calculated?.feeFreeStudents],
   "Monthly Fee (due this month)":[calculated?.monthlyExcl,calculated?.monthlyVat,calculated?.monthlyFee],
   "Enrollment Fee (received this month)":[calculated?.enrollmentExcl,calculated?.enrollmentVat,calculated?.enrollmentFee],
   "TOTAL":[calculated?.incomeWithoutVat,calculated?.vat,calculated?.totalWithVat],
@@ -792,7 +797,7 @@ function feeReportExcelView(rows){
  html.push('<tr class="fr-title"><td colspan="6">BRAC Kumon Kallyanpur Center</td></tr>');
  html.push('<tr class="fr-subtitle"><td colspan="6">'+escapeHtml(title)+'</td></tr>');
  html.push('<tr class="fr-printed"><td colspan="6">'+escapeHtml(printDate)+'</td></tr>');
- html.push('<tr class="fr-period"><td class="fr-period-label">Select Month</td><td colspan="2" class="fr-period-value"><select id="fee-report-month">'+monthOptions+'</select></td><td class="fr-period-label">Year</td><td colspan="2" class="fr-period-value"><select id="fee-report-year">'+yearOptions+'</select></td></tr>');
+ html.push('<tr class="fr-period"><td class="fr-period-label">Select Month</td><td colspan="2" class="fr-period-value">'+escapeHtml(month)+'</td><td class="fr-period-label">Year</td><td colspan="2" class="fr-period-value">'+escapeHtml(year)+'</td></tr>');
  html.push('<tr class="fr-section"><td colspan="6">STUDENTS</td></tr>');
  for(const label of ["Total students","New students this month","New subjects this month","Total subjects (Math + English)","Students with 1 subject / 2 subjects","Half-month students","Fee-free students"]) html.push(line(label,val(label,4)));
  html.push('<tr class="fr-section"><td colspan="6">MONEY (BDT)</td></tr>');
