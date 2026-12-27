@@ -258,7 +258,7 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
  const sc={id:col(students.headers,["studentid"]),name:col(students.headers,["studentname"]),subject:col(students.headers,["subject"]),start:col(students.headers,["classstartdate"]),status:col(students.headers,["status"]),stop:col(students.headers,["stopbillingfrom"]),noFee:col(students.headers,["nofee"])};
  const pc={date:col(payments.headers,["paymentdate"]),type:col(payments.headers,["feetype"]),month:col(payments.headers,["feefor"]),year:col(payments.headers,["feeforyear"]),amount:col(payments.headers,["amountbdtinclvat"]),excl:col(payments.headers,["amountexclvatauto"]),vat:payments.headers.find(h=>keyOf(h)==="vatauto")};
  const nc={month:col(noIds.headers,["feemonthauto"]),excl:col(noIds.headers,["amountexclvatauto"]),vat:noIds.headers.find(h=>keyOf(h)==="vatauto")};
- const cc={id:col(changes.headers,["studentid"]),subject:col(changes.headers,["newsubject"]),charged:col(changes.headers,["chargedfrom"])};
+ const cc={id:col(changes.headers,["studentid"]),subject:col(changes.headers,["newsubject"]),previous:col(changes.headers,["previoussubject"]),charged:col(changes.headers,["chargedfrom"])};
  const rc={item:col(rates.headers,["item"]),excl:col(rates.headers,["amountexclvatbdt"]),vat:rates.headers.find(h=>keyOf(h)==="vatbdt"),incl:col(rates.headers,["amountinclvatbdt"])};
  if(Object.values(sc).some(v=>!v)||Object.values(pc).some(v=>!v)||Object.values(nc).some(v=>!v)||Object.values(rc).some(v=>!v))return null;
  const rateMap=new Map(rates.records.map(r=>[keyOf(r[rc.item]),{excl:number(r[rc.excl])||0,vat:number(r[rc.vat])||0,incl:number(r[rc.incl])||0}]));
@@ -319,6 +319,8 @@ function feeTrackerFormulaSummary(studentRows,paymentRows,noIdRows,subjectRows,r
   enrollmentExcl+=number(noId[nc.excl])||0;
   enrollmentVat+=number(noId[nc.vat])||0;
  }
+ const subjectCountFor=value=>String(value||"").trim().toLowerCase()==="both"?2:1;
+ for(const change of changes.records){if(monthKey(change[cc.charged])!==periodKey)continue;newSubjects+=Math.max(0,subjectCountFor(change[cc.subject])-subjectCountFor(change[cc.previous]));}
  const paidById=new Map(),enrollmentPaidById=new Map();
  for(const payment of payments.records){const paidDate=dateIso(payment[pc.date]);if(!paidDate||paidDate>currentBangladeshDate()||String(payment[pc.month]||"").trim().toLowerCase()!==month||Number(payment[pc.year])!==period.year)continue;const id=String(payment[findColumn(payments.headers,["studentid"])]||"").trim();if(!id)continue;const amount=number(payment[pc.amount])||0,type=String(payment[pc.type]||"").trim().toLowerCase();if(type==="monthly fee")paidById.set(id,(paidById.get(id)||0)+amount);else if(type==="enrollment fee")enrollmentPaidById.set(id,(enrollmentPaidById.get(id)||0)+amount);}
  const studentDetails=studentDetailsBase.map(s=>{const paid=paidById.get(s.id)||0;const due=Math.max(0,s.fee-paid);return {...s,paid,due,enrollmentPaid:enrollmentPaidById.get(s.id)||0,status:paid>=s.fee?"Paid":paid>0?"Partial":"Unpaid"};});
