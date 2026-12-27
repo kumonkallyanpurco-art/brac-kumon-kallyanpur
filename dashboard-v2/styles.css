@@ -872,7 +872,7 @@
 .fee-redesign .fee-period-pickers{display:flex;gap:10px;align-items:center}
 .fee-period-pickers label{display:flex;flex-direction:column;gap:5px;color:#718692;font-size:10px;font-weight:700}
 .fee-period-pickers select{min-width:118px;height:38px;padding:0 10px;border:1px solid #dce6eb;border-radius:9px;background:#fff;color:#294f64;font:inherit;font-size:11px}
-.fee-redesign-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 12px}
+.fee-redesign-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0 12px}
 .fee-redesign-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:130px;padding:19px;border:1px solid #e5edf1;border-radius:14px;background:#fff;text-align:left;cursor:default}
 .fee-redesign-kpi span,.fee-redesign-info span,.fee-status-card span{color:#627d8c;font-size:12px;font-weight:750}
 .fee-redesign-kpi strong{color:#244b62;font-size:26px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
