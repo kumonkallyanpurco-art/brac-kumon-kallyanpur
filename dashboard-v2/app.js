@@ -548,7 +548,7 @@ const idCol=headers.find(h=>["studentid","id"].includes(keyOf(h)));
 const statusCol=findColumn(headers,["status"]);
 const records=data.slice(headerAt+1).map(row=>Object.fromEntries(headers.map((h,i)=>[h,String(row[i]||"").trim()]).filter(([h,v])=>h&&v))).filter(r=>r[nameCol]&&!/^(total|grand total|active students|student name)$/i.test(r[nameCol]));
 if(!records.length)return '<div class="empty-state compact"><h3>No student records found</h3><p>Check the Student Profile sheet data.</p></div>';
-return '<div class="student-directory-head"><div><b>Student Directory</b><small>'+records.length.toLocaleString("en-US")+' students</small></div><label class="student-search-wrap"><span>⌕</span><input id="student-search" type="search" placeholder="Search student name…" autocomplete="off"></label></div><div class="student-list" id="student-list">'+records.map((r,i)=>{const status=statusCol?r[statusCol]:"";return '<button type="button" class="student-row" data-student-index="'+i+'"><span class="student-serial">'+(i+1).toLocaleString("en-US")+'.</span><span class="student-avatar">'+escapeHtml(String(r[nameCol]).trim().split(/\\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())+'</span><span class="student-row-main"><b>'+escapeHtml(r[nameCol])+'</b><small>'+(idCol&&r[idCol]?'ID · '+escapeHtml(r[idCol]):'Student record')+'</small></span>'+(status?'<span class="student-status '+(/^active$/i.test(status)?"is-active":"")+'">'+escapeHtml(status)+'</span>':'')+'<span class="student-chevron">›</span></button><section class="student-detail" data-student-detail="'+i+'" hidden><div class="student-detail-grid">'+headers.filter(h=>r[h]).map(h=>'<div class="student-detail-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div></section>'}).join("")+'</div><p class="student-no-results" id="student-no-results" hidden>No matching student found.</p>';
+return '<div class="student-directory-head"><div><b>Student Directory</b><small>'+records.length.toLocaleString("en-US")+' students</small></div><label class="student-search-wrap"><span>⌕</span><input id="student-search" type="search" placeholder="Search student name…" autocomplete="off"></label></div><div class="student-list" id="student-list">'+records.map((r,i)=>{const status=statusCol?r[statusCol]:"";return '<button type="button" class="student-row" data-student-index="'+i+'"><span class="student-serial">'+(i+1).toLocaleString("en-US")+'.</span><span class="student-avatar">'+escapeHtml(String(r[nameCol]).trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase())+'</span><span class="student-row-main"><b>'+escapeHtml(r[nameCol])+'</b><small>'+(idCol&&r[idCol]?'ID · '+escapeHtml(r[idCol]):'Student record')+'</small></span>'+(status?'<span class="student-status '+(/^active$/i.test(status)?"is-active":"")+'">'+escapeHtml(status)+'</span>':'')+'<span class="student-chevron">›</span></button><section class="student-detail" data-student-detail="'+i+'" hidden><div class="student-detail-grid">'+headers.filter(h=>r[h]).map(h=>'<div class="student-detail-field"><span>'+escapeHtml(h)+'</span><b>'+escapeHtml(r[h])+'</b></div>').join("")+'</div></section>'}).join("")+'</div><p class="student-no-results" id="student-no-results" hidden>No matching student found.</p>';
 }
 function bindStudentDirectory(){
 const search=$("#student-search"),list=$("#student-list"),empty=$("#student-no-results");if(!search||!list)return;
@@ -604,9 +604,9 @@ function salaryPaymentTotals(rows,period){
  for(let i=0;i<Math.min(data.length,35);i++){const h=data[i].map(keyOf);if(h.includes("salaryyear")&&h.includes("salaryformonth")&&h.includes("amountbdt")&&h.some(x=>x.includes("paidon"))){at=i;headers=data[i].map(x=>String(x||"").trim());break}}
  if(at<0)return {paid:null,due:null};
  const yearCol=headers.findIndex(h=>keyOf(h)==="salaryyear"),monthCol=headers.findIndex(h=>keyOf(h)==="salaryformonth"),amountCol=headers.findIndex((h,i)=>i>yearCol&&keyOf(h)==="amountbdt"),paidCol=headers.findIndex(h=>keyOf(h).includes("paidon"));
- const match=String(period||"").match(/([A-Za-z]+)\\s+(\\d{4})/),wantedMonth=match?keyOf(match[1]):"",wantedYear=match?match[2]:"";
+ const match=String(period||"").match(/([A-Za-z]+)\s+(\d{4})/),wantedMonth=match?keyOf(match[1]):"",wantedYear=match?match[2]:"";
  let paid=0,due=0,has=false;
- for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
+ for(const row of data.slice(at+1)){const year=String(row[yearCol]||"").replace(/\.0$/,"").trim(),month=keyOf(row[monthCol]);if(!year||!month||year!==wantedYear||month!==wantedMonth)continue;const amount=number(row[amountCol]);if(amount===null)continue;has=true;if(String(row[paidCol]||"").trim())paid+=amount;else due+=amount}
  return has?{paid,due}:{paid:null,due:null};
 }
 function monthlySalaryReportView(rows,attendanceSummary=[],financeExpenseRows=[]){
@@ -711,9 +711,9 @@ const ds=$("#fee-detail-search"),dl=$("#fee-detail-list"),de=$("#fee-detail-empt
 }
 function dateIso(value){
  const s=String(value??"").trim();if(!s)return "";
- let m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
- m=s.match(/^(\\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\\d{4})$/);if(m){const mo=new Date(m[2]+" 1, 2000").getMonth()+1;return mo?m[3]+"-"+String(mo).padStart(2,"0")+"-"+m[1].padStart(2,"0"):""}
- m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+ let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ m=s.match(/^(\d{1,2})[-/ ]([A-Za-z]{3,})[-/ ](\d{4})$/);if(m){const mo=new Date(m[2]+" 1, 2000").getMonth()+1;return mo?m[3]+"-"+String(mo).padStart(2,"0")+"-"+m[1].padStart(2,"0"):""}
+ m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
  const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function dailyCollectionView(rows,noIdRows=[]){
@@ -759,7 +759,7 @@ function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
  const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label)||keyOf(r[0]).startsWith(keyOf(label)))||[];
  const cell=(row,index)=>row[index]??"";
- const fmt=value=>{if(value===null||value===undefined||value==="")return "—";if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\\d[\\d,]*(\\.\\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
+ const fmt=value=>{if(value===null||value===undefined||value==="")return "—";if(typeof value==="number"&&Number.isFinite(value))return value.toLocaleString("en-US",{maximumFractionDigits:0});const s=String(value??"").trim();if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(s)){const n=Number(s.replace(/,/g,""));if(Number.isFinite(n))return n.toLocaleString("en-US",{maximumFractionDigits:0})}return escapeHtml(s)};
  const period=state.period;
  const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
