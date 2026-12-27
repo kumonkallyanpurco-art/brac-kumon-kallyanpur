@@ -418,7 +418,7 @@ function selectedMonthCollections(paymentRows,noIdRows,period){
  }
  for(const r of noIdPaymentRecords(noIdRows)){
   if(!r.date||r.date>today||!/^enrollment fee$/i.test(String(r.type||"Enrollment Fee").trim()))continue;
-  const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
+  const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\s+(\d{4})$/);
   if(fm&&fm[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(fm[2])===period.year){totals.enrollment+=r.amount||0;totals.enrollmentExcl+=r.withoutVat||0;}
  }
  return totals;
