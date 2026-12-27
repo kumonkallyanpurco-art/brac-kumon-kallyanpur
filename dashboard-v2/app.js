@@ -384,24 +384,24 @@ function advanceForSelectedMonth(rows,period){
  return row?number(row[totalCol]):null;
 }
 function selectedMonthCollections(paymentRows,noIdRows,period){
- const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT)\nincl. VAT"]);
+ const table=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT) incl. VAT"]);
  const h=table.headers,records=table.records;
- const c={date:findColumn(h,["paymentdate"]),type:findColumn(h,["feetype"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"])};
+ const c={date:findColumn(h,["paymentdate"]),type:findColumn(h,["feetype"]),month:findColumn(h,["feefor"]),year:findColumn(h,["feeforyear"]),amount:findColumn(h,["amountbdtinclvat"]),excl:findColumn(h,["amountexclvat"])};
  if(!period||!c.date||!c.type||!c.month||!c.year||!c.amount)return null;
  const today=currentBangladeshDate(),month=monthName(period.month).toLowerCase();
- const totals={monthly:0,enrollment:0};
+ const totals={monthly:0,enrollment:0,monthlyExcl:0,enrollmentExcl:0};
  for(const r of records){
   const paidDate=dateIso(r[c.date]);
   if(!paidDate||paidDate>today)continue;
   if(String(r[c.month]||"").trim().toLowerCase()!==month||Number(r[c.year])!==period.year)continue;
-  const amount=number(r[c.amount])||0,type=String(r[c.type]||"").trim().toLowerCase();
-  if(type==="monthly fee")totals.monthly+=amount;
-  else if(type==="enrollment fee")totals.enrollment+=amount;
+  const amount=number(r[c.amount])||0,excl=c.excl?(number(r[c.excl])||0):0,type=String(r[c.type]||"").trim().toLowerCase();
+  if(type==="monthly fee"){totals.monthly+=amount;totals.monthlyExcl+=excl;}
+  else if(type==="enrollment fee"){totals.enrollment+=amount;totals.enrollmentExcl+=excl;}
  }
  for(const r of noIdPaymentRecords(noIdRows)){
   if(!r.date||r.date>today||!/^enrollment fee$/i.test(String(r.type||"Enrollment Fee").trim()))continue;
   const fm=String(r.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);
-  if(fm&&fm[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(fm[2])===period.year)totals.enrollment+=r.amount||0;
+  if(fm&&fm[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(fm[2])===period.year){totals.enrollment+=r.amount||0;totals.enrollmentExcl+=r.withoutVat||0;}
  }
  return totals;
 }
@@ -644,7 +644,12 @@ function feeTrackerView(rows){
  const summaryValue=patterns=>{const k=Object.keys(summary).find(key=>patterns.some(p=>key.includes(p)));return k?summary[k]:null};
  const advAll=summaryValue(["totaladvancereceived"]);
  const totalVat=vatNums[2]??null,monthFee=feeNums[0]??0,enrollFee=feeNums[1]??0;
- const incomeExVat=monthFee+enrollFee;
+ const monthVat=vatNums[0]??0,enrollVat=vatNums[1]??0;
+ const monthlyIncl=monthFee+monthVat,enrollIncl=enrollFee+enrollVat;
+ const feeMonthNumber=months.indexOf(selectedMonth.month)+1||state.period.month;
+ const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),{month:feeMonthNumber,year:Number(selectedMonth.year)||state.period.year});
+ const incomeExVat=(collected?.monthlyExcl||0)+(collected?.enrollmentExcl||0);
+ const incomeIncl=(collected?.monthly||0)+(collected?.enrollment||0);
  const counts={Paid:0,Partial:0,Unpaid:0};records.forEach(r=>{const st=paymentStatus(r);if(counts[st]!==undefined)counts[st]++});
  if(status){
   const shown=records.filter(r=>status==="All"?true:paymentStatus(r)===status);
