@@ -438,9 +438,29 @@ function transferEventSummary(rows,period,type){
  }
  return {selected,allTime,previous:previousCount};
 }
+function advanceAdjustedForPeriod(paymentRows,noIdRows,period){
+ if(!period)return null;
+ const payments=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT) incl. VAT"]);
+ const monthCol=findColumn(payments.headers,["feefor"]),yearCol=findColumn(payments.headers,["feeforyear"]),typeCol=findColumn(payments.headers,["feetype"]),amountCol=findColumn(payments.headers,["amountbdtinclvat"]),timingCol=findColumn(payments.headers,["paymenttimingauto"]);
+ if(!monthCol||!yearCol||!typeCol||!amountCol||!timingCol)return null;
+ const month=monthName(period.month).toLowerCase();let total=0;
+ for(const p of payments.records)if(String(p[monthCol]||"").trim().toLowerCase()===month&&Number(p[yearCol])===period.year&&String(p[timingCol]||"").trim().toLowerCase()==="advance")total+=number(p[amountCol])||0;
+ for(const p of noIdPaymentRecords(noIdRows)){const m=String(p.feeMonth||"").trim().match(/^([A-Za-z]+)\\s+(\\d{4})$/);if(m&&m[1].slice(0,3).toLowerCase()===month.slice(0,3)&&Number(m[2])===period.year&&String(p.timing||"").trim().toLowerCase()==="advance")total+=p.amount||0;}
+ return total;
+}
+function advanceReceivedThisMonth(paymentRows,noIdRows,period){
+ if(!period)return {total:0,enrollment:0};
+ const payments=tableRecords(paymentRows,["Payment Date","Student ID","Student Name","Fee Type","Fee For Month","Fee For Year","Amount (BDT) incl. VAT"]);
+ const dateCol=findColumn(payments.headers,["paymentdate"]),typeCol=findColumn(payments.headers,["feetype"]),amountCol=findColumn(payments.headers,["amountbdtinclvat"]),timingCol=findColumn(payments.headers,["paymenttimingauto"]);
+ let total=0,enrollment=0;const start=String(period.year)+"-"+String(period.month).padStart(2,"0")+"-01",next=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10),today=currentBangladeshDate();
+ for(const p of payments.records){const d=dateIso(p[dateCol]);if(!d||d<start||d>=next||d>today||String(p[timingCol]||"").trim().toLowerCase()!=="advance")continue;const amount=number(p[amountCol])||0;total+=amount;if(String(p[typeCol]||"").trim().toLowerCase()==="enrollment fee")enrollment+=amount;}
+ for(const p of noIdPaymentRecords(noIdRows)){if(!p.date||p.date<start||p.date>=next||p.date>today||String(p.timing||"").trim().toLowerCase()!=="advance")continue;total+=p.amount||0;enrollment+=p.amount||0;}
+ return {total,enrollment};
+}
 function metricsFromCache(){
  const period=state.period;
- const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period); // Use Excel summary values only; never recalculate fees in dashboard code.
+ const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
+ const summary=calculated||yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period);
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  const students=feeStudentRecords(rowsOf("fees|Students"));
  const nextMonthStart=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10);
@@ -453,16 +473,17 @@ function metricsFromCache(){
  }).length;
  const transferIn=transferEventSummary(rowsOf("students|Student History"),period,"transferin");
  const transferOut=transferEventSummary(rowsOf("students|Student History"),period,"transferout");
- const newSubjects=reportNewSubjectCount(rowsOf("fees|Report"),period);
- const monthlyDue=reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)");
- const dueDisplay=monthlyDue!==null?money(monthlyDue):(period.year===2026&&period.month===12?money(0):"—");
+ const newSubjects=calculated?.newSubjects??reportNewSubjectCount(rowsOf("fees|Report"),period);
+ const monthlyDue=calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)");
+ const dueDisplay=monthlyDue!==null?money(monthlyDue):"—";
+ const advanceAdjusted=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  return [
-  metric("Active Students",activeStudents.toLocaleString("en-US"),"Monthly Fee Tracking · Students sheet","◉","blue"),
+  metric("Active Students",(calculated?.totalStudents??activeStudents).toLocaleString("en-US"),"Monthly Fee Tracking · Students sheet","◉","blue"),
   metric("Total Subject Count",summary?.subjects===null||summary?.subjects===undefined?"—":summary.subjects.toLocaleString("en-US"),"Monthly Fee Tracking · Yearly Summary","▦","purple"),
   metric("New Subjects",newSubjects===null?"—":newSubjects.toLocaleString("en-US"),"Excel Report · New subjects this month","＋","purple"),
   metric("Total Collection",collections===null?"—":money(collections.monthly+collections.enrollment),"Monthly Fee + Enrollment Fee · incl. VAT · received by today","৳","green"),
   metric("Monthly Fee Due",dueDisplay,"Excel Report · Balance Due (monthly fee)","◷","orange"),
-  metric("Advance for Selected Month",advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)===null?"—":money(advanceForSelectedMonth(rowsOf("fees|Advance Summary"),period)),"Advance Summary · Incl. VAT","↗","rose"),
+  metric("Advance for Selected Month",advanceAdjusted===null?"—":money(advanceAdjusted),"Fee Payments · Advance adjusted · incl. VAT","↗","rose"),
   metric("Transfer In",transferIn.allTime.toLocaleString("en-US"),"Student History · All-Time","⇥","blue"),
   metric("Transfer Out",transferOut.allTime.toLocaleString("en-US"),"Student History · All-Time","⇤","rose")
  ];
