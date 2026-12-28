@@ -86,7 +86,7 @@ function excelMonthKey(value){
   if(d)return d.y+"-"+String(d.m).padStart(2,"0");
  }
  const s=String(value??"").trim();
- const m=s.match(/^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+(\\d{4})$/i);
+ const m=s.match(/^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{4})$/i);
  if(m){const names=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];return m[2]+"-"+String(names.indexOf(m[1].slice(0,3).toLowerCase())+1).padStart(2,"0")}
  const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
 }
