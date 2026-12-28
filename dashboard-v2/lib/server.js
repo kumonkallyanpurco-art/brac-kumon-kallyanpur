@@ -79,6 +79,69 @@ async function downloadWorkbook(access,path,expectedRev){
  }
  throw lastError||new Error("Unable to obtain a consistent Dropbox workbook revision.");
 }
+function excelMonthKey(value){
+ if(value instanceof Date&&!Number.isNaN(value.getTime()))return value.getUTCFullYear()+"-"+String(value.getUTCMonth()+1).padStart(2,"0");
+ if(typeof value==="number"&&Number.isFinite(value)){
+  const d=XLSX.SSF.parse_date_code(value);
+  if(d)return d.y+"-"+String(d.m).padStart(2,"0");
+ }
+ const s=String(value??"").trim();
+ const m=s.match(/^(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+(\\d{4})$/i);
+ if(m){const names=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];return m[2]+"-"+String(names.indexOf(m[1].slice(0,3).toLowerCase())+1).padStart(2,"0")}
+ const d=new Date(s);return Number.isNaN(d.getTime())?"":d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
+}
+function numericCell(sheet,address){
+ const v=sheet?.[address]?.v;
+ if(typeof v==="number"&&Number.isFinite(v))return v;
+ const n=Number(String(v??"").replace(/,/g,"").trim());
+ return Number.isFinite(n)?n:0;
+}
+function setNumericCell(sheet,address,value){
+ const cell=sheet[address]||{t:"n"};
+ cell.t="n";cell.v=value;if(!cell.z)cell.z="#,##0";delete cell.w;
+ cell.w=XLSX.utils.format_cell(cell);sheet[address]=cell;
+}
+function repairFeeTrackerFormulaCache(wb){
+ const fee=wb.Sheets["Fee Tracker"],payments=wb.Sheets["Fee Payments"],noId=wb.Sheets["No ID Students"];
+ if(!fee||!payments||!noId)return;
+ // Excel formulas on empty No-ID rows explicitly return blank when Student Name is blank.
+ // Some overwritten XLSX files retain old cached values for those formula cells.
+ for(let row=5;row<=302;row++){
+  const name=noId["B"+row]?.v;
+  if(name===undefined||name===null||String(name).trim()===""){
+   for(const col of ["A","K","L","M","N","O"]){
+    const cell=noId[col+row];
+    if(cell?.f){cell.v="";cell.w="";cell.t="s";}
+   }
+  }
+ }
+ const f8=String(fee.E8?.f||""),f9=String(fee.E9?.f||""),f10=String(fee.E10?.f||"");
+ const formulasMatch=f8.includes("'Fee Payments'!$L$")&&f8.includes("'No ID Students'!$M$")&&
+  f9.includes("'Fee Payments'!$M$")&&f9.includes("'No ID Students'!$N$")&&
+  f10.includes("'Fee Payments'!$G$")&&f10.includes("'No ID Students'!$E$");
+ if(!formulasMatch)return;
+ const month=String(fee.B2?.v??"").trim().toLowerCase(),year=String(fee.D2?.v??"").trim(),targetMonth=excelMonthKey(fee.M2?.v);
+ let paymentExcl=0,paymentVat=0,paymentGross=0,noIdExcl=0,noIdVat=0,noIdGross=0;
+ for(let row=5;row<=4003;row++){
+  if(String(payments["D"+row]?.v??"").trim().toLowerCase()!=="enrollment fee")continue;
+  if(String(payments["E"+row]?.v??"").trim().toLowerCase()!==month)continue;
+  if(String(payments["F"+row]?.v??"").trim()!==year)continue;
+  paymentExcl+=numericCell(payments,"L"+row);
+  paymentVat+=numericCell(payments,"M"+row);
+  paymentGross+=numericCell(payments,"G"+row);
+ }
+ for(let row=5;row<=302;row++){
+  if(!targetMonth||excelMonthKey(noId["K"+row]?.v)!==targetMonth)continue;
+  noIdExcl+=numericCell(noId,"M"+row);
+  noIdVat+=numericCell(noId,"N"+row);
+  noIdGross+=numericCell(noId,"E"+row);
+ }
+ const enrollmentExcl=paymentExcl+noIdExcl,enrollmentVat=paymentVat+noIdVat,enrollmentGross=paymentGross+noIdGross;
+ setNumericCell(fee,"E8",enrollmentExcl);setNumericCell(fee,"E9",enrollmentVat);setNumericCell(fee,"E10",enrollmentGross);
+ setNumericCell(fee,"G8",numericCell(fee,"C8")+enrollmentExcl);
+ setNumericCell(fee,"G9",numericCell(fee,"C9")+enrollmentVat);
+ setNumericCell(fee,"G10",numericCell(fee,"C10")+enrollmentGross);
+}
 export async function readSheet(req,book,sheet,forceRefresh=false){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
  const access=await dropboxAccessToken();
@@ -101,36 +164,11 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
   throw new Error("Dropbox workbook revision changed while loading. Please retry.");
  }
  const wb=cached.wb;
+ if(book==="fees"&&!cached.formulaCacheRepaired){repairFeeTrackerFormulaCache(wb);cached.formulaCacheRepaired=true;}
  const requested=(book==="employees"&&sheet==="Monthly Report")?"Summary":sheet;const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===requested.trim().toLowerCase());if(!actual&&book==="students"&&sheet==="Achievements Test")return {rows:[["Date","Student Name","Student ID","Subject","Test Level","Achieve Level"]],range:""};if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
  const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range});
- let formulaDiagnostics=null;
- if(book==="fees"&&sheet==="Fee Tracker"){
-  const normCell=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
-  const headerRow=rows.findIndex(row=>normCell(row[0])==="item"&&row.some(v=>normCell(v)==="enrollmentfeenewstudents"));
-  if(headerRow>=0){
-   const headers=rows[headerRow].map(normCell);
-   const enrollmentCol=headers.indexOf("enrollmentfeenewstudents");
-   formulaDiagnostics={};
-   for(const label of ["Fee (excl. VAT)","VAT","Parents pay (Fee + VAT)"]){
-    const ri=rows.findIndex((row,i)=>i>headerRow&&i<=headerRow+5&&normCell(row[0])===normCell(label));
-    if(ri>=0){
-     const addr=XLSX.utils.encode_cell({r:ri,c:enrollmentCol});
-     const cell=ws[addr]||{};
-     formulaDiagnostics[label]={cell:addr,formula:cell.f||null,cachedValue:cell.v??null,displayValue:cell.w??null,type:cell.t||null};
-    }
-   }
-  }
- }else if(book==="fees"&&sheet==="No ID Students"){
-  formulaDiagnostics={};
-  for(let row=5;row<=7;row++){
-   for(const col of ["A","B","D","E","F","J","K","L","M","N","O"]){
-    const addr=col+row,cell=ws[addr]||{};
-    formulaDiagnostics[addr]={formula:cell.f||null,cachedValue:cell.v??null,displayValue:cell.w??null,type:cell.t||null};
-   }
-  }
- }
  let attendanceSummary=[];
  if(book==="employees"&&sheet==="Monthly Report"){
   const norm=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -171,5 +209,5 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
    attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,leave});
   }
  }
- return {rows,attendanceSummary,range:ws["!ref"],sourceFileMeta:cached.sourceFileMeta||null,formulaDiagnostics};
+ return {rows,attendanceSummary,range:ws["!ref"],sourceFileMeta:cached.sourceFileMeta||null};
 }
