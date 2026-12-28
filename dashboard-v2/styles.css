@@ -969,3 +969,21 @@
 @media print{.finance-report-wrap{overflow:visible;border:0}.finance-report-table{min-width:0}.finance-report-table td{padding:6px 8px}}
 
 .finance-period-pickers{display:flex;align-items:end;gap:9px;flex-wrap:wrap}.finance-period-pickers label{display:flex;flex-direction:column;gap:5px;color:#718596;font-size:9px;font-weight:700}.finance-period-pickers select{min-width:112px;border:1px solid #dfe8ed;background:#fff;border-radius:9px;padding:9px 11px;color:#24485e;font-size:10px;outline:none}.finance-period-pickers select:focus{border-color:#8bb3c6}@media(max-width:600px){.financial-heading{align-items:flex-start;flex-direction:column;gap:12px}.finance-period-pickers{width:100%}.finance-period-pickers label{flex:1;min-width:0}.finance-period-pickers select{width:100%;min-width:0}}
+
+
+/* Financial dashboard: keep KPI cards and the compact category table side by side */
+.finance-dashboard-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.78fr);align-items:start;gap:12px;min-width:0}
+.finance-dashboard-grid .finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.finance-dashboard-grid .finance-kpi{min-height:104px;padding:13px;gap:7px}
+.finance-dashboard-grid .finance-kpi span{min-height:0;font-size:11px;line-height:1.35}
+.finance-dashboard-grid .finance-kpi strong{font-size:clamp(17px,1.55vw,22px)}
+.finance-dashboard-grid .finance-category-panel{min-width:0;margin:0;padding:13px}
+.finance-dashboard-grid .finance-category-panel h3{font-size:13px;line-height:1.4}
+.finance-dashboard-grid .finance-table-wrap{overflow-x:auto}
+.finance-dashboard-grid .finance-table{min-width:0;width:100%;font-size:10px}
+.finance-dashboard-grid .finance-table th,.finance-dashboard-grid .finance-table td{padding:8px 6px;white-space:normal}
+.finance-dashboard-grid .finance-table th:nth-child(2),.finance-dashboard-grid .finance-table td:nth-child(2),.finance-dashboard-grid .finance-table th:nth-child(3),.finance-dashboard-grid .finance-table td:nth-child(3){text-align:right}
+.finance-empty-note{margin:10px 0 2px;color:#8191a2;font-size:11px;line-height:1.5}
+.finance-load-warning{padding:9px 11px;border:1px solid #f0dfbf;border-radius:9px;background:#fffaf1;color:#8a642a}
+@media(max-width:850px){.finance-dashboard-grid{grid-template-columns:minmax(0,1fr)}.finance-dashboard-grid .finance-category-panel{width:auto}}
+@media(max-width:560px){.finance-dashboard-grid{gap:10px}.finance-dashboard-grid .finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.finance-dashboard-grid .finance-kpi{min-height:92px;padding:11px}.finance-dashboard-grid .finance-kpi strong{font-size:17px}.finance-dashboard-grid .finance-category-panel{padding:11px}}
