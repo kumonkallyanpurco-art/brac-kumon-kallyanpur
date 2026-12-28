@@ -856,45 +856,35 @@ function financePeriodFromLabel(value){
 }
 function financePeriodLabel(month,year){return monthName(month)+" "+year}
 function financialLedgerSummary(incomeRows,expenseRows,royaltyRows,period){
- const income=tableRecords(incomeRows,["Date","Income Type","Amount (BDT)","Kumon Royalty","Revenue"]);
- const expensesData=cleanRows(expenseRows);
- let expenseHeader=-1,expenseHeaders=[];
- for(let i=0;i<Math.min(expensesData.length,35);i++){
-  const h=expensesData[i].map(keyOf);
-  if(h.includes("date")&&h.includes("category")&&h.includes("amountbdt")&&h.includes("expenseformonth")&&h.includes("salaryyear")&&h.includes("salaryformonth")){expenseHeader=i;expenseHeaders=expensesData[i].map(x=>String(x||"").trim());break}
- }
- if(!income.records.length||expenseHeader<0)return null;
- const idx=(headers,patterns)=>findColumn(headers,patterns);
- const ic={date:idx(income.headers,["date"]),amount:idx(income.headers,["amountbdt"]),royalty:idx(income.headers,["kumonroyalty"]),revenue:idx(income.headers,["revenue"])};
- const ec={date:idx(expenseHeaders,["date"]),category:idx(expenseHeaders,["category"]),amount:idx(expenseHeaders,["amountbdt"]),forMonth:idx(expenseHeaders,["expenseformonth"]),salaryYear:idx(expenseHeaders,["salaryyear"]),salaryMonth:idx(expenseHeaders,["salaryformonth"]),salaryAmount:expenseHeaders.findIndex(h=>keyOf(h)==="salaryformonth")+1};
- const samePeriod=(value)=>{const iso=dateIso(value);return !!iso&&Number(iso.slice(0,4))===period.year&&Number(iso.slice(5,7))===period.month};
- const periodMatches=(value)=>{const parsed=financePeriodFromLabel(value);return !!parsed&&parsed.year===period.year&&parsed.month===period.month};
- const incomeRowsForPeriod=income.records.filter(r=>samePeriod(r[ic.date]));
- const incomeTotal=incomeRowsForPeriod.reduce((s,r)=>s+(number(r[ic.amount])||0),0);
- const royaltyTable=tableRecords(royaltyRows,["Royalty For Year","Royalty For Month","Kumon's Amount (BDT)"]);
- const royaltyYear=findColumn(royaltyTable.headers,["royaltyforyear"]),royaltyMonth=findColumn(royaltyTable.headers,["royaltyformonth"]),royaltyAmount=findColumn(royaltyTable.headers,["kumonsamountbdt"]);
+ const findHeader=(rows,required,limit=40)=>{const data=cleanRows(rows);for(let i=0;i<Math.min(data.length,limit);i++){const normalized=data[i].map(keyOf);if(required.every(k=>normalized.includes(keyOf(k))))return {headers:data[i].map(x=>String(x||"").trim()),body:data.slice(i+1)};}return {headers:[],body:[]};};
+ const incomeData=findHeader(incomeRows,["Date","Income Type","Amount (BDT)"]);
+ const expenseData=findHeader(expenseRows,["Date","Category","Amount (BDT)"]);
+ if(!incomeData.headers.length||!expenseData.headers.length)return null;
+ const col=(headers,patterns)=>findColumn(headers,patterns);
+ const ic={date:col(incomeData.headers,["date"]),amount:col(incomeData.headers,["amountbdt"])};
+ const incomeRecords=incomeData.body.filter(r=>r[0]&&r.some(Boolean));
+ const samePeriod=value=>{const iso=dateIso(value);return !!iso&&Number(iso.slice(0,4))===period.year&&Number(iso.slice(5,7))===period.month};
+ const periodMatches=value=>{const parsed=financePeriodFromLabel(value);return !!parsed&&parsed.year===period.year&&parsed.month===period.month};
+ const incomeTotal=incomeRecords.filter(r=>samePeriod(r[incomeData.headers.indexOf(ic.date)])).reduce((sum,r)=>sum+(number(r[incomeData.headers.indexOf(ic.amount)])||0),0);
+ const royaltyTable=findHeader(royaltyRows,["Royalty For Year","Royalty For Month","Kumon's Amount (BDT)"]);
+ const ry=col(royaltyTable.headers,["royaltyforyear"]),rm=col(royaltyTable.headers,["royaltyformonth"]),ra=col(royaltyTable.headers,["kumonsamountbdt"]);
  const monthToken=monthName(period.month).slice(0,3).toLowerCase();
- const royalty=royaltyTable.records.filter(r=>Number(r[royaltyYear])===period.year&&String(r[royaltyMonth]||"").trim().slice(0,3).toLowerCase()===monthToken).reduce((s,r)=>s+(number(r[royaltyAmount])||0),0);
- const revenue=incomeTotal-royalty;
- const expenseBody=expensesData.slice(expenseHeader+1);
- const normalExpenses=expenseBody.filter(r=>r[ec.category]&&number(r[ec.amount])!==null&&(
-  String(r[ec.forMonth]||"").trim()?periodMatches(r[ec.forMonth]):samePeriod(r[ec.date])
- ));
- const salaryRows=expenseBody.filter(r=>Number(r[ec.salaryYear])===period.year&&String(r[ec.salaryMonth]||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&number(r[ec.salaryAmount])!==null);
- const otherExpenses=normalExpenses.reduce((s,r)=>s+(number(r[ec.amount])||0),0);
- const salaryTotal=salaryRows.reduce((s,r)=>s+(number(r[ec.salaryAmount])||0),0);
+ const royalty=royaltyTable.headers.length?royaltyTable.body.filter(r=>Number(r[royaltyTable.headers.indexOf(ry)])===period.year&&String(r[royaltyTable.headers.indexOf(rm)]||"").trim().slice(0,3).toLowerCase()===monthToken).reduce((sum,r)=>sum+(number(r[royaltyTable.headers.indexOf(ra)])||0),0):0;
+ const eh=expenseData.headers,eb=expenseData.body;
+ const ec={date:col(eh,["date"]),category:col(eh,["category"]),amount:col(eh,["amountbdt"]),forMonth:col(eh,["expenseformonth"]),salaryYear:col(eh,["salaryyear"]),salaryMonth:col(eh,["salaryformonth"])};
+ const salaryMonthIndex=eh.findIndex(h=>keyOf(h)==="salaryformonth"),salaryAmountIndex=salaryMonthIndex>=0?salaryMonthIndex+1:-1;
+ const normalExpenses=eb.filter(r=>r[eh.indexOf(ec.category)]&&number(r[eh.indexOf(ec.amount)])!==null&&(String(ec.forMonth? r[eh.indexOf(ec.forMonth)]||"": "").trim()?periodMatches(r[eh.indexOf(ec.forMonth)]):samePeriod(r[eh.indexOf(ec.date)])));
+ const salaryRows=salaryAmountIndex>=0?eb.filter(r=>Number(r[eh.indexOf(ec.salaryYear)])===period.year&&String(r[eh.indexOf(ec.salaryMonth)]||"").trim().toLowerCase()===monthName(period.month).toLowerCase()&&number(r[salaryAmountIndex])!==null):[];
+ const otherExpenses=normalExpenses.reduce((sum,r)=>sum+(number(r[eh.indexOf(ec.amount)])||0),0);
+ const salaryTotal=salaryRows.reduce((sum,r)=>sum+(number(r[salaryAmountIndex])||0),0);
  const categories=new Map();
- for(const r of normalExpenses){const cat=String(r[ec.category]||"").trim();categories.set(cat,(categories.get(cat)||0)+(number(r[ec.amount])||0))}
+ for(const r of normalExpenses){const category=String(r[eh.indexOf(ec.category)]||"").trim();categories.set(category,(categories.get(category)||0)+(number(r[eh.indexOf(ec.amount)])||0));}
  if(salaryTotal)categories.set("Salary",(categories.get("Salary")||0)+salaryTotal);
  const totalExpenses=otherExpenses+salaryTotal;
  const years=new Set();
- for(const r of income.records){const iso=dateIso(r[ic.date]);if(iso)years.add(Number(iso.slice(0,4)))}
- for(const r of expenseBody){
-  const iso=dateIso(r[ec.date]);if(iso)years.add(Number(iso.slice(0,4)));
-  const p=financePeriodFromLabel(r[ec.forMonth]);if(p)years.add(p.year);
-  const sy=Number(r[ec.salaryYear]);if(Number.isInteger(sy)&&sy>=2000&&sy<=2100)years.add(sy);
- }
- return {income:incomeTotal,royalty,revenue,expenses:totalExpenses,net:incomeTotal-royalty-totalExpenses,categories:[...categories.entries()].sort((a,b)=>b[1]-a[1]),years:[...years].filter(y=>y>=2000&&y<=2100).sort((a,b)=>b-a)};
+ for(const r of incomeRecords){const iso=dateIso(r[incomeData.headers.indexOf(ic.date)]);if(iso)years.add(Number(iso.slice(0,4)));}
+ for(const r of eb){const iso=dateIso(r[eh.indexOf(ec.date)]);if(iso)years.add(Number(iso.slice(0,4)));const p=financePeriodFromLabel(ec.forMonth?r[eh.indexOf(ec.forMonth)]:"");if(p)years.add(p.year);const sy=Number(ec.salaryYear?r[eh.indexOf(ec.salaryYear)]:NaN);if(Number.isInteger(sy)&&sy>=2000&&sy<=2100)years.add(sy);}
+ return {income:incomeTotal,royalty,revenue:incomeTotal-royalty,expenses:totalExpenses,net:incomeTotal-royalty-totalExpenses,categories:[...categories.entries()].sort((a,b)=>b[1]-a[1]),years:[...years].filter(y=>y>=2000&&y<=2100).sort((a,b)=>b-a)};
 }
 function financialDashboardView(rows){
  const data=cleanRows(rows),incomeRows=rowsOf("finance|Income"),expenseRows=rowsOf("finance|Expenses"),royaltyRows=rowsOf("finance|Royalty");
@@ -911,9 +901,9 @@ function financialDashboardView(rows){
  const cards=items.map(([label,cls,value])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+ (value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
  const categoryRows=(summary?.categories||[]).map(([name,amount])=>[name,money(amount),summary.expenses?((amount/summary.expenses)*100).toFixed(1)+"%":"0.0%"]);
  const table=(heads,records)=>'<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+heads.map(x=>'<th>'+escapeHtml(x)+'</th>').join("")+'</tr></thead><tbody>'+records.map(r=>'<tr>'+r.map(x=>'<td>'+escapeHtml(x||"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
- const categoryPanel='<section class="finance-panel"><h3>Expenses by Category · '+escapeHtml(financePeriodLabel(period.month,period.year))+'</h3>'+table(["Category","Amount","% of Expenses"],categoryRows)+'</section>';
- const empty=!summary?'<p class="muted">Could not read the Income and Expenses ledgers for this period.</p>':"";
- return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Financial Dashboard</h2><small>Selected period: '+escapeHtml(financePeriodLabel(period.month,period.year))+'</small></div><div class="finance-period-pickers"><label>Month<select id="finance-period-month">'+monthOptions+'</select></label><label>Year<select id="finance-period-year">'+yearOptions+'</select></label></div></header>'+empty+'<section class="finance-kpis">'+cards+'</section>'+categoryPanel+'</section>';
+ const categoryPanel='<section class="finance-panel finance-category-panel"><h3>Expenses by Category · '+escapeHtml(financePeriodLabel(period.month,period.year))+'</h3>'+(categoryRows.length?table(["Category","Amount","% of Expenses"],categoryRows):'<p class="finance-empty-note">'+(summary?'No expense entries for this month.':'Expense data is still unavailable.')+'</p>')+'</section>';
+ const empty=!summary?'<p class="finance-empty-note finance-load-warning">Income / Expenses sheet data could not be read. Reopen this section to retry.</p>':"";
+ return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Financial Dashboard</h2><small>Selected period: '+escapeHtml(financePeriodLabel(period.month,period.year))+'</small></div><div class="finance-period-pickers"><label>Month<select id="finance-period-month">'+monthOptions+'</select></label><label>Year<select id="finance-period-year">'+yearOptions+'</select></label></div></header>'+empty+'<div class="finance-dashboard-grid"><section class="finance-kpis">'+cards+'</section>'+categoryPanel+'</div></section>';
 }
 function bindFinancialDashboard(){
  const month=$("#finance-period-month"),year=$("#finance-period-year");
