@@ -947,15 +947,16 @@ function monthlyExpensesView(rows,salaryRows=[]){
  });
  const otherExpenses=rowsForPeriod.reduce((sum,r)=>sum+(number(r[idx.amount])||0),0);
  const salaryData=cleanRows(salaryRows);
- const salaryPeriodCell=salaryData.flat().find(v=>/salary period/i.test(String(v||"")));
- const salaryPeriod=String(salaryPeriodCell||"").replace(/^.*Salary Period:\\s*/i,"").split("|")[0].trim();
- const salaryMatch=salaryPeriod.match(/([A-Za-z]+)\\s+(\\d{4})/);
+ const salaryPeriodCell=salaryData.flat().map(v=>String(v||"")).find(v=>/salary\\s+period\\s*:/i.test(v));
+ const salaryPeriodMatch=salaryPeriodCell?.match(/salary\\s+period\\s*:\\s*([A-Za-z]+\\s+\\d{4})/i);
+ const salaryPeriod=salaryPeriodMatch?.[1]||"";
+ const salaryMatch=salaryPeriod.match(/^([A-Za-z]+)\\s+(\\d{4})$/);
  const salaryMonth=salaryMatch?["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(salaryMatch[1].slice(0,3).toLowerCase())+1:0;
  let salary=null;
  if(salaryMatch&&salaryMonth===period.month&&Number(salaryMatch[2])===period.year){
   for(let r=0;r<salaryData.length;r++){
-   const c=salaryData[r].findIndex(v=>keyOf(v).includes("totalpayablesalary"));
-   if(c>=0){const v=salaryData[r+1]?.[c];salary=number(v);break;}
+   const c=salaryData[r].findIndex(v=>keyOf(v)==="totalpayablesalary");
+   if(c>=0){salary=number(salaryData[r+1]?.[c]);break;}
   }
  }
  const totalExpenses=otherExpenses+(salary||0);
