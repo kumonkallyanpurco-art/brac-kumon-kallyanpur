@@ -933,31 +933,28 @@ function financialLedgerView(rows,kind){
 }
 function monthlyExpensesView(rows){
  const data=cleanRows(rows);
- const hi=data.findIndex(r=>r.some(v=>keyOf(v)==="date")&&r.some(v=>keyOf(v)==="category")&&r.some(v=>keyOf(v)==="amountbdt")&&r.some(v=>keyOf(v)==="expenseformonth"));
+ const hi=data.findIndex(r=>r.some(v=>keyOf(v)==="date")&&r.some(v=>keyOf(v)==="category")&&r.some(v=>keyOf(v)==="paidtodetails")&&r.some(v=>keyOf(v)==="amountbdt")&&r.some(v=>keyOf(v)==="method")&&r.some(v=>keyOf(v)==="voucherno")&&r.some(v=>keyOf(v)==="remarks"));
  if(hi<0)return '<div class="empty-state compact"><h3>Expense columns not found</h3><p>Could not locate the original Excel Expenses headings.</p></div>';
  const head=data[hi],body=data.slice(hi+1);
  if(!state.monthlyExpensePeriod)state.monthlyExpensePeriod=currentBangladeshPeriod();
  const period=state.monthlyExpensePeriod;
- const idx={date:head.findIndex(v=>keyOf(v)==="date"),category:head.findIndex(v=>keyOf(v)==="category"),amount:head.findIndex(v=>keyOf(v)==="amountbdt"),forMonth:head.findIndex(v=>keyOf(v)==="expenseformonth")};
- const parsedMonth=value=>financePeriodFromLabel(value);
+ const idx={date:head.findIndex(v=>keyOf(v)==="date"),category:head.findIndex(v=>keyOf(v)==="category"),amount:head.findIndex(v=>keyOf(v)==="amountbdt")};
  const rowsForPeriod=body.filter(r=>{
   const category=String(r[idx.category]||"").trim(),amount=number(r[idx.amount]);
   if(!category||amount===null)return false;
-  const assigned=String(r[idx.forMonth]||"").trim();
-  if(assigned){const p=parsedMonth(assigned);return !!p&&p.year===period.year&&p.month===period.month;}
   const iso=dateIso(r[idx.date]);
   return !!iso&&Number(iso.slice(0,4))===period.year&&Number(iso.slice(5,7))===period.month;
  });
  const total=rowsForPeriod.reduce((sum,r)=>sum+(number(r[idx.amount])||0),0);
  const years=new Set([currentBangladeshPeriod().year]);
- for(const r of body){const iso=dateIso(r[idx.date]);if(iso)years.add(Number(iso.slice(0,4)));const p=parsedMonth(r[idx.forMonth]);if(p)years.add(p.year);}
+ for(const r of body){const iso=dateIso(r[idx.date]);if(iso)years.add(Number(iso.slice(0,4)));}
  const monthOptions=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+monthName(i+1)+'</option>').join("");
  const yearOptions=[...years].filter(y=>y>=2000&&y<=2100).sort((a,b)=>b-a).map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
  const average=rowsForPeriod.length?total/rowsForPeriod.length:0;
  const kpis=[["Total Monthly Expenses",money(total),"expense"],["Number of Payments",String(rowsForPeriod.length),"income"],["Average Payment",money(average),"net"]];
  const cards=kpis.map(([label,value,cls])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
- const tableRows=rowsForPeriod.map(r=>'<tr>'+head.slice(0,8).map((_,i)=>'<td>'+escapeHtml(r[i]||"—")+'</td>').join("")+'</tr>').join("");
- const table='<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+head.slice(0,8).map(v=>'<th>'+escapeHtml(v)+'</th>').join("")+'</tr></thead><tbody>'+tableRows+'</tbody></table></div>';
+ const tableRows=rowsForPeriod.map(r=>'<tr>'+head.slice(0,7).map((_,i)=>'<td>'+escapeHtml(r[i]||"—")+'</td>').join("")+'</tr>').join("");
+ const table='<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+head.slice(0,7).map(v=>'<th>'+escapeHtml(v)+'</th>').join("")+'</tr></thead><tbody>'+tableRows+'</tbody></table></div>';
  return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Monthly Expenses</h2><small>'+escapeHtml(financePeriodLabel(period.month,period.year))+' · Excel Expenses sheet</small></div><div class="finance-period-pickers"><label>Month<select id="monthly-expense-month">'+monthOptions+'</select></label><label>Year<select id="monthly-expense-year">'+yearOptions+'</select></label></div></header><section class="finance-kpis">'+cards+'</section><section class="finance-panel"><h3>Expense Payments · '+escapeHtml(financePeriodLabel(period.month,period.year))+'</h3>'+(rowsForPeriod.length?table:'<p class="finance-empty-note">No expense payments recorded for this month.</p>')+'</section></section>';
 }
 function bindMonthlyExpenses(){
