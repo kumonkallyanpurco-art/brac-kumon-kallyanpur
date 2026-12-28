@@ -857,7 +857,7 @@ function financePeriodFromLabel(value){
 function financePeriodLabel(month,year){return monthName(month)+" "+year}
 function financialRoyaltyView(royaltyRows){
  const months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
- const findHeader=(rows,required)=>{const data=cleanRows(rows);for(let i=0;i<Math.min(data.length,40);i++){const normalized=data[i].map(keyOf);if(required.every(k=>normalized.includes(keyOf(k))))return {head:data[i],body:data.slice(i+1)};}return {head:[],body:[]};};
+ const findHeader=(rows,required)=>{const data=cleanRows(rows);for(let i=0;i<Math.min(data.length,40);i++){const normalized=data[i].map(keyOf);if(required.every(k=>{const wanted=keyOf(k);return normalized.some(h=>h===wanted||h.startsWith(wanted));}))return {head:data[i],body:data.slice(i+1)};}return {head:[],body:[]};};
  const royalty=findHeader(royaltyRows,["Royalty For Year","Royalty For Month","Kumon's Amount (BDT)","Our Calculation","Difference"]);
  const income=findHeader(rowsOf("finance|Income"),["Date","Income Type","Amount (BDT)","Kumon Royalty","Revenue"]);
  if(!royalty.head.length)return '<div class="empty-state compact"><h3>Royalty columns not found</h3><p>Could not locate the required columns in the Royalty Excel sheet.</p></div>';
