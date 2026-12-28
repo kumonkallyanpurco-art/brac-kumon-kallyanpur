@@ -1,6 +1,7 @@
-import { BOOKS, readSheet, send } from "../lib/server.js";
+import { BOOKS, getRole, readSheet, send } from "../lib/server.js";
 export default async function handler(req,res) {
  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
+ if(!getRole(req))return send(res,401,{error:"Please sign in to view dashboard data."});
  const {book,sheet}=req.query||{};const cfg=BOOKS[book];
  if(!cfg||!cfg.sheets.includes(sheet))return send(res,404,{error:"Section not available."});
  try{
