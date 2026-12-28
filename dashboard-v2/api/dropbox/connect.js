@@ -1,7 +1,8 @@
 import { randomBytes, createHash } from "node:crypto";
-import { setCookie, send } from "../../lib/server.js";
+import { setCookie, send, getRole } from "../../lib/server.js";
 export default function handler(req,res){
  if(req.method!=="GET")return send(res,405,{error:"Method not allowed."});
+ if(getRole(req)!=="admin")return send(res,403,{error:"Admin access required."});
  const key=process.env.DROPBOX_APP_KEY;if(!key)return send(res,503,{error:"Dropbox App Key is not configured."});
  const verifier=randomBytes(48).toString("base64url");
  const challenge=createHash("sha256").update(verifier).digest("base64url");
