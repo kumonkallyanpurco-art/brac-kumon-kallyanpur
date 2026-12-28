@@ -1005,3 +1005,54 @@
 .role-badge{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid #dce7ef;border-radius:9px;background:#f6f9fb;color:#42657c;font-size:10px;font-weight:850;white-space:nowrap}
 button.logout{cursor:pointer}
 @media(max-width:650px){.login-card{padding:27px 21px;border-radius:17px}.login-card h1{font-size:23px}}
+
+/* Admin-only System AI workspace */
+.system-ai-link{margin:8px 0 15px;background:#f4f7fb;border:1px solid #e5edf4}
+.system-ai-link>span{background:#e8f0f8;color:#00529b}
+.system-ai-link i{font-size:8px;font-style:normal;color:#64839a}
+.ai-view{max-width:1180px;margin:0 auto;padding:4px 0 28px}
+.ai-panel{min-height:calc(100vh - 150px);display:flex;flex-direction:column;background:#fff;border:1px solid #e3ebf0;border-radius:18px;box-shadow:0 10px 30px rgba(21,59,82,.055);overflow:hidden}
+.ai-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 22px 16px;border-bottom:1px solid #edf1f3}
+.ai-panel-head .eyebrow{margin:0 0 5px;color:#00529b;font-size:9px;font-weight:850;letter-spacing:.13em}
+.ai-panel-head h2{margin:0;color:#173e56;font-size:21px;letter-spacing:-.035em}
+.ai-panel-head p:not(.eyebrow){margin:5px 0 0;color:#7b8f9c;font-size:11px}
+.ai-status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #e3eee8;border-radius:20px;color:#39785d;font-size:9px;white-space:nowrap}
+.ai-status i{width:7px;height:7px;border-radius:50%;background:#38a56e}
+.ai-safety-note{margin:12px 18px 0;padding:9px 11px;border-radius:9px;background:#f4f8fb;color:#617d8f;font-size:9px;line-height:1.5}
+.ai-messages{flex:1;min-height:300px;max-height:calc(100vh - 390px);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.ai-welcome{margin:auto;max-width:420px;text-align:center;padding:28px 14px}
+.ai-welcome-icon{margin:0 auto 12px;width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#edf4f8;color:#00529b;font-size:21px}
+.ai-welcome h3{margin:0 0 7px;color:#23485f;font-size:16px}
+.ai-welcome p{margin:0;color:#718796;font-size:11px;line-height:1.7}
+.ai-welcome small{display:block;margin-top:12px;color:#93a1a9;font-size:9px}
+.ai-message{max-width:min(86%,760px);padding:11px 13px;border:1px solid #e6edf1;border-radius:13px;background:#f8fafb;align-self:flex-start}
+.ai-message.user{align-self:flex-end;background:#edf5fb;border-color:#dceaf4}
+.ai-message-label{margin-bottom:5px;color:#78909e;font-size:8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+.ai-message-body{color:#29495d;font-size:11px;line-height:1.75;white-space:normal;overflow-wrap:anywhere}
+.ai-sources{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.ai-sources span{padding:4px 7px;border-radius:6px;background:#e9f0f4;color:#6b8290;font-size:8px}
+.ai-quick-prompts{display:flex;flex-wrap:wrap;gap:7px;padding:0 18px 13px}
+.ai-quick-prompts button{border:1px solid #e2eaf0;border-radius:18px;padding:7px 10px;background:#fff;color:#587588;font-size:9px}
+.ai-quick-prompts button:hover{background:#f2f7fa}
+.ai-composer{display:flex;align-items:flex-end;gap:9px;padding:13px 17px;border-top:1px solid #edf1f3;background:#fbfcfd}
+.ai-composer textarea{flex:1;min-width:0;resize:vertical;max-height:130px;min-height:45px;padding:12px;border:1px solid #dce6ec;border-radius:11px;background:#fff;color:#24485e;font:inherit;font-size:11px;line-height:1.5}
+.ai-composer .primary{min-width:88px;height:44px;display:flex;align-items:center;justify-content:center;gap:9px}
+.ai-composer .primary span{font-size:16px}
+.ai-composer .primary:disabled{opacity:.6}
+.ai-footnote{margin:0;padding:0 18px 12px;background:#fbfcfd;color:#9aa8af;font-size:8px}
+@media(max-width:650px){
+ .ai-view{padding:0}
+ .ai-panel{min-height:calc(100vh - 115px);border-radius:14px}
+ .ai-panel-head{padding:15px}
+ .ai-panel-head h2{font-size:18px}
+ .ai-panel-head p:not(.eyebrow){font-size:9px;max-width:230px}
+ .ai-safety-note{margin:9px 10px 0;font-size:8px}
+ .ai-messages{min-height:260px;max-height:calc(100vh - 355px);padding:13px}
+ .ai-message{max-width:94%}
+ .ai-quick-prompts{padding:0 10px 10px;gap:5px}
+ .ai-quick-prompts button{font-size:8px;padding:6px 8px}
+ .ai-composer{padding:10px;gap:6px}
+ .ai-composer textarea{font-size:10px;padding:10px}
+ .ai-composer .primary{min-width:66px;padding:10px}
+ .ai-footnote{padding:0 10px 10px}
+}
