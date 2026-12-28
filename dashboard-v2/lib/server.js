@@ -122,6 +122,14 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
     }
    }
   }
+ }else if(book==="fees"&&sheet==="No ID Students"){
+  formulaDiagnostics={};
+  for(let row=5;row<=7;row++){
+   for(const col of ["A","B","D","E","F","J","K","L","M","N","O"]){
+    const addr=col+row,cell=ws[addr]||{};
+    formulaDiagnostics[addr]={formula:cell.f||null,cachedValue:cell.v??null,displayValue:cell.w??null,type:cell.t||null};
+   }
+  }
  }
  let attendanceSummary=[];
  if(book==="employees"&&sheet==="Monthly Report"){
