@@ -884,7 +884,7 @@ function financialLedgerSummary(expenseRows,period,incomeRows,salaryRows,royalty
  const calculatedRoyalty=sumSource(inPeriod,ih.indexOf(ic.royalty));
  const royaltyInfo=financialRoyaltyForPeriod(royaltyRows,period,calculatedRoyalty,state.financeRoyaltyMode);
  const royalty=royaltyInfo.selectedAmount;
- const revenue=incomeTotal===null||royalty===null?sumSource(inPeriod,ih.indexOf(ic.revenue)):incomeTotal-royalty;
+ const revenue=incomeTotal===null?null:(royalty===null?(state.financeRoyaltyMode==="kumon"?null:sumSource(inPeriod,ih.indexOf(ic.revenue))):incomeTotal-royalty);
  const eh=expenseData.headers,eb=expenseData.body;
  const ec={date:col(eh,["date"]),category:col(eh,["category"]),amount:col(eh,["amountbdt"]),forMonth:col(eh,["expenseformonth"])};
  const samePeriod=value=>{const iso=dateIso(value);return !!iso&&Number(iso.slice(0,4))===period.year&&Number(iso.slice(5,7))===period.month};
