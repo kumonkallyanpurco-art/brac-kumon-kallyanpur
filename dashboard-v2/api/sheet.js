@@ -5,6 +5,6 @@ export default async function handler(req,res) {
  if(!cfg||!cfg.sheets.includes(sheet))return send(res,404,{error:"Section not available."});
  try{
   const data=await readSheet(req,book,sheet,String(req.query?.refresh||"")==="1");
-  return send(res,200,{book,sheet,rows:data.rows,attendanceSummary:data.attendanceSummary||[],range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel"});
+  return send(res,200,{book,sheet,rows:data.rows,attendanceSummary:data.attendanceSummary||[],range:data.range,updatedAt:new Date().toISOString(),source:"Dropbox-synced Excel",sourceModifiedAt:data.sourceFileMeta?.server_modified||null,sourceRevision:data.sourceFileMeta?.rev||null,sourceContentHash:data.sourceFileMeta?.content_hash||null});
  }catch(e){return send(res,502,{error:e.message||"Unable to load Excel data."});}
 }
