@@ -904,8 +904,8 @@ function financialDashboardView(rows){
   const p=financePeriodFromLabel(String(periodRow?.[1]||"")+" "+String(periodRow?.[3]||""));
   state.financePeriod=p||currentBangladeshPeriod();
  }
- const feePaymentRows=rowsOf("fees|Fee Payments"),noIdRows=rowsOf("fees|No ID Students");
- const summary=financialLedgerSummary(expenseRows,state.financePeriod,feePaymentRows,noIdRows,rowsOf("employees|Monthly Report"));
+ const incomeRows=rowsOf("finance|Income");
+ const summary=financialLedgerSummary(expenseRows,state.financePeriod,incomeRows,rowsOf("employees|Monthly Report"));
  const period=state.financePeriod,years=summary?.years?.length?summary.years:[period.year];
  const monthOptions=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+monthName(i+1)+'</option>').join("");
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
