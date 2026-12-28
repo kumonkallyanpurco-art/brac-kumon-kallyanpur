@@ -851,16 +851,16 @@ function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventL
 
 function financialDashboardView(rows){
  const data=cleanRows(rows);
- const rowFor=label=>data.find(r=>keyOf(r[1]||r[0])===keyOf(label))||[];
- const val=label=>rowFor(label)[2]||"—";
+ const rowFor=label=>data.find(r=>keyOf(r[0])===keyOf(label))||[];
+ const val=label=>rowFor(label)[1]||"—";
  const period=data.find(r=>r.some(v=>keyOf(v)==="selectmonth"));
- const month=period?.[2]||"—",year=period?.[4]||"";
+ const month=period?.[1]||"—",year=period?.[3]||"";
  const items=[["Total Income (received)","income"],["Kumon Royalty","royalty"],["Revenue (Income − Royalty)","revenue"],["Total Expenses","expense"],["NET PROFIT / (LOSS)","net"]];
  const cards=items.map(([label,cls])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(val(label))+'</strong></article>').join("");
- const catHead=data.findIndex(r=>keyOf(r[1])==="category"&&keyOf(r[2])==="amount");
- const cats=[];if(catHead>=0)for(let i=catHead+1;i<data.length;i++){const r=data[i];if(!r[1]||(!r[2]&&!r[3]))break;cats.push(r.slice(1,4))}
- const monthHead=data.findIndex(r=>keyOf(r[3])==="month"&&keyOf(r[4])==="income");
- const months=[];if(monthHead>=0)for(let i=monthHead+1;i<data.length;i++){const r=data[i];if(!r[4])break;months.push(r.slice(4,10))}
+ const catHead=data.findIndex(r=>keyOf(r[0])==="category"&&keyOf(r[1])==="amount");
+ const cats=[];if(catHead>=0)for(let i=catHead+1;i<data.length;i++){const r=data[i];if(!r[0]||(!r[1]&&!r[2]))break;cats.push(r.slice(0,3))}
+ const monthHead=data.findIndex(r=>keyOf(r[5])==="month"&&keyOf(r[6])==="income");
+ const months=[];if(monthHead>=0)for(let i=monthHead+1;i<data.length;i++){const r=data[i];if(!r[5])break;months.push(r.slice(5,11))}
  const table=(heads,records)=>'<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+heads.map(x=>'<th>'+escapeHtml(x)+'</th>').join("")+'</tr></thead><tbody>'+records.map(r=>'<tr>'+r.map(x=>'<td>'+escapeHtml(x||"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
  return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Financial Dashboard</h2><small>Selected period: '+escapeHtml(month+" "+year)+' · Directly from Excel Dashboard</small></div></header><section class="finance-kpis">'+cards+'</section><section class="finance-panel"><h3>Expenses by Category</h3>'+table(["Category","Amount","% of Expenses"],cats)+'</section><section class="finance-panel"><h3>Month-wise Financial Summary</h3>'+table(["Month","Income","Kumon Royalty","Revenue","Expenses","Net Profit / (Loss)"],months)+'</section></section>';
 }
@@ -876,8 +876,8 @@ function financialLedgerView(rows,kind){
   return '<section class="financial-view"><h2>Income Ledger</h2><p>'+records.length+' receipts · original Excel rows</p>'+table(head.slice(0,7),records)+'</section>';
  }
  const expenses=body.filter(r=>r[0]&&r[1]&&r[3]);
- const salaries=body.filter(r=>r[9]&&r[10]&&r[11]);
- return '<section class="financial-view"><h2>Expenses & Salary</h2><section class="finance-panel"><h3>Expense Payments</h3>'+table(head.slice(0,8),expenses)+'</section><section class="finance-panel"><h3>Salary Payments</h3>'+table(head.slice(9,16),salaries)+'</section></section>';
+ const salaries=body.filter(r=>r[10]&&r[11]&&r[12]);
+ return '<section class="financial-view"><h2>Expenses & Salary</h2><section class="finance-panel"><h3>Expense Payments</h3>'+table(head.slice(0,8),expenses)+'</section><section class="finance-panel"><h3>Salary Payments</h3>'+table(head.slice(10,17),salaries)+'</section></section>';
 }
 function financialReportView(rows){
  const data=cleanRows(rows);
