@@ -864,7 +864,7 @@ function financialRoyaltyForPeriod(rows,period,fallback){
  const row=body.find(r=>Number(r[idx.year])===period.year&&months.indexOf(String(r[idx.month]||"").trim().slice(0,3).toLowerCase())===period.month-1);
  if(!row)return {kumonAmount:null,ourCalculation:fallback,difference:null,selectedAmount:fallback,source:"Our Calculation"};
  const ourCalculation=number(row[idx.ours])??fallback,kumonAmount=number(row[idx.kumon]);
- const difference=number(row[idx.difference])??(kumonAmount===null||ourCalculation===null?null:kumonAmount-ourCalculation);
+ const difference=number(row[idx.difference]);
  const useKumon=kumonAmount!==null;
  return {kumonAmount,ourCalculation,difference,selectedAmount:useKumon?kumonAmount:ourCalculation,source:useKumon?"Kumon's Amount":"Our Calculation"};
 }
