@@ -888,6 +888,7 @@ function financialLedgerSummary(incomeRows,expenseRows,royaltyRows,period,feePay
  const years=new Set();
  for(const r of incomeRecords){const iso=dateIso(r[incomeData.headers.indexOf(ic.date)]);if(iso)years.add(Number(iso.slice(0,4)));}
  for(const r of eb){const iso=dateIso(r[eh.indexOf(ec.date)]);if(iso)years.add(Number(iso.slice(0,4)));const p=financePeriodFromLabel(ec.forMonth?r[eh.indexOf(ec.forMonth)]:"");if(p)years.add(p.year);const sy=Number(ec.salaryYear?r[eh.indexOf(ec.salaryYear)]:NaN);if(Number.isInteger(sy)&&sy>=2000&&sy<=2100)years.add(sy);}
+ years.add(currentBangladeshPeriod().year);
  return {income:incomeTotal,royalty,revenue:incomeTotal-royalty,expenses:totalExpenses,net:incomeTotal-royalty-totalExpenses,categories:[...categories.entries()].sort((a,b)=>b[1]-a[1]),years:[...years].filter(y=>y>=2000&&y<=2100).sort((a,b)=>b-a)};
 }
 function financialDashboardView(rows){
