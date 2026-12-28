@@ -881,7 +881,7 @@ function financialLedgerView(rows,kind){
 }
 function financialReportView(rows){
  const data=cleanRows(rows);
- const body=data.map(r=>'<tr class="'+(r.filter(Boolean).length<=1?"finance-report-section":"")+'">'+r.filter((v,i)=>v!==""||i===0).map(v=>'<td>'+escapeHtml(v||"")+'</td>').join("")+'</tr>').join("");
+ const body=data.map(r=>'<tr class="'+(r.filter(Boolean).length<=1?"finance-report-section":"")+'">'+r.map(v=>'<td>'+escapeHtml(v||"")+'</td>').join("")+'</tr>').join("");
  return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Monthly Financial Report</h2><small>Original Excel Report sheet</small></div><button type="button" class="primary-button" id="finance-report-pdf">Download PDF</button></header><div class="finance-report-wrap"><table class="finance-report-table"><tbody>'+body+'</tbody></table></div></section>';
 }
 
