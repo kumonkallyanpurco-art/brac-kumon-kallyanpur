@@ -54,7 +54,7 @@ document.querySelectorAll(".side-link").forEach(b=>b.onclick=()=>{const book=b.d
 const aiState={messages:[],busy:false};
 function openSystemAI(){
  if(state.role!=="admin")return;
- closeMenu();
+ $("#side-menu")?.classList.remove("open");$("#menu-scrim")?.classList.remove("show");
  document.querySelectorAll(".side-link").forEach(x=>x.classList.toggle("active",x.dataset.view==="ai"));
  $("#home-view").hidden=true;$("#section-view").hidden=true;$("#ai-view").hidden=false;
  $("#period-switch").hidden=true;$("#home-brand").hidden=true;$("#section-page-title").hidden=false;
