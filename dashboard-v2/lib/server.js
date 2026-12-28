@@ -5,7 +5,7 @@ export const BOOKS = {
   employees: { file: "BRAC_Kumon_Kallyanpur_Attendance_Leave_Salary_System.xlsx", sheets: ["Employee Master", "Daily Attendance", "Monthly Report"], title: "Attendance, Leave & Salary" },
   students: { file: "Kallyanpur_Student_History_Tracker.xlsx", sheets: ["Student Profile", "Student Database", "Student History", "Class Schedule", "New Students", "Achievements Test"], title: "Student History Tracker" },
   fees: { file: "BRAC_Kumon_Kallyanpur_Monthly_Fee_Tracking.xlsx", sheets: ["Students", "Fee Tracker", "Report", "Daily Collection", "Yearly Summary", "Fee Payments", "No ID Students", "Advance Summary", "Subject Changes", "Fee Rates"], title: "Monthly Fee Tracking" },
-  finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report", "Income", "Expenses"], title: "Financial Management" }
+  finance: { file: "Kumon_Kallyanpur_Financial_Management.xlsx", sheets: ["Dashboard", "Report", "Income", "Expenses", "Month Expenses", "Royalty"], title: "Financial Management" }
 };
 const FOLDER = "/Daily Tracker/";
 let tokenMemo = null;
