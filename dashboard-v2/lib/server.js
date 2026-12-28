@@ -105,6 +105,24 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
  const ws=wb.Sheets[actual];if(!ws||!ws["!ref"])return {rows:[],range:""};
  const range=XLSX.utils.decode_range(ws["!ref"]);range.e.r=Math.min(range.e.r,4999);range.e.c=Math.min(range.e.c,79);
  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:false,range});
+ let formulaDiagnostics=null;
+ if(book==="fees"&&sheet==="Fee Tracker"){
+  const normCell=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const headerRow=rows.findIndex(row=>normCell(row[0])==="item"&&row.some(v=>normCell(v)==="enrollmentfeenewstudents"));
+  if(headerRow>=0){
+   const headers=rows[headerRow].map(normCell);
+   const enrollmentCol=headers.indexOf("enrollmentfeenewstudents");
+   formulaDiagnostics={};
+   for(const label of ["Fee (excl. VAT)","VAT","Parents pay (Fee + VAT)"]){
+    const ri=rows.findIndex((row,i)=>i>headerRow&&i<=headerRow+5&&normCell(row[0])===normCell(label));
+    if(ri>=0){
+     const addr=XLSX.utils.encode_cell({r:ri,c:enrollmentCol});
+     const cell=ws[addr]||{};
+     formulaDiagnostics[label]={cell:addr,formula:cell.f||null,cachedValue:cell.v??null,displayValue:cell.w??null,type:cell.t||null};
+    }
+   }
+  }
+ }
  let attendanceSummary=[];
  if(book==="employees"&&sheet==="Monthly Report"){
   const norm=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -145,5 +163,5 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
    attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,leave});
   }
  }
- return {rows,attendanceSummary,range:ws["!ref"],sourceFileMeta:cached.sourceFileMeta||null};
+ return {rows,attendanceSummary,range:ws["!ref"],sourceFileMeta:cached.sourceFileMeta||null,formulaDiagnostics};
 }
