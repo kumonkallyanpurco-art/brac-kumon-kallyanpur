@@ -963,7 +963,7 @@ function monthlyExpensesView(rows,salaryRows=[]){
  for(const r of body){const iso=dateIso(r[idx.date]);if(iso)years.add(Number(iso.slice(0,4)));}
  const monthOptions=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+monthName(i+1)+'</option>').join("");
  const yearOptions=[...years].filter(y=>y>=2000&&y<=2100).sort((a,b)=>b-a).map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
- const kpis=[["Salary (for this month)",salary===null?"—":money(salary),"salary"],["Other Expenses",money(otherExpenses),"expense"],["TOTAL EXPENSES",money(totalExpenses),"net"],["Entries shown",String(rowsForPeriod.length),"income"]];
+ const kpis=[["Salary (for this month)",salary===null?"—":money(salary),"salary"],["Other Expenses",money(otherExpenses),"expense"],["TOTAL EXPENSES",salary===null?"—":money(totalExpenses),"net"],["Entries shown",String(rowsForPeriod.length),"income"]];
  const cards=kpis.map(([label,value,cls])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(value)+'</strong></article>').join("");
  const tableRows=rowsForPeriod.map(r=>'<tr>'+[idx.date,idx.category,head.findIndex(v=>keyOf(v)==="paidtodetails"),idx.amount,head.findIndex(v=>keyOf(v)==="method")].map(i=>'<td>'+escapeHtml(r[i]||"—")+'</td>').join("")+'</tr>').join("");
  const columns=["Date","Category","Paid To / Details","Amount (BDT)","Method"];
