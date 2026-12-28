@@ -851,7 +851,7 @@ function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventL
 
 function financePeriodFromLabel(value){
  const s=String(value||"").trim(),m=s.match(/^([A-Za-z]+)\\s+(20\\d{2})$/);if(!m)return null;
- const month=["january","february","march","april","may","june","july","august","september","october","november","december"].indexOf(m[1].toLowerCase());
+ const month=["january","february","march","april","may","june","july","august","september","october","november","december"].findIndex(name=>name.startsWith(m[1].toLowerCase()));
  return month<0?null:{month:month+1,year:Number(m[2])};
 }
 function financePeriodLabel(month,year){return monthName(month)+" "+year}
@@ -866,10 +866,10 @@ function financialLedgerSummary(incomeRows,expenseRows,period){
  if(!income.records.length||expenseHeader<0)return null;
  const idx=(headers,patterns)=>findColumn(headers,patterns);
  const ic={date:idx(income.headers,["date"]),amount:idx(income.headers,["amountbdt"]),royalty:idx(income.headers,["kumonroyalty"]),revenue:idx(income.headers,["revenue"])};
- const ec={date:idx(expenseHeaders,["date"]),category:idx(expenseHeaders,["category"]),amount:idx(expenseHeaders,["amountbdt"]),forMonth:idx(expenseHeaders,["expenseformonth"]),salaryYear:idx(expenseHeaders,["salaryyear"]),salaryMonth:idx(expenseHeaders,["salaryformonth"]),salaryAmount:idx(expenseHeaders,["amountbdt"])};
+ const ec={date:idx(expenseHeaders,["date"]),category:idx(expenseHeaders,["category"]),amount:idx(expenseHeaders,["amountbdt"]),forMonth:idx(expenseHeaders,["expenseformonth"]),salaryYear:idx(expenseHeaders,["salaryyear"]),salaryMonth:idx(expenseHeaders,["salaryformonth"]),salaryAmount:expenseHeaders.findIndex(h=>keyOf(h)==="salaryformonth")+1};
  const samePeriod=(value)=>{const iso=dateIso(value);return !!iso&&Number(iso.slice(0,4))===period.year&&Number(iso.slice(5,7))===period.month};
  const periodMatches=(value)=>{const parsed=financePeriodFromLabel(value);return !!parsed&&parsed.year===period.year&&parsed.month===period.month};
- const incomeRowsForPeriod=income.records.filter(r=>samePeriod(r[income.headers.indexOf(ic.date)]));
+ const incomeRowsForPeriod=income.records.filter(r=>samePeriod(r[ic.date]));
  const incomeTotal=incomeRowsForPeriod.reduce((s,r)=>s+(number(r[ic.amount])||0),0);
  const royalty=incomeRowsForPeriod.reduce((s,r)=>s+(number(r[ic.royalty])||0),0);
  const revenue=incomeRowsForPeriod.reduce((s,r)=>s+(number(r[ic.revenue])||0),0);
