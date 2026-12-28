@@ -904,18 +904,21 @@ function financialDashboardView(rows){
   const p=financePeriodFromLabel(String(periodRow?.[1]||"")+" "+String(periodRow?.[3]||""));
   state.financePeriod=p||currentBangladeshPeriod();
  }
- const incomeRows=rowsOf("finance|Income");
- const summary=financialLedgerSummary(expenseRows,state.financePeriod,incomeRows,rowsOf("employees|Monthly Report"));
- const period=state.financePeriod,years=summary?.years?.length?summary.years:[period.year];
+ const period=state.financePeriod,royaltyRows=rowsOf("finance|Royalty");
+ const summary=financialLedgerSummary(expenseRows,period,rowsOf("finance|Income"),rowsOf("employees|Monthly Report"),royaltyRows);
+ const years=summary?.years?.length?summary.years:[period.year];
  const monthOptions=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'" '+(i+1===period.month?"selected":"")+'>'+monthName(i+1)+'</option>').join("");
  const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===period.year?"selected":"")+'>'+y+'</option>').join("");
  const items=[["Total Income (received)","income",summary?.income],["Kumon Royalty","royalty",summary?.royalty],["Revenue (Income − Royalty)","revenue",summary?.revenue],["Total Expenses","expense",summary?.expenses],["NET PROFIT / (LOSS)","net",summary?.net]];
- const cards=items.map(([label,cls,value])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+ (value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
+ const cards=items.map(([label,cls,value])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+(value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
+ const ri=summary?.royaltyInfo||{};
+ const royaltyCards=[["Kumon's Amount",ri.kumonAmount,"kumon-amount"],["Our Calculation",ri.ourCalculation,"our-calculation"],["Difference",ri.difference,"royalty-difference"]].map(([label,value,cls])=>'<article class="finance-kpi royalty-recon-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+(value===null||value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
+ const royaltyPanel='<section class="finance-royalty-panel"><div class="finance-royalty-heading"><h3>Royalty Reconciliation</h3><small>Dashboard Royalty uses: '+escapeHtml(ri.source||"Our Calculation")+'</small></div><div class="finance-kpis finance-royalty-kpis">'+royaltyCards+'</div></section>';
  const categoryRows=(summary?.categories||[]).map(([name,amount])=>[name,money(amount),summary.expenses?((amount/summary.expenses)*100).toFixed(1)+"%":"0.0%"]);
  const table=(heads,records)=>'<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+heads.map(x=>'<th>'+escapeHtml(x)+'</th>').join("")+'</tr></thead><tbody>'+records.map(r=>'<tr>'+r.map(x=>'<td>'+escapeHtml(x||"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
  const categoryPanel='<section class="finance-panel finance-category-panel"><h3>Expenses by Category · '+escapeHtml(financePeriodLabel(period.month,period.year))+'</h3>'+(categoryRows.length?table(["Category","Amount","% of Expenses"],categoryRows):'<p class="finance-empty-note">'+(summary?'No expense entries for this month.':'Expense data is still unavailable.')+'</p>')+'</section>';
  const empty=!summary?'<p class="finance-empty-note finance-load-warning">Income / Expenses sheet data could not be read. Reopen this section to retry.</p>':"";
- return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Financial Dashboard</h2><small>Selected period: '+escapeHtml(financePeriodLabel(period.month,period.year))+'</small></div><div class="finance-period-pickers"><label>Month<select id="finance-period-month">'+monthOptions+'</select></label><label>Year<select id="finance-period-year">'+yearOptions+'</select></label></div></header>'+empty+'<div class="finance-dashboard-grid"><section class="finance-kpis">'+cards+'</section>'+categoryPanel+'</div></section>';
+ return '<section class="financial-view"><header class="financial-heading"><div><p class="eyebrow">FINANCIAL MANAGEMENT</p><h2>Financial Dashboard</h2><small>Selected period: '+escapeHtml(financePeriodLabel(period.month,period.year))+'</small></div><div class="finance-period-pickers"><label>Month<select id="finance-period-month">'+monthOptions+'</select></label><label>Year<select id="finance-period-year">'+yearOptions+'</select></label></div></header>'+empty+'<div class="finance-dashboard-grid"><section class="finance-kpis">'+cards+'</section>'+royaltyPanel+categoryPanel+'</div></section>';
 }
 function bindFinancialDashboard(){
  const month=$("#finance-period-month"),year=$("#finance-period-year");
