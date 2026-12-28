@@ -467,7 +467,7 @@ function advanceReceivedThisMonth(paymentRows,noIdRows,period){
 function metricsFromCache(){
  const period=state.period;
  const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),period);
- const summary=calculated||yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period);
+ const summary=yearlySummaryTotals(rowsOf("fees|Yearly Summary"),period)||feeTrackerPeriodSummary(rowsOf("fees|Fee Tracker"),period)||calculated;
  const collections=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  const students=feeStudentRecords(rowsOf("fees|Students"));
  const nextMonthStart=new Date(Date.UTC(period.year,period.month,1)).toISOString().slice(0,10);
@@ -480,8 +480,8 @@ function metricsFromCache(){
  }).length;
  const transferIn=transferEventSummary(rowsOf("students|Student History"),period,"transferin");
  const transferOut=transferEventSummary(rowsOf("students|Student History"),period,"transferout");
- const newSubjects=calculated?.newSubjects??reportNewSubjectCount(rowsOf("fees|Report"),period);
- const monthlyDue=calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)");
+ const newSubjects=reportNewSubjectCount(rowsOf("fees|Report"),period)??calculated?.newSubjects;
+ const monthlyDue=reportPeriodValue(rowsOf("fees|Report"),period,"Balance Due (monthly fee)")??(calculated&&collections?Math.max(0,calculated.monthlyFee-collections.monthly):null);
  const dueDisplay=monthlyDue!==null?money(monthlyDue):"—";
  const advanceAdjusted=advanceAdjustedForPeriod(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),period);
  return [
@@ -691,13 +691,13 @@ function feeTrackerView(rows){
  const c={id:col("Student ID"),name:col("Student Name"),subject:col("Subject (this month)"),fee:col("Fee Due (incl. VAT)"),paid:col("Paid"),due:col("Balance"),status:col("Status"),advance:col("Advance Paid (this month, for later months)"),enrollment:col("Enrollment Fee Paid (this month / Paid)")};
  const calculated=feeTrackerFormulaSummary(rowsOf("fees|Students"),rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),rowsOf("fees|Subject Changes"),rowsOf("fees|Fee Rates"),state.period);
  const excelSummary=feeTrackerPeriodSummary(data,state.period);
- const records=calculated?.studentDetails||data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
+ const records=data.slice(headerAt+1).map(row=>({id:String(row[c.id]||"").trim(),name:String(row[c.name]||"").trim(),subject:String(row[c.subject]||"").trim(),fee:number(row[c.fee]),paid:number(row[c.paid]),due:number(row[c.due]),status:String(row[c.status]||"").trim(),advance:number(row[c.advance]),enrollment:number(row[c.enrollment])})).filter(r=>r.name&&/^\d{8,}$/.test(r.id.replace(/\.0$/,""))&&!/^(total|grand total|subtotal)$/i.test(r.name));
  const paymentStatus=r=>{const st=r.status.toLowerCase();if(/^paid$/.test(st))return "Paid";if(/partial/.test(st))return "Partial";if(/unpaid|due/.test(st))return "Unpaid";if(r.paid!==null&&r.fee!==null&&r.paid>=r.fee)return "Paid";if(r.paid!==null&&r.paid>0&&r.due!==null&&r.due>0)return "Partial";if(r.fee!==null&&r.paid!==null&&r.paid<=0&&r.fee>0)return "Unpaid";return "Other"};
  const status=state.feeStudentTab||"";
  const sourceMonth=(()=>{for(let i=0;i<Math.min(12,data.length);i++){const j=data[i].findIndex(v=>norm(v)==="selectmonth");if(j>=0)return {month:String(data[i][j+1]||""),year:Number(data[i][j+3])}}return {month:"",year:0}})();
  const selectedMonth={month:monthName(state.period.month),year:String(state.period.year)};
  const sourcePeriodMatches=!!excelSummary;
- const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),[],state.period);
+ const collected=selectedMonthCollections(rowsOf("fees|Fee Payments"),rowsOf("fees|No ID Students"),state.period);
  const monthlyIncl=collected?collected.monthly:null;
  const enrollIncl=collected?collected.enrollment:null;
  const monthlyExcl=collected?collected.monthlyExcl:null;
