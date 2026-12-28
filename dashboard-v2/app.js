@@ -850,7 +850,7 @@ function feeReportExcelView(rows){
 function bindFeeManagementReport(){const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print())}
 
 function financePeriodFromLabel(value){
- const s=String(value||"").trim(),m=s.match(/^([A-Za-z]+)\\s+(20\\d{2})$/);if(!m)return null;
+ const s=String(value||"").trim(),m=s.match(/^([A-Za-z]+)\s+(20\d{2})$/);if(!m)return null;
  const month=["january","february","march","april","may","june","july","august","september","october","november","december"].findIndex(name=>name.startsWith(m[1].toLowerCase()));
  return month<0?null:{month:month+1,year:Number(m[2])};
 }
