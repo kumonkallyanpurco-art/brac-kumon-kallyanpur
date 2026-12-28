@@ -987,3 +987,15 @@
 .finance-load-warning{padding:9px 11px;border:1px solid #f0dfbf;border-radius:9px;background:#fffaf1;color:#8a642a}
 @media(max-width:900px){.finance-dashboard-grid .finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-dashboard-grid .finance-kpi:last-child{grid-column:span 2}}
 @media(max-width:560px){.finance-dashboard-grid{gap:10px}.finance-dashboard-grid .finance-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.finance-dashboard-grid .finance-kpi{min-height:92px;padding:11px}.finance-dashboard-grid .finance-kpi strong{font-size:17px}.finance-dashboard-grid .finance-category-panel{padding:11px}}
+
+/* Royalty reconciliation KPIs */
+.finance-royalty-panel{min-width:0;background:#fff;border:1px solid #dfe8f0;border-radius:14px;padding:14px}
+.finance-royalty-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.finance-royalty-heading h3{margin:0;color:#17365d;font-size:14px}
+.finance-royalty-heading small{font-size:10px;color:#64748b}
+.finance-dashboard-grid .finance-royalty-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.finance-dashboard-grid .royalty-recon-kpi{min-height:86px;border-top:3px solid #315b8a}
+.finance-dashboard-grid .royalty-recon-kpi.kumon-amount{border-top-color:#d97706}
+.finance-dashboard-grid .royalty-recon-kpi.our-calculation{border-top-color:#2b6cb0}
+.finance-dashboard-grid .royalty-recon-kpi.royalty-difference{border-top-color:#0f766e}
+@media(max-width:560px){.finance-royalty-panel{padding:11px}.finance-dashboard-grid .finance-royalty-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-dashboard-grid .royalty-recon-kpi:last-child{grid-column:span 2}}
