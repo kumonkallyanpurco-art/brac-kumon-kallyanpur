@@ -877,7 +877,7 @@ function financialLedgerView(rows,kind){
  }
  const expenses=body.filter(r=>r[0]&&r[1]&&r[3]);
  const salaries=body.filter(r=>r[10]&&r[11]&&r[12]);
- return '<section class="financial-view"><h2>Expenses & Salary</h2><section class="finance-panel"><h3>Expense Payments</h3>'+table(head.slice(0,8),expenses)+'</section><section class="finance-panel"><h3>Salary Payments</h3>'+table(head.slice(10,17),salaries)+'</section></section>';
+ return '<section class="financial-view"><h2>Expenses & Salary</h2><section class="finance-panel"><h3>Expense Payments</h3>'+table(head.slice(0,8),expenses)+'</section><section class="finance-panel"><h3>Salary Payments</h3>'+table(head.slice(10,17),salaries.map(r=>r.slice(10,17)))+'</section></section>';
 }
 function financialReportView(rows){
  const data=cleanRows(rows);
