@@ -71,8 +71,13 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
     const access=await dropboxAccessToken();
     const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file})}});
     if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
-    const wb=XLSX.read(Buffer.from(await r.arrayBuffer()),{type:"buffer",cellDates:true});
-    const entry={wb,expiresAt:Date.now()+WORKBOOK_CACHE_MS};workbookMemo.set(book,entry);return entry;
+    // Read the actual XLSX bytes from Dropbox's content API (never Dropbox text extraction).
+    // Dropbox returns the exact file revision metadata in Dropbox-API-Result.
+    let sourceFileMeta=null;
+    try{sourceFileMeta=JSON.parse(r.headers.get("Dropbox-API-Result")||"null")}catch{}
+    const bytes=Buffer.from(await r.arrayBuffer());
+    const wb=XLSX.read(bytes,{type:"buffer",cellDates:true});
+    const entry={wb,sourceFileMeta,expiresAt:Date.now()+WORKBOOK_CACHE_MS};workbookMemo.set(book,entry);return entry;
    })();
    workbookPromises.set(book,pending);
   }
@@ -123,5 +128,5 @@ export async function readSheet(req,book,sheet,forceRefresh=false){
    attendanceSummary.push({id:employee.id,name:employee.name,present,absent,late,leave});
   }
  }
- return {rows,attendanceSummary,range:ws["!ref"]};
+ return {rows,attendanceSummary,range:ws["!ref"],sourceFileMeta:cached.sourceFileMeta||null};
 }
