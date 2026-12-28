@@ -60,28 +60,45 @@ export async function dropboxAccessToken(){
  })();
  try{return await tokenPromise}finally{tokenPromise=null}
 }
+async function getDropboxFileMetadata(access,path){
+ const r=await fetch("https://api.dropboxapi.com/2/files/get_metadata",{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:JSON.stringify({path})});
+ if(!r.ok)throw new Error("Dropbox file revision check failed ("+r.status+").");
+ return await r.json();
+}
+async function downloadWorkbook(access,path,expectedRev){
+ let lastError=null;
+ for(let attempt=0;attempt<2;attempt++){
+  const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path})}});
+  if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
+  let sourceFileMeta=null;
+  try{sourceFileMeta=JSON.parse(r.headers.get("Dropbox-API-Result")||"null")}catch{}
+  const bytes=Buffer.from(await r.arrayBuffer());
+  if(expectedRev&&sourceFileMeta?.rev!==expectedRev){lastError=new Error("Dropbox workbook changed during download; retrying with the newest revision.");continue}
+  const wb=XLSX.read(bytes,{type:"buffer",cellDates:true});
+  return {wb,sourceFileMeta,expiresAt:Date.now()+WORKBOOK_CACHE_MS};
+ }
+ throw lastError||new Error("Unable to obtain a consistent Dropbox workbook revision.");
+}
 export async function readSheet(req,book,sheet,forceRefresh=false){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
- if(forceRefresh){const pending=workbookPromises.get(book);if(pending){try{await pending}catch{}}workbookMemo.delete(book)}
+ const access=await dropboxAccessToken();
+ const filePath=FOLDER+cfg.file;
+ // Check Dropbox's current revision on every read. A time-only cache can serve an old
+ // workbook after an overwrite, so the cached workbook is valid only for the exact rev.
+ const latestMeta=await getDropboxFileMetadata(access,filePath);
  let cached=workbookMemo.get(book);
- if(!cached||cached.expiresAt<Date.now()){
+ if(forceRefresh||!cached||cached.sourceFileMeta?.rev!==latestMeta.rev){
+  if(forceRefresh||cached?.sourceFileMeta?.rev!==latestMeta.rev)workbookMemo.delete(book);
   let pending=workbookPromises.get(book);
   if(!pending){
-   pending=(async()=>{
-    const access=await dropboxAccessToken();
-    const r=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+access,"Dropbox-API-Arg":JSON.stringify({path:FOLDER+cfg.file})}});
-    if(!r.ok)throw new Error("Dropbox workbook download failed ("+r.status+").");
-    // Read the actual XLSX bytes from Dropbox's content API (never Dropbox text extraction).
-    // Dropbox returns the exact file revision metadata in Dropbox-API-Result.
-    let sourceFileMeta=null;
-    try{sourceFileMeta=JSON.parse(r.headers.get("Dropbox-API-Result")||"null")}catch{}
-    const bytes=Buffer.from(await r.arrayBuffer());
-    const wb=XLSX.read(bytes,{type:"buffer",cellDates:true});
-    const entry={wb,sourceFileMeta,expiresAt:Date.now()+WORKBOOK_CACHE_MS};workbookMemo.set(book,entry);return entry;
-   })();
+   pending=downloadWorkbook(access,filePath,latestMeta.rev).then(entry=>{workbookMemo.set(book,entry);return entry});
    workbookPromises.set(book,pending);
   }
   try{cached=await pending}finally{workbookPromises.delete(book)}
+ }
+ if(cached.sourceFileMeta?.rev!==latestMeta.rev){
+  workbookMemo.delete(book);
+  throw new Error("Dropbox workbook revision changed while loading. Please retry.");
  }
  const wb=cached.wb;
  const requested=(book==="employees"&&sheet==="Monthly Report")?"Summary":sheet;const actual=wb.SheetNames.find(n=>n.trim().toLowerCase()===requested.trim().toLowerCase());if(!actual&&book==="students"&&sheet==="Achievements Test")return {rows:[["Date","Student Name","Student ID","Subject","Test Level","Achieve Level"]],range:""};if(!actual)throw new Error("The requested sheet was not found in the source workbook.");
