@@ -915,6 +915,15 @@ function bindFinancialDashboard(){
  const month=$("#finance-period-month"),year=$("#finance-period-year");
  const change=()=>{if(month)state.financePeriod.month=Number(month.value)||state.financePeriod.month;if(year)state.financePeriod.year=Number(year.value)||state.financePeriod.year;const d=state.cache["finance|Dashboard"];if(d)renderSheet(d)};
  if(month)month.addEventListener("change",change);if(year)year.addEventListener("change",change);
+ if(state.financeRefreshTimer)clearInterval(state.financeRefreshTimer);
+ state.financeRefreshTimer=setInterval(async()=>{
+  if(state.activeBook!=="finance"||state.activeSheet!=="Dashboard")return;
+  try{
+   for(const extra of ["Income","Expenses","Royalty"])state.cache["finance|"+extra]=await api("/api/sheet?book=finance&sheet="+encodeURIComponent(extra)+"&refresh=1");
+   for(const extra of ["Fee Payments","No ID Students"])state.cache["fees|"+extra]=await api("/api/sheet?book=fees&sheet="+encodeURIComponent(extra)+"&refresh=1");
+   const d=state.cache["finance|Dashboard"];if(d)renderSheet(d);
+  }catch{}
+ },60000);
 }
 function financialLedgerView(rows,kind){
  const data=cleanRows(rows);
