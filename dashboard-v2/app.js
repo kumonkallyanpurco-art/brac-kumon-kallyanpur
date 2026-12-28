@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s);
-const state={token:"",role:"viewer",cache:{},activeBook:"",activeSheet:"",feeStudentTab:"",period:currentBangladeshPeriod(),financePeriod:null,dailyIncomeDate:currentBangladeshDate()};
+const state={token:"",role:"viewer",cache:{},activeBook:"",activeSheet:"",feeStudentTab:"",period:currentBangladeshPeriod(),financePeriod:null,financeRoyaltyMode:"auto",dailyIncomeDate:currentBangladeshDate()};
 const VIEW_KEY="kallyanpur_dashboard_view";
 function saveView(){try{localStorage.setItem(VIEW_KEY,JSON.stringify({book:state.activeBook,sheet:state.activeSheet,home:!state.activeBook,feeStudentTab:state.feeStudentTab||""}))}catch{}}
 function restoreView(){try{const v=JSON.parse(localStorage.getItem(VIEW_KEY)||"null");if(v&&v.home){state.activeBook="";state.activeSheet="";state.feeStudentTab="";return}if(v&&bookMeta[v.book]&&bookMeta[v.book].sheets.includes(v.sheet)){state.activeBook=v.book;state.activeSheet=v.sheet;state.feeStudentTab=["All","Paid","Partial","Unpaid"].includes(v.feeStudentTab)?v.feeStudentTab:""}}catch{}}
@@ -774,7 +774,7 @@ function bindFeeManagementReport(){
  const b=$("#fee-report-pdf");if(b)b.addEventListener("click",()=>window.print());
  const month=$("#fee-report-month"),year=$("#fee-report-year");
  const change=()=>{if(month)state.period.month=Number(month.value)||state.period.month;if(year)state.period.year=Number(year.value)||state.period.year;state.feeStudentTab="";updatePeriodSelectors();renderKpis();renderCollectionInsight();const d=state.cache["fees|Report"];if(d)renderSheet(d)};
- if(month)month.addEventListener("change",change);if(year)year.addEventListener("change",change);
+ if(month)month.addEventListener("change",change);if(year)year.addEventListener("change",change);const source=$("#finance-royalty-source");if(source)source.addEventListener("change",()=>{state.financeRoyaltyMode=source.value;const d=state.cache["finance|Dashboard"];if(d)renderSheet(d)});
 }
 function feeReportExcelView(rows){
  const data=(rows||[]).map(r=>(r||[]).map(v=>String(v??"").trim()));
@@ -855,18 +855,19 @@ function financePeriodFromLabel(value){
  return month<0?null:{month:month+1,year:Number(m[2])};
 }
 function financePeriodLabel(month,year){return monthName(month)+" "+year}
-function financialRoyaltyForPeriod(rows,period,fallback){
+function financialRoyaltyForPeriod(rows,period,fallback,mode="auto"){
  const data=cleanRows(rows),months=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
  const hi=data.findIndex(r=>["royaltyforyear","royaltyformonth","kumonsamountbdt"].every(k=>r.some(v=>keyOf(v).includes(k)))&&r.some(v=>keyOf(v).includes("ourcalculation")));
- if(hi<0)return {kumonAmount:null,ourCalculation:fallback,difference:null,selectedAmount:fallback,source:"Our Calculation"};
+ if(hi<0){const selectedAmount=mode==="kumon"?null:fallback;return {kumonAmount:null,ourCalculation:fallback,difference:null,selectedAmount,source:mode==="kumon"?"Kumon's Amount (not entered)":"Our Calculation"};}
  const head=data[hi],body=data.slice(hi+1);
  const idx={year:head.findIndex(v=>keyOf(v).includes("royaltyforyear")),month:head.findIndex(v=>keyOf(v).includes("royaltyformonth")),kumon:head.findIndex(v=>keyOf(v).includes("kumonsamountbdt")),ours:head.findIndex(v=>keyOf(v).includes("ourcalculation")),difference:head.findIndex(v=>keyOf(v).includes("difference"))};
  const row=body.find(r=>Number(r[idx.year])===period.year&&months.indexOf(String(r[idx.month]||"").trim().slice(0,3).toLowerCase())===period.month-1);
- if(!row)return {kumonAmount:null,ourCalculation:fallback,difference:null,selectedAmount:fallback,source:"Our Calculation"};
+ if(!row){const selectedAmount=mode==="kumon"?null:fallback;return {kumonAmount:null,ourCalculation:fallback,difference:null,selectedAmount,source:mode==="kumon"?"Kumon's Amount (not entered)":"Our Calculation"};}
  const ourCalculation=number(row[idx.ours])??fallback,kumonAmount=number(row[idx.kumon]);
  const difference=number(row[idx.difference]);
- const useKumon=kumonAmount!==null;
- return {kumonAmount,ourCalculation,difference,selectedAmount:useKumon?kumonAmount:ourCalculation,source:useKumon?"Kumon's Amount":"Our Calculation"};
+ const useKumon=mode==="kumon"||(mode==="auto"&&kumonAmount!==null);
+ const selectedAmount=mode==="ours"?ourCalculation:(useKumon?kumonAmount:ourCalculation);
+ return {kumonAmount,ourCalculation,difference,selectedAmount,source:mode==="ours"?"Our Calculation":useKumon?"Kumon's Amount":"Our Calculation"};
 }
 function financialLedgerSummary(expenseRows,period,incomeRows,salaryRows,royaltyRows){
  const findHeader=(rows,required,limit=40)=>{const data=cleanRows(rows);for(let i=0;i<Math.min(data.length,limit);i++){const normalized=data[i].map(keyOf);if(required.every(k=>normalized.includes(keyOf(k))))return {headers:data[i].map(x=>String(x||"").trim()),body:data.slice(i+1)};}return {headers:[],body:[]};};
@@ -881,7 +882,7 @@ function financialLedgerSummary(expenseRows,period,incomeRows,salaryRows,royalty
  const sumSource=(records,index)=>{const values=records.map(r=>number(r[index])).filter(v=>v!==null);return records.length?(values.length?values.reduce((a,b)=>a+b,0):null):0;};
  const incomeTotal=sumSource(inPeriod,ih.indexOf(ic.amount));
  const calculatedRoyalty=sumSource(inPeriod,ih.indexOf(ic.royalty));
- const royaltyInfo=financialRoyaltyForPeriod(royaltyRows,period,calculatedRoyalty);
+ const royaltyInfo=financialRoyaltyForPeriod(royaltyRows,period,calculatedRoyalty,state.financeRoyaltyMode);
  const royalty=royaltyInfo.selectedAmount;
  const revenue=incomeTotal===null||royalty===null?sumSource(inPeriod,ih.indexOf(ic.revenue)):incomeTotal-royalty;
  const eh=expenseData.headers,eb=expenseData.body;
@@ -929,7 +930,7 @@ function financialDashboardView(rows){
  const cards=items.map(([label,cls,value])=>'<article class="finance-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+(value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
  const ri=summary?.royaltyInfo||{};
  const royaltyCards=[["Kumon's Amount",ri.kumonAmount,"kumon-amount"],["Our Calculation",ri.ourCalculation,"our-calculation"],["Difference",ri.difference,"royalty-difference"]].map(([label,value,cls])=>'<article class="finance-kpi royalty-recon-kpi '+cls+'"><span>'+escapeHtml(label)+'</span><strong>'+(value===null||value===undefined?"—":escapeHtml(money(value)))+'</strong></article>').join("");
- const royaltyPanel='<section class="finance-royalty-panel"><div class="finance-royalty-heading"><h3>Royalty Reconciliation</h3><small>Dashboard Royalty uses: '+escapeHtml(ri.source||"Our Calculation")+'</small></div><div class="finance-kpis finance-royalty-kpis">'+royaltyCards+'</div></section>';
+ const royaltyPanel='<section class="finance-royalty-panel"><div class="finance-royalty-heading"><div><h3>Royalty Reconciliation</h3><small>Dashboard Royalty uses: '+escapeHtml(ri.source||"Our Calculation")+'</small></div><label class="finance-royalty-source">Dashboard Royalty<select id="finance-royalty-source"><option value="auto" '+(state.financeRoyaltyMode==="auto"?"selected":"")+' >Automatic (Excel rule)</option><option value="ours" '+(state.financeRoyaltyMode==="ours"?"selected":"")+' >Our Calculation</option><option value="kumon" '+(state.financeRoyaltyMode==="kumon"?"selected":"")+' >Kumon's Amount</option></select></label></div><div class="finance-kpis finance-royalty-kpis">'+royaltyCards+'</div></section>';
  const categoryRows=(summary?.categories||[]).map(([name,amount])=>[name,money(amount),summary.expenses?((amount/summary.expenses)*100).toFixed(1)+"%":"0.0%"]);
  const table=(heads,records)=>'<div class="finance-table-wrap"><table class="finance-table"><thead><tr>'+heads.map(x=>'<th>'+escapeHtml(x)+'</th>').join("")+'</tr></thead><tbody>'+records.map(r=>'<tr>'+r.map(x=>'<td>'+escapeHtml(x||"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
  const categoryPanel='<section class="finance-panel finance-category-panel"><h3>Expenses by Category · '+escapeHtml(financePeriodLabel(period.month,period.year))+'</h3>'+(categoryRows.length?table(["Category","Amount","% of Expenses"],categoryRows):'<p class="finance-empty-note">'+(summary?'No expense entries for this month.':'Expense data is still unavailable.')+'</p>')+'</section>';
