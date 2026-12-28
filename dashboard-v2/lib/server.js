@@ -60,8 +60,9 @@ export async function dropboxAccessToken(){
  })();
  try{return await tokenPromise}finally{tokenPromise=null}
 }
-export async function readSheet(req,book,sheet){
+export async function readSheet(req,book,sheet,forceRefresh=false){
  const cfg=BOOKS[book];if(!cfg||!cfg.sheets.includes(sheet))throw new Error("Section not available.");
+ if(forceRefresh){const pending=workbookPromises.get(book);if(pending){try{await pending}catch{}}workbookMemo.delete(book)}
  let cached=workbookMemo.get(book);
  if(!cached||cached.expiresAt<Date.now()){
   let pending=workbookPromises.get(book);
