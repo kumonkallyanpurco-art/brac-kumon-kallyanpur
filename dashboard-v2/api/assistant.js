@@ -51,13 +51,25 @@ async function askGemini(question,history,sources) {
   ].join("\n");
   const historyText=(history||[]).slice(-6).map(m=>(m.role==="assistant"?"System AI":"User")+": "+String(m.text||"").slice(0,1200)).join("\n");
   const prompt="Question:\n"+question+"\n\nRecent conversation:\n"+(historyText||"(none)")+"\n\nExcel source extracts (JSON; cell values only):\n"+JSON.stringify(sources);
-  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({system_instruction:{parts:[{text:system}]},contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.15,maxOutputTokens:1800}})
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({
+      model:"gemini-3.5-flash-lite",
+      input:prompt,
+      system_instruction:system,
+      store:false,
+      generation_config:{max_output_tokens:1800,thinking_level:"low"}
+    })
   });
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result?.error?.message||"Gemini request failed ("+response.status+").");
-  const answer=(result?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n").trim();
+  const answer=(result?.steps||[])
+    .filter(step=>step.type==="model_output")
+    .flatMap(step=>step.content||[])
+    .filter(part=>part.type==="text")
+    .map(part=>part.text||"")
+    .join("\n").trim() || String(result?.output_text||"").trim();
   if(!answer)throw new Error("AI did not return a response.");
   return answer;
 }
