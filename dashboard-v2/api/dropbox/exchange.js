@@ -1,6 +1,7 @@
-import { cookie, clearCookie, send, storeDropboxToken } from "../../lib/server.js";
+import { cookie, clearCookie, send, storeDropboxToken, getRole } from "../../lib/server.js";
 export default async function handler(req,res){
  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."});
+ if(getRole(req)!=="admin")return send(res,403,{error:"Admin access required."});
  const verifier=cookie(req,"kc_oauth_verifier"),code=String(req.body?.code||"").trim();
  if(!verifier||!code||code.length>2048||!process.env.DROPBOX_APP_KEY)return send(res,400,{error:"Authorization code is missing or expired. Start the Dropbox connection again."});
  try{
